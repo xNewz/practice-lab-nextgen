@@ -231,7 +231,7 @@ export default function AssignmentQuiz({ classroomId, userId, assignment }: Assi
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-zinc-900 via-zinc-950 to-black text-zinc-900 dark:text-zinc-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-2xl space-y-6">
+      <div className={`w-full space-y-6 ${gameState === "playing" ? "max-w-5xl" : "max-w-2xl"}`}>
 
         {/* IDLE STATE */}
         {gameState === "idle" && (
@@ -327,10 +327,10 @@ export default function AssignmentQuiz({ classroomId, userId, assignment }: Assi
 
             {/* Quiz Box */}
             <Card className="bg-white/60 dark:bg-zinc-900/60 border-zinc-850 shadow-2xl rounded-2xl overflow-visible">
-              <CardContent className="pt-6 space-y-8">
-
-                {/* Visual Resistor */}
-                  <div className="py-4 min-h-[180px] flex flex-col justify-center relative">
+              <CardContent className="p-5 sm:p-7">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+                  {/* Visual Preview (Left on Desktop) */}
+                  <div className="lg:col-span-7 py-2 min-h-[180px] flex flex-col justify-center relative">
                     <div className={isImageLoaded ? "block" : "hidden"}>
                       {assignment.assignmentType === "MULTIMETER" && currentQuestion.multimeterData ? (
                         <MultimeterPreview range={currentQuestion.multimeterData.range} pointerValue={currentQuestion.multimeterData.pointerValue} onLoad={handleImageLoad} />
@@ -346,72 +346,72 @@ export default function AssignmentQuiz({ classroomId, userId, assignment }: Assi
                     )}
                   </div>
 
-                {/* Input form or Choices Grid */}
-                <div className="space-y-4 max-w-md mx-auto">
-                  <div className="space-y-2">
-                    <Label htmlFor="answer-input" className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider block text-center">
-                      {assignment.assignmentType === "MULTIMETER"
-                          ? (currentQuestion.multimeterData?.range.type === "OHM" ? "เลือกคำตอบจากเข็ม (หน่วย: โอห์ม Ω)" : "เลือกคำตอบจากเข็ม (หน่วย: โวลต์ V)")
-                          : "เลือกค่าความต้านทานที่ถูกต้อง (หน่วย: โอห์ม Ω)"}
-                    </Label>
+                  {/* Input form or Choices Grid (Right on Desktop) */}
+                  <div className="lg:col-span-5 w-full max-w-md mx-auto lg:max-w-none space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="answer-input" className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider block text-center lg:text-left">
+                        {assignment.assignmentType === "MULTIMETER"
+                            ? (currentQuestion.multimeterData?.range.type === "OHM" ? "เลือกคำตอบจากเข็ม (หน่วย: โอห์ม Ω)" : "เลือกคำตอบจากเข็ม (หน่วย: โวลต์ V)")
+                            : "เลือกค่าความต้านทานที่ถูกต้อง (หน่วย: โอห์ม Ω)"}
+                      </Label>
 
-                    {assignment.questionMode === "CHOICE" && currentQuestion.choices ? (
-                      <div className="grid grid-cols-2 gap-3 pt-2">
-                        {(currentQuestion.choices || []).map((choice: string) => {
-                          const isSelected = userAnswer === choice;
-                          return (
-                            <Button
-                              key={choice}
-                              type="button"
-                              variant="outline"
-                              onClick={() => setUserAnswer(choice)}
-                              className={`min-h-14 text-sm font-mono font-bold rounded-xl border transition-all duration-200 cursor-pointer text-wrap h-auto py-2 ${isSelected
-                                ? "bg-indigo-500/25 border-indigo-500 text-indigo-200 shadow-[0_0_12px_rgba(99,102,241,0.2)]"
-                                : "bg-zinc-50/60 dark:bg-zinc-950/60 border-zinc-200 dark:border-zinc-800 text-zinc-350 hover:bg-white dark:hover:bg-zinc-900 hover:text-zinc-800 dark:hover:text-zinc-200"
-                                }`}
-                              disabled={isPending}
-                            >
-                              {choice}
-                            </Button>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <Input
-                        id="answer-input"
-                        ref={inputRef}
-                        type="text"
-                        placeholder="กรอกคำตอบที่นี่..."
-                        value={userAnswer}
-                        onChange={(e) => setUserAnswer(e.target.value)}
-                        onKeyDown={handleKeyDown}
-                        className="h-12 bg-zinc-50/70 dark:bg-zinc-950/70 border-zinc-200 dark:border-zinc-800 focus:ring-zinc-750/50 text-center font-mono text-lg font-bold text-zinc-900 dark:text-zinc-100 rounded-xl"
+                      {assignment.questionMode === "CHOICE" && currentQuestion.choices ? (
+                        <div className="grid grid-cols-2 gap-3 pt-2">
+                          {(currentQuestion.choices || []).map((choice: string) => {
+                            const isSelected = userAnswer === choice;
+                            return (
+                              <Button
+                                key={choice}
+                                type="button"
+                                variant="outline"
+                                onClick={() => setUserAnswer(choice)}
+                                className={`min-h-14 text-sm font-mono font-bold rounded-xl border transition-all duration-200 cursor-pointer text-wrap h-auto py-2 ${isSelected
+                                  ? "bg-indigo-500/20 border-indigo-500 text-indigo-700 dark:text-indigo-200 shadow-[0_0_12px_rgba(99,102,241,0.2)]"
+                                  : "bg-zinc-50/70 dark:bg-zinc-950/60 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-zinc-900 hover:text-zinc-900 dark:hover:text-zinc-100"
+                                  }`}
+                                disabled={isPending}
+                              >
+                                {choice}
+                              </Button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <Input
+                          id="answer-input"
+                          ref={inputRef}
+                          type="text"
+                          placeholder="กรอกคำตอบที่นี่..."
+                          value={userAnswer}
+                          onChange={(e) => setUserAnswer(e.target.value)}
+                          onKeyDown={handleKeyDown}
+                          className="h-12 bg-zinc-50/70 dark:bg-zinc-950/70 border-zinc-200 dark:border-zinc-800 focus:ring-zinc-750/50 text-center font-mono text-lg font-bold text-zinc-900 dark:text-zinc-100 rounded-xl"
+                          disabled={isPending}
+                          autoComplete="off"
+                        />
+                      )}
+                    </div>
+
+                    <div className="flex gap-2.5 pt-2">
+                      <Button
+                        onClick={() => saveAttemptAndProceed("ข้าม")}
+                        variant="ghost"
+                        className="flex-1 h-11 text-xs text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100/80 dark:hover:bg-zinc-800/80 hover:text-zinc-800 dark:hover:text-zinc-200 rounded-xl cursor-pointer"
                         disabled={isPending}
-                        autoComplete="off"
-                      />
-                    )}
-                  </div>
-
-                  <div className="flex gap-2.5 pt-2">
-                    <Button
-                      onClick={() => saveAttemptAndProceed("ข้าม")}
-                      variant="ghost"
-                      className="flex-1 h-11 text-xs text-zinc-500 dark:text-zinc-450 hover:bg-zinc-100/80 dark:hover:bg-zinc-800/80 hover:text-zinc-800 dark:hover:text-zinc-200 rounded-xl"
-                      disabled={isPending}
-                    >
-                      ข้ามข้อนี้
-                    </Button>
-                    <Button
-                      onClick={handleNext}
-                      disabled={isPending || (assignment.questionMode === "CHOICE" && !userAnswer)}
-                      className="flex-1 h-11 bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs rounded-xl gap-1.5 cursor-pointer shadow-md"
-                    >
-                      <span>ส่งคำตอบ</span>
-                      <ArrowRight className="size-4 text-primary-foreground" />
-                    </Button>
+                      >
+                        ข้ามข้อนี้
+                      </Button>
+                      <Button
+                        onClick={handleNext}
+                        disabled={isPending || (assignment.questionMode === "CHOICE" && !userAnswer)}
+                        className="flex-1 h-11 bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs rounded-xl gap-1.5 cursor-pointer shadow-md"
+                      >
+                        <span>ส่งคำตอบ</span>
+                        <ArrowRight className="size-4 text-primary-foreground" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
-
               </CardContent>
             </Card>
           </div>

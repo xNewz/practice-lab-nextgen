@@ -551,7 +551,7 @@ export default function ExamQuiz({ assignment, userId }: ExamQuizProps) {
 
   return (
     <div ref={containerRef} className="min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-zinc-900 via-zinc-950 to-black text-zinc-900 dark:text-zinc-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-2xl space-y-6">
+      <div className={`w-full space-y-6 ${gameState === "playing" ? "max-w-5xl" : "max-w-2xl"}`}>
         
         {/* INTRO STATE */}
         {gameState === "intro" && (
@@ -724,9 +724,10 @@ export default function ExamQuiz({ assignment, userId }: ExamQuizProps) {
             </div>
 
             <Card className="bg-white/60 dark:bg-zinc-900/60 border-zinc-850 shadow-2xl rounded-2xl overflow-hidden relative">
-              <CardContent className="p-6 sm:p-10 flex flex-col items-center">
-                
-                  <div className="w-full flex justify-center mb-10 mt-6 relative h-32 items-center">
+              <CardContent className="p-5 sm:p-8">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+                  {/* Visual Preview (Left on Desktop) */}
+                  <div className="lg:col-span-7 w-full flex justify-center relative py-2 min-h-[180px] items-center">
                     <div className="absolute inset-0 bg-indigo-500/10 blur-3xl rounded-full scale-150 -z-10" />
                     {assignment.assignmentType === "MULTIMETER" && currentQuestion.multimeterData ? (
                       <MultimeterPreview 
@@ -742,78 +743,80 @@ export default function ExamQuiz({ assignment, userId }: ExamQuizProps) {
                     )}
                   </div>
 
-                <div className="w-full max-w-sm space-y-4 transition-all duration-500">
-                  <div className="space-y-1.5">
-                    <Label className="text-sm font-bold text-zinc-700 dark:text-zinc-300 flex items-center justify-between">
-                      คำตอบของคุณ
-                      <span className="text-xs font-normal text-zinc-500">
-                        {assignment.assignmentType === "MULTIMETER" 
-                          ? (currentQuestion.multimeterData?.range.type === "OHM" ? "เลือกคำตอบหน่วย: โอห์ม (Ω)" : "เลือกคำตอบหน่วย: โวลต์ (V)") 
-                          : "เลือกคำตอบที่ถูกต้อง"}
-                      </span>
-                    </Label>
-                    
-                    {assignment.questionMode === "CHOICE" && currentQuestion.choices ? (
-                      <div className="grid grid-cols-2 gap-3 pt-2">
-                        {(currentQuestion.choices || currentQuestion.options || []).map((choice) => {
-                          const isSelected = userAnswer === choice;
-                          return (
-                            <Button
-                              key={choice}
-                              type="button"
-                              variant="outline"
-                              onClick={() => setUserAnswer(choice)}
-                              className={`min-h-14 text-sm font-mono font-bold rounded-xl border transition-all duration-200 cursor-pointer text-wrap h-auto py-2 ${
-                                isSelected 
-                                  ? "bg-red-500/25 border-red-500 text-red-200 shadow-[0_0_12px_rgba(239,68,68,0.2)]" 
-                                  : "bg-zinc-50/60 dark:bg-zinc-950/60 border-zinc-200 dark:border-zinc-800 text-zinc-350 hover:bg-white dark:hover:bg-zinc-900 hover:text-zinc-800 dark:hover:text-zinc-200"
-                              }`}
-                              disabled={!isImageLoaded}
-                            >
-                              {choice}
-                            </Button>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="relative group">
-                        <Input
-                          ref={inputRef}
-                          id="answer"
-                          value={userAnswer}
-                          onChange={(e) => setUserAnswer(e.target.value)}
-                          onKeyDown={handleKeyDown}
-                          disabled={!isImageLoaded}
-                          placeholder="พิมพ์คำตอบ..."
-                          className="h-14 bg-zinc-50 dark:bg-zinc-950 border-2 border-zinc-200 dark:border-zinc-800 text-lg sm:text-xl font-bold px-4 transition-all group-hover:border-zinc-300 dark:group-hover:hover:border-zinc-700 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/20 text-zinc-900 dark:text-zinc-100 placeholder:font-normal placeholder:text-zinc-700 rounded-xl disabled:opacity-50 select-none"
-                          autoComplete="off"
-                        />
-                        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 font-bold text-zinc-500 text-lg">
-                            <span className="font-serif italic">
-                              {assignment.assignmentType === "MULTIMETER" 
-                                ? (currentQuestion.multimeterData?.range.type === "OHM" ? "Ω" : "V") 
-                                : "Ω"}
-                            </span>
+                  {/* Answer Controls (Right on Desktop) */}
+                  <div className="lg:col-span-5 w-full max-w-md mx-auto lg:max-w-none space-y-4 transition-all duration-500">
+                    <div className="space-y-1.5">
+                      <Label className="text-sm font-bold text-zinc-700 dark:text-zinc-300 flex items-center justify-between">
+                        คำตอบของคุณ
+                        <span className="text-xs font-normal text-zinc-500">
+                          {assignment.assignmentType === "MULTIMETER" 
+                            ? (currentQuestion.multimeterData?.range.type === "OHM" ? "เลือกคำตอบหน่วย: โอห์ม (Ω)" : "เลือกคำตอบหน่วย: โวลต์ (V)") 
+                            : "เลือกคำตอบที่ถูกต้อง"}
+                        </span>
+                      </Label>
+                      
+                      {assignment.questionMode === "CHOICE" && currentQuestion.choices ? (
+                        <div className="grid grid-cols-2 gap-3 pt-2">
+                          {(currentQuestion.choices || currentQuestion.options || []).map((choice) => {
+                            const isSelected = userAnswer === choice;
+                            return (
+                              <Button
+                                key={choice}
+                                type="button"
+                                variant="outline"
+                                onClick={() => setUserAnswer(choice)}
+                                className={`min-h-14 text-sm font-mono font-bold rounded-xl border transition-all duration-200 cursor-pointer text-wrap h-auto py-2 ${
+                                  isSelected 
+                                    ? "bg-red-500/20 border-red-500 text-red-700 dark:text-red-200 shadow-[0_0_12px_rgba(239,68,68,0.2)]" 
+                                    : "bg-zinc-50/70 dark:bg-zinc-950/60 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-zinc-900 hover:text-zinc-900 dark:hover:text-zinc-100"
+                                }`}
+                                disabled={!isImageLoaded}
+                              >
+                                {choice}
+                              </Button>
+                            );
+                          })}
                         </div>
-                      </div>
-                    )}
-                  </div>
+                      ) : (
+                        <div className="relative group">
+                          <Input
+                            ref={inputRef}
+                            id="answer"
+                            value={userAnswer}
+                            onChange={(e) => setUserAnswer(e.target.value)}
+                            onKeyDown={handleKeyDown}
+                            disabled={!isImageLoaded}
+                            placeholder="พิมพ์คำตอบ..."
+                            className="h-14 bg-zinc-50 dark:bg-zinc-950 border-2 border-zinc-200 dark:border-zinc-800 text-lg sm:text-xl font-bold px-4 transition-all group-hover:border-zinc-300 dark:group-hover:hover:border-zinc-700 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/20 text-zinc-900 dark:text-zinc-100 placeholder:font-normal placeholder:text-zinc-500 rounded-xl disabled:opacity-50 select-none"
+                            autoComplete="off"
+                          />
+                          <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 font-bold text-zinc-500 text-lg">
+                              <span className="font-serif italic">
+                                {assignment.assignmentType === "MULTIMETER" 
+                                  ? (currentQuestion.multimeterData?.range.type === "OHM" ? "Ω" : "V") 
+                                  : "Ω"}
+                              </span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
 
-                  <Button 
-                    onClick={handleNext}
-                    disabled={!isImageLoaded || processingRef.current || (assignment.questionMode === "CHOICE" && !userAnswer)}
-                    className="w-full h-12 bg-indigo-600 hover:bg-indigo-700 text-zinc-900 dark:text-white font-bold rounded-xl text-sm transition-all shadow-[0_0_20px_rgba(79,70,229,0.3)] hover:shadow-[0_0_30px_rgba(79,70,229,0.5)] active:scale-[0.98] cursor-pointer"
-                  >
-                    {currentIndex === assignment.questionCount - 1 ? (
-                      <span className="flex items-center gap-2">
-                        <CheckCircle2 className="size-4" /> ส่งข้อสอบ
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-2">
-                        ข้อต่อไป <ArrowRight className="size-4" />
-                      </span>
-                    )}
-                  </Button>
+                    <Button 
+                      onClick={handleNext}
+                      disabled={!isImageLoaded || processingRef.current || (assignment.questionMode === "CHOICE" && !userAnswer)}
+                      className="w-full h-12 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition-all shadow-[0_0_20px_rgba(79,70,229,0.3)] hover:shadow-[0_0_30px_rgba(79,70,229,0.5)] active:scale-[0.98] cursor-pointer"
+                    >
+                      {currentIndex === assignment.questionCount - 1 ? (
+                        <span className="flex items-center gap-2">
+                          <CheckCircle2 className="size-4" /> ส่งข้อสอบ
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-2">
+                          ข้อต่อไป <ArrowRight className="size-4" />
+                        </span>
+                      )}
+                    </Button>
+                  </div>
                 </div>
               </CardContent>
             </Card>

@@ -678,76 +678,80 @@ export default function MultimeterLearnPage() {
                   </span>
                 </div>
 
-                <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 p-4">
-                  <MultimeterPreview
-                    range={q.range}
-                    pointerValue={q.pointerValue}
-                  />
-                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+                  <div className="lg:col-span-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 p-3 sm:p-4">
+                    <MultimeterPreview
+                      range={q.range}
+                      pointerValue={q.pointerValue}
+                    />
+                  </div>
 
-                <div className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100">
-                  จากภาพหน้าปัดเมื่อตั้งย่านวัด{" "}
-                  <span className="font-mono text-emerald-600 dark:text-emerald-400">
-                    {q.range.name}
-                  </span>{" "}
-                  ค่าที่วัดได้คือเท่าใด?
-                </div>
+                  <div className="lg:col-span-6 space-y-3.5">
+                    <div className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                      จากภาพหน้าปัดเมื่อตั้งย่านวัด{" "}
+                      <span className="font-mono text-emerald-600 dark:text-emerald-400">
+                        {q.range.name}
+                      </span>{" "}
+                      ค่าที่วัดได้คือเท่าใด?
+                    </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {q.options.map((opt, oi) => {
-                    const selected = quizAnswers[qi] === oi;
-                    const isCorrect = oi === q.correct;
-                    let cls =
-                      "bg-zinc-50 dark:bg-zinc-950/60 border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 hover:border-zinc-300 dark:hover:border-zinc-700";
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {q.options.map((opt, oi) => {
+                        const selected = quizAnswers[qi] === oi;
+                        const isCorrect = oi === q.correct;
+                        let cls =
+                          "bg-zinc-50 dark:bg-zinc-950/60 border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 hover:border-zinc-300 dark:hover:border-zinc-700";
 
-                    if (quizSubmitted) {
-                      if (isCorrect) {
-                        cls =
-                          "bg-emerald-500/15 border-emerald-500/50 text-emerald-700 dark:text-emerald-300 font-bold";
-                      } else if (selected && !isCorrect) {
-                        cls =
-                          "bg-red-500/15 border-red-500/50 text-red-700 dark:text-red-300";
-                      } else {
-                        cls =
-                          "bg-zinc-50/50 dark:bg-zinc-950/30 border-zinc-200/70 dark:border-zinc-800/60 text-zinc-400";
-                      }
-                    } else if (selected) {
-                      cls =
-                        "bg-emerald-500/15 border-emerald-500/50 text-emerald-800 dark:text-emerald-300 font-bold ring-1 ring-emerald-500/20";
-                    }
-
-                    return (
-                      <button
-                        key={oi}
-                        type="button"
-                        onClick={() =>
-                          !quizSubmitted &&
-                          setQuizAnswers({ ...quizAnswers, [qi]: oi })
+                        if (quizSubmitted) {
+                          if (isCorrect) {
+                            cls =
+                              "bg-emerald-500/15 border-emerald-500/50 text-emerald-700 dark:text-emerald-300 font-bold";
+                          } else if (selected && !isCorrect) {
+                            cls =
+                              "bg-red-500/15 border-red-500/50 text-red-700 dark:text-red-300";
+                          } else {
+                            cls =
+                              "bg-zinc-50/50 dark:bg-zinc-950/30 border-zinc-200/70 dark:border-zinc-800/60 text-zinc-400";
+                          }
+                        } else if (selected) {
+                          cls =
+                            "bg-emerald-500/15 border-emerald-500/50 text-emerald-800 dark:text-emerald-300 font-bold ring-1 ring-emerald-500/20";
                         }
+
+                        return (
+                          <button
+                            key={oi}
+                            type="button"
+                            onClick={() =>
+                              !quizSubmitted &&
+                              setQuizAnswers({ ...quizAnswers, [qi]: oi })
+                            }
+                            className={cn(
+                              "border rounded-xl p-3.5 text-sm font-mono text-left transition-all cursor-pointer",
+                              cls
+                            )}
+                          >
+                            {opt}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {quizSubmitted && (
+                      <div
                         className={cn(
-                          "border rounded-xl p-3.5 text-sm font-mono text-left transition-all cursor-pointer",
-                          cls
+                          "flex items-start gap-2.5 text-xs p-3.5 rounded-xl border",
+                          quizAnswers[qi] === q.correct
+                            ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-300"
+                            : "bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-300"
                         )}
                       >
-                        {opt}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {quizSubmitted && (
-                  <div
-                    className={cn(
-                      "flex items-start gap-2.5 text-xs p-3.5 rounded-xl border",
-                      quizAnswers[qi] === q.correct
-                        ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-300"
-                        : "bg-red-500/10 border-red-500/25 text-red-700 dark:text-red-300"
+                        <CheckCircle2 className="size-4 mt-0.5 shrink-0" />
+                        <span>{q.explain}</span>
+                      </div>
                     )}
-                  >
-                    <CheckCircle2 className="size-4 mt-0.5 shrink-0" />
-                    <span>{q.explain}</span>
                   </div>
-                )}
+                </div>
               </div>
             ))}
           </div>

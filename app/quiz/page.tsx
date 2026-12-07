@@ -369,7 +369,7 @@ export default function QuizPage() {
   return (
     <TooltipProvider>
       <div className="min-h-[calc(100vh-4rem)] bg-background text-foreground flex flex-col items-center py-12 px-4 sm:px-6 lg:px-8">
-        <div className="w-full max-w-4xl space-y-8">
+        <div className="w-full max-w-5xl space-y-8">
           
           {/* IDLE STATE (START SCREEN) */}
           {gameState === "idle" && (
@@ -464,7 +464,7 @@ export default function QuizPage() {
 
           {/* PLAYING STATE */}
           {gameState === "playing" && questions.length > 0 && currentQuestion && (
-            <div className="space-y-6 max-w-2xl mx-auto">
+            <div className="space-y-6 max-w-5xl mx-auto">
               {/* Question Progress bar & stats */}
               <div className="flex flex-col sm:flex-row justify-between items-center gap-3">
                 <div className="flex items-center gap-3 w-full sm:w-auto">
@@ -510,63 +510,64 @@ export default function QuizPage() {
                 </div>
               </div>
 
-              {/* Main Resistor Quiz Card */}
+              {/* Main Quiz Card */}
               <Card className="border-border">
-                <CardContent className="space-y-6 pt-6">
-                  {/* Visual Preview */}
-                  <div className="py-2 min-h-[180px] flex flex-col justify-center relative">
-                    <div className={isImageLoaded ? "block" : "hidden"}>
-                      {currentQuestion.multimeterData ? (
-                        <MultimeterPreview range={currentQuestion.multimeterData.range} pointerValue={currentQuestion.multimeterData.pointerValue} onLoad={handleImageLoad} />
-                      ) : (
-                        <ResistorPreview colors={currentQuestion.colors || []} onLoad={handleImageLoad} />
+                <CardContent className="pt-6">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+                    {/* Visual Preview (Left on Desktop) */}
+                    <div className="lg:col-span-7 py-2 min-h-[180px] flex flex-col justify-center relative">
+                      <div className={isImageLoaded ? "block" : "hidden"}>
+                        {currentQuestion.multimeterData ? (
+                          <MultimeterPreview range={currentQuestion.multimeterData.range} pointerValue={currentQuestion.multimeterData.pointerValue} onLoad={handleImageLoad} />
+                        ) : (
+                          <ResistorPreview colors={currentQuestion.colors || []} onLoad={handleImageLoad} />
+                        )}
+                      </div>
+                      {!isImageLoaded && (
+                        <div className="flex flex-col items-center justify-center space-y-3">
+                          <Loader2 className="size-8 text-primary animate-spin" />
+                          <div className="text-center text-xs text-muted-foreground animate-pulse">กำลังโหลดรูปภาพ...</div>
+                        </div>
                       )}
                     </div>
-                    {!isImageLoaded && (
-                      <div className="flex flex-col items-center justify-center space-y-3">
-                        <Loader2 className="size-8 text-primary animate-spin" />
-                        <div className="text-center text-xs text-muted-foreground animate-pulse">กำลังโหลดรูปภาพตัวต้านทาน...</div>
+
+                    {/* Form Input Section (Right on Desktop) */}
+                    <div className="lg:col-span-5 w-full max-w-md mx-auto lg:max-w-none space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="answer-input">
+                          {currentQuestion.multimeterData 
+                            ? (currentQuestion.multimeterData.range.type === "OHM" ? "ค่าความต้านทาน (หน่วยโอห์ม Ω):" : "ค่าแรงดัน (หน่วยโวลต์ V):")
+                            : "ค่าความต้านทาน (หน่วยโอห์ม Ω):"}
+                        </Label>
+                        <Input
+                          id="answer-input"
+                          ref={inputRef}
+                          type="text"
+                          placeholder={currentQuestion.multimeterData ? "พิมพ์ตัวเลข เช่น 1k, 50..." : "ตัวอย่าง: 150, 1.5k, 2.2M, 10"}
+                          value={userAnswer}
+                          onChange={(e) => setUserAnswer(e.target.value)}
+                          className="h-11 text-base"
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleNext();
+                          }}
+                        />
+                        <p className="text-[11px] text-muted-foreground">
+                          * พิมพ์ตัวย่อได้ เช่น k แทนพัน หรือ M แทนล้าน (เว้นว่างแล้วกดปุ่มเพื่อข้ามข้อได้)
+                        </p>
                       </div>
-                    )}
-                  </div>
 
-                  {/* Form Input Section */}
-                  <div className="max-w-md mx-auto space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="answer-input">
-                        {currentQuestion.multimeterData 
-                          ? (currentQuestion.multimeterData.range.type === "OHM" ? "ค่าความต้านทาน (หน่วยโอห์ม Ω):" : "ค่าแรงดัน (หน่วยโวลต์ V):")
-                          : "ค่าความต้านทาน (หน่วยโอห์ม Ω):"}
-                      </Label>
-                      <Input
-                        id="answer-input"
-                        ref={inputRef}
-                        type="text"
-                        placeholder={currentQuestion.multimeterData ? "พิมพ์ตัวเลข เช่น 1k, 50..." : "ตัวอย่าง: 150, 1.5k, 2.2M, 10"}
-                        value={userAnswer}
-                        onChange={(e) => setUserAnswer(e.target.value)}
-                        className="h-10 text-base"
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") handleNext();
-                        }}
-                      />
-                      <p className="text-[11px] text-muted-foreground">
-                        * พิมพ์ตัวย่อได้ เช่น k แทนพัน หรือ M แทนล้าน (เว้นว่างแล้วกดปุ่มเพื่อข้ามข้อได้)
-                      </p>
-                    </div>
-
-                    {/* Controls */}
-                    <div className="pt-2">
-                      <Button
-                        onClick={handleNext}
-                        className="w-full h-10 flex items-center justify-center gap-1.5"
-                      >
-                        <span>{currentIndex === 9 ? "ส่งคำตอบและตรวจคะแนน" : "บันทึกและข้อถัดไป"}</span>
-                        <ArrowRight className="size-4" />
-                      </Button>
+                      {/* Controls */}
+                      <div className="pt-2">
+                        <Button
+                          onClick={handleNext}
+                          className="w-full h-11 flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <span>{currentIndex === 9 ? "ส่งคำตอบและตรวจคะแนน" : "บันทึกและข้อถัดไป"}</span>
+                          <ArrowRight className="size-4" />
+                        </Button>
+                      </div>
                     </div>
                   </div>
-
                 </CardContent>
               </Card>
             </div>

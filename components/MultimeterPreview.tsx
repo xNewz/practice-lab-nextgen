@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ChevronDown, ChevronUp, X, ZoomIn } from "lucide-react";
 import {
   MULTIMETER_DIAL_GEOMETRY,
   MultimeterRange,
@@ -70,6 +72,8 @@ export default function MultimeterPreview({
   const wellGradId = `dial-well-${uid}`;
   const knobGradId = `knob-bar-${uid}`;
   const [mounted, setMounted] = useState(false);
+  const [isZoomOpen, setIsZoomOpen] = useState(false);
+  const [showMobileDial, setShowMobileDial] = useState(false);
   const onLoadRef = useRef(onLoad);
 
   useEffect(() => {
@@ -84,60 +88,105 @@ export default function MultimeterPreview({
     }
   }, [pointerValue, range]);
 
+  useEffect(() => {
+    if (!isZoomOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsZoomOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isZoomOpen]);
+
   const angle = computeMultimeterNeedleAngle(range, pointerValue);
   const activeKnobItem = ROTARY_DIAL_ITEMS.find(
     (item) => item.rangeName === range.name
   );
   const knobAngle = activeKnobItem ? activeKnobItem.angle : 114;
 
+  const rangeColorClass =
+    range.type === "OHM"
+      ? "text-amber-400"
+      : range.type === "ACV"
+      ? "text-red-400"
+      : "text-emerald-400";
+
+  const renderScaleFace = (zoomed: boolean) => (
+    <div
+      className="relative w-full bg-white overflow-hidden"
+      style={{ aspectRatio: "600 / 335" }}
+    >
+      <img
+        src="/multimeter_bg.jpg"
+        alt="Practice-Lab Analog Multimeter Scale"
+        className="relative z-0 block w-full h-auto pointer-events-none select-none"
+        onLoad={zoomed ? undefined : onLoad}
+      />
+
+      {/* Authentic Single Red Pointer Needle */}
+      <div
+        className={cn(
+          "absolute bg-red-600 origin-bottom z-10 transition-transform duration-1000 ease-out shadow-[0_0_2px_rgba(0,0,0,0.35)]",
+          zoomed ? "w-[2.5px] sm:w-[3px]" : "w-[2px]"
+        )}
+        style={{
+          left: `${MULTIMETER_DIAL_GEOMETRY.pivotLeftPct}%`,
+          bottom: `${MULTIMETER_DIAL_GEOMETRY.pivotBottomPct}%`,
+          height: `${MULTIMETER_DIAL_GEOMETRY.needleHeightPct}%`,
+          transform: `translateX(-50%) rotate(${angle}deg)`,
+        }}
+      >
+        <div
+          className={cn(
+            "absolute -top-0.5 bg-red-600",
+            zoomed
+              ? "-left-[1px] w-[4.5px] h-5 sm:h-6"
+              : "-left-[0.5px] w-[3px] h-4"
+          )}
+          style={{
+            clipPath: "polygon(50% 0%, 100% 100%, 0% 100%)",
+          }}
+        />
+      </div>
+    </div>
+  );
+
   if (!mounted) return null;
 
   return (
-    <div className="relative w-full max-w-[390px] mx-auto select-none">
-      {/* Molded Practice-Lab PL-360 Charcoal Chassis */}
-      <div className="relative rounded-[20px] bg-gradient-to-b from-[#3b4048] via-[#2c3037] to-[#23262c] p-3 sm:p-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.18)] border border-[#191b20]">
-        {/* Top Protective Rubber Lug */}
-        <div className="mx-auto -mt-4 mb-2 w-24 h-1.5 rounded-t-md bg-[#2f333b] border-x border-t border-[#4b515c]/50" />
+    <>
+      <div className="relative w-full max-w-[390px] mx-auto select-none">
+        {/* Molded Practice-Lab PL-360 Charcoal Chassis */}
+        <div className="relative rounded-2xl sm:rounded-[20px] bg-gradient-to-b from-[#3b4048] via-[#2c3037] to-[#23262c] p-2 sm:p-3.5 shadow-[0_18px_40px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.18)] border border-[#191b20]">
+          {/* Top Protective Rubber Lug */}
+          <div className="hidden sm:block mx-auto -mt-4 mb-2 w-24 h-1.5 rounded-t-md bg-[#2f333b] border-x border-t border-[#4b515c]/50" />
 
-        {/* ── Upper Acrylic Meter Window ── */}
-        <div className="relative rounded-xl bg-[#202328] p-1.5 shadow-[inset_0_2px_6px_rgba(0,0,0,0.75)] border border-[#494e58]/40">
-          <div className="relative rounded-lg bg-white overflow-hidden shadow-inner border border-zinc-300">
-            {/* Subtle Glass Reflection Sheen */}
-            <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-br from-white/30 via-transparent to-black/[0.04]" />
+          {/* ── Upper Acrylic Meter Window ── */}
+          <div className="relative rounded-xl bg-[#202328] p-1 sm:p-1.5 shadow-[inset_0_2px_6px_rgba(0,0,0,0.75)] border border-[#494e58]/40">
+            <div className="relative rounded-lg bg-white overflow-hidden shadow-inner border border-zinc-300">
+              {/* Subtle Glass Reflection Sheen */}
+              <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-br from-white/30 via-transparent to-black/[0.04]" />
 
-            {/* Real Calibrated Scale Face (600x335) + Needle */}
-            <div
-              className="relative w-full bg-white overflow-hidden"
-              style={{ aspectRatio: "600 / 335" }}
-            >
-              <img
-                src="/multimeter_bg.jpg"
-                alt="Practice-Lab Analog Multimeter Scale"
-                className="relative z-0 block w-full h-auto pointer-events-none select-none"
-                onLoad={onLoad}
-              />
-
-              {/* Authentic Single Red Pointer Needle */}
-              <div
-                className="absolute w-[2px] bg-red-600 origin-bottom z-10 transition-transform duration-1000 ease-out shadow-[0_0_2px_rgba(0,0,0,0.35)]"
-                style={{
-                  left: `${MULTIMETER_DIAL_GEOMETRY.pivotLeftPct}%`,
-                  bottom: `${MULTIMETER_DIAL_GEOMETRY.pivotBottomPct}%`,
-                  height: `${MULTIMETER_DIAL_GEOMETRY.needleHeightPct}%`,
-                  transform: `translateX(-50%) rotate(${angle}deg)`,
-                }}
+              {/* Zoom Scale Trigger Overlay */}
+              <button
+                type="button"
+                onClick={() => setIsZoomOpen(true)}
+                className="group relative block w-full text-left cursor-zoom-in focus:outline-none"
+                title="คลิกเพื่อขยายดูสเกลเต็มจอ"
               >
-                <div
-                  className="absolute -top-0.5 -left-[0.5px] w-[3px] h-4 bg-red-600"
-                  style={{
-                    clipPath: "polygon(50% 0%, 100% 100%, 0% 100%)",
-                  }}
-                />
-              </div>
-            </div>
+                {renderScaleFace(false)}
+                <span className="absolute top-1.5 right-1.5 z-30 inline-flex items-center gap-1 rounded-lg bg-zinc-950/80 hover:bg-zinc-950 text-white px-2 py-1 text-[10px] font-bold shadow-md backdrop-blur-xs transition-transform group-hover:scale-105">
+                  <ZoomIn className="size-3 text-amber-400" />
+                  <span>ขยายสเกล</span>
+                </span>
+              </button>
 
-            {/* Lower Practice-Lab Nameplate + Ribbed Zero-Adjust Cover */}
-            <div className="relative z-10 bg-white px-2.5 pt-0.5 pb-2 grid grid-cols-[1fr_auto_1fr] items-end gap-1.5 border-t border-zinc-100">
+              {/* Lower Practice-Lab Nameplate (Desktop & expanded mobile view) */}
+              <div
+                className={cn(
+                  "relative z-10 bg-white px-2.5 pt-0.5 pb-2 grid-cols-[1fr_auto_1fr] items-end gap-1.5 border-t border-zinc-100",
+                  showMobileDial ? "grid" : "hidden sm:grid"
+                )}
+              >
               {/* Left Specs */}
               <div className="text-[8px] sm:text-[9px] leading-tight text-zinc-700 font-sans pb-0.5">
                 <div className="font-black text-[10px] sm:text-[11px] tracking-tight text-amber-600">
@@ -191,17 +240,23 @@ export default function MultimeterPreview({
           {/* Knurled 0Ω ADJ Thumbwheel Dial (bottom-right of meter bezel) */}
           <div
             title="ปุ่มปรับศูนย์โอห์ม (0Ω ADJ)"
-            className="absolute -bottom-3 right-3 z-30 size-9 sm:size-10 rounded-full bg-gradient-to-b from-[#454a54] to-[#23262c] border-2 border-[#181a1f] shadow-[0_4px_10px_rgba(0,0,0,0.6),inset_0_1px_1px_rgba(255,255,255,0.25)] flex items-center justify-center"
+            className={cn(
+              "absolute -bottom-3 right-3 z-30 size-9 sm:size-10 rounded-full bg-gradient-to-b from-[#454a54] to-[#23262c] border-2 border-[#181a1f] shadow-[0_4px_10px_rgba(0,0,0,0.6),inset_0_1px_1px_rgba(255,255,255,0.25)] items-center justify-center",
+              showMobileDial ? "flex" : "hidden sm:flex"
+            )}
           >
             <div className="size-6 rounded-full border border-dashed border-zinc-500/60 bg-[#2a2e35]" />
           </div>
         </div>
 
         {/* ── Lower Control Panel + Rotating Selector Dial ── */}
-        <div className="mt-3 rounded-xl bg-[#272a30] border border-[#3e434d]/70 p-2.5 sm:p-3 shadow-[inset_0_1px_4px_rgba(0,0,0,0.5)]">
+        <div className="mt-2 sm:mt-3 rounded-xl bg-[#272a30] border border-[#3e434d]/70 p-2 sm:p-3 shadow-[inset_0_1px_4px_rgba(0,0,0,0.5)]">
           <svg
             viewBox="0 0 320 228"
-            className="w-full h-auto overflow-visible"
+            className={cn(
+              "w-full h-auto overflow-visible mb-2",
+              showMobileDial ? "block" : "hidden sm:block"
+            )}
             xmlns="http://www.w3.org/2000/svg"
           >
             <defs>
@@ -443,24 +498,84 @@ export default function MultimeterPreview({
             </g>
           </svg>
 
-          {/* Subtle High-Legibility Status Bar for Small Mobile Screens */}
-          <div className="mt-2 flex items-center justify-between rounded-lg bg-[#1d2025] border border-[#363a44] px-3 py-1.5 text-[11px] font-mono">
-            <span className="text-zinc-400">SELECTOR RANGE</span>
-            <span
-              className={cn(
-                "font-black tracking-wide",
-                range.type === "OHM"
-                  ? "text-amber-400"
-                  : range.type === "ACV"
-                  ? "text-red-400"
-                  : "text-emerald-400"
-              )}
+          {/* Compact High-Legibility Range Bar (Primary on Mobile) */}
+          <div className="flex items-center justify-between gap-2 rounded-lg bg-[#1d2025] border border-[#363a44] px-3 py-2 text-xs font-mono">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[10px] text-zinc-400 uppercase tracking-wider shrink-0">
+                ย่านวัด
+              </span>
+              <span className={cn("font-black tracking-wide truncate", rangeColorClass)}>
+                {range.name}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowMobileDial((v) => !v)}
+              className="sm:hidden inline-flex items-center gap-1 rounded-md bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-2 py-1 text-[10px] font-sans font-semibold text-zinc-200 shrink-0 cursor-pointer"
             >
-              {range.name}
-            </span>
+              <span>{showMobileDial ? "ซ่อนปุ่มหมุน" : "ดูปุ่มหมุน"}</span>
+              {showMobileDial ? (
+                <ChevronUp className="size-3" />
+              ) : (
+                <ChevronDown className="size-3" />
+              )}
+            </button>
           </div>
         </div>
       </div>
     </div>
+
+      {/* Fullscreen High-Detail Scale Lightbox */}
+      {isZoomOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-sm animate-in fade-in"
+            role="dialog"
+            aria-modal="true"
+            aria-label="ขยายหน้าปัดสเกลมัลติมิเตอร์"
+            onClick={() => setIsZoomOpen(false)}
+          >
+            <div
+              className="w-full max-w-3xl rounded-2xl bg-zinc-900 border border-zinc-700 p-3 sm:p-5 shadow-2xl space-y-3"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 text-xs sm:text-sm font-mono">
+                  <span className="text-zinc-400">ย่านวัดที่ตั้ง:</span>
+                  <span
+                    className={cn(
+                      "px-2.5 py-0.5 rounded-md bg-zinc-950 border border-zinc-700 font-black",
+                      rangeColorClass
+                    )}
+                  >
+                    {range.name}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsZoomOpen(false)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                >
+                  <X className="size-4" />
+                  <span>ปิด</span>
+                </button>
+              </div>
+
+              <div className="overflow-x-auto rounded-xl bg-white border-2 border-zinc-300 shadow-inner">
+                <div className="min-w-[540px] sm:min-w-0">
+                  {renderScaleFace(true)}
+                </div>
+              </div>
+
+              <p className="text-center text-[11px] text-zinc-400">
+                บนมือถือสามารถเลื่อนซ้าย-ขวาหรือจีบนิ้วเพื่อซูมดูขีดสเกลย่อยได้ · แตะพื้นที่ว่างเพื่อปิด
+              </p>
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
   );
 }
