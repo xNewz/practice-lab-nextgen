@@ -405,14 +405,23 @@ export default function HomePage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-zinc-200/60 dark:border-zinc-800/60 py-8 text-center text-xs text-zinc-600">
-        <div className="flex items-center justify-center gap-2 mb-2">
+      <footer className="border-t border-zinc-200/60 dark:border-zinc-800/60 py-8 text-center text-xs text-zinc-600 dark:text-zinc-400 space-y-2">
+        <div className="flex items-center justify-center gap-2">
           <div className="p-1 rounded bg-indigo-500/10 border border-indigo-500/20">
             <Zap className="size-3 text-indigo-400" />
           </div>
-          <span className="font-bold text-zinc-500 dark:text-zinc-400">Practice-Lab</span>
+          <span className="font-bold text-zinc-600 dark:text-zinc-300">Practice-Lab</span>
         </div>
         <p>ระบบฝึกทักษะการอ่านค่าตัวต้านทานและมัลติมิเตอร์ | Resistor & Multimeter Learning Platform</p>
+        <div className="flex items-center justify-center gap-4 pt-1 text-[11px]">
+          <Link href="/privacy" className="hover:text-indigo-400 hover:underline transition-colors">
+            นโยบายความเป็นส่วนตัว (Privacy Policy)
+          </Link>
+          <span className="text-zinc-400 dark:text-zinc-700">•</span>
+          <Link href="/terms" className="hover:text-indigo-400 hover:underline transition-colors">
+            ข้อกำหนดการใช้งาน (Terms of Use)
+          </Link>
+        </div>
       </footer>
 
     </div>

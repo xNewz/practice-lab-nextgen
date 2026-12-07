@@ -176,6 +176,15 @@ export default function RegisterPage() {
                   เข้าสู่ระบบที่นี่
                 </Link>
               </div>
+              <div className="text-center text-[11px] text-zinc-500 flex items-center justify-center gap-2">
+                <Link href="/privacy" className="hover:text-indigo-400 hover:underline">
+                  นโยบายความเป็นส่วนตัว
+                </Link>
+                <span>•</span>
+                <Link href="/terms" className="hover:text-indigo-400 hover:underline">
+                  ข้อกำหนดการใช้งาน
+                </Link>
+              </div>
             </form>
           </CardContent>
         </Card>
