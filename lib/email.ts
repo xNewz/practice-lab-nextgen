@@ -19,11 +19,13 @@ const transporter = nodemailer.createTransport({
 export async function sendEmail({
   to,
   bcc,
+  replyTo,
   subject,
   html,
 }: {
   to?: string | string[];
   bcc?: string | string[];
+  replyTo?: string;
   subject: string;
   html: string;
 }) {
@@ -37,6 +39,7 @@ export async function sendEmail({
       from: `"${process.env.SMTP_FROM_NAME || "Practice-Lab"}" <${smtpFromEmail}>`,
       to,
       bcc,
+      replyTo,
       subject,
       html,
     });

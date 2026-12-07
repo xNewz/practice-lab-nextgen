@@ -8,9 +8,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Key, Mail, User, ShieldAlert, Loader2, Zap } from "lucide-react";
+import { Key, Mail, User, ShieldAlert, Loader2, Zap, GraduationCap } from "lucide-react";
 import GoogleLoginButton from "@/components/GoogleLoginButton";
 import { CookieSettingsTrigger } from "@/components/CookieConsent";
+import { TeacherRequestTrigger } from "@/components/TeacherRequestModal";
 import { cn } from "@/lib/utils";
 
 export default function RegisterPage() {
@@ -76,6 +77,16 @@ export default function RegisterPage() {
             <CardDescription className="text-sm text-zinc-500 dark:text-zinc-400">
               ลงทะเบียนเพื่อเข้าใช้งานระบบเครื่องคำนวณและห้องเรียน
             </CardDescription>
+            <div className="mt-2 inline-flex flex-wrap items-center justify-center gap-1.5 rounded-xl border border-indigo-500/20 bg-indigo-500/5 px-3 py-2 text-[11px] text-zinc-600 dark:text-zinc-300">
+              <GraduationCap className="size-3.5 text-indigo-500 shrink-0" />
+              <span>บัญชีใหม่เริ่มต้นเป็น「นักเรียน」— หากเป็นอาจารย์</span>
+              <TeacherRequestTrigger
+                variant="link"
+                className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline cursor-pointer"
+              >
+                ขอเปิดสิทธิ์ผู้สอน
+              </TeacherRequestTrigger>
+            </div>
           </CardHeader>
           <CardContent className="pt-2">
             <form onSubmit={handleSubmit} className="space-y-5">

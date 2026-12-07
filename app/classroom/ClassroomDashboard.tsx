@@ -26,6 +26,7 @@ import {
   ShieldAlert
 } from "lucide-react";
 import QRScanner from "@/components/QRScanner";
+import { TeacherRequestTrigger } from "@/components/TeacherRequestModal";
 
 interface ClassroomDashboardProps {
   user: {
@@ -265,6 +266,34 @@ export default function ClassroomDashboard({ user, classrooms }: ClassroomDashbo
                 </Card>
               </Link>
             ))}
+          </div>
+        )}
+
+        {user.role === "LEARNER" && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white/60 dark:bg-zinc-900/50 p-4 sm:p-5">
+            <div className="flex items-start sm:items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-500 dark:text-indigo-400 shrink-0">
+                <Presentation className="size-4" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                  คุณเป็นอาจารย์ผู้สอนหรือไม่?
+                </p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                  ส่งคำขออัปเกรดบัญชีเป็น「ผู้สอน」เพื่อสร้างห้องเรียน มอบหมายงาน และคุมสอบแบบ Real-time ได้ฟรี
+                </p>
+              </div>
+            </div>
+            <TeacherRequestTrigger
+              defaultName={user.name}
+              defaultEmail={user.email}
+              variant="outline"
+              size="sm"
+              className="w-full sm:w-auto h-9 px-4 rounded-xl text-xs font-bold border-indigo-500/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 shrink-0 cursor-pointer"
+            >
+              <GraduationCap className="size-3.5 mr-1.5" />
+              ขอเปิดสิทธิ์ผู้สอน
+            </TeacherRequestTrigger>
           </div>
         )}
 

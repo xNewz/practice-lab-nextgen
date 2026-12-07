@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { CookieSettingsTrigger } from "@/components/CookieConsent";
+import { TeacherRequestTrigger } from "@/components/TeacherRequestModal";
 import ResistorPreview from "@/components/ResistorPreview";
 import {
   Activity,
@@ -75,7 +76,7 @@ export default function HomePage() {
                 การตรวจให้คะแนนอัตโนมัติ และระบบติดตามการสอบแบบ Real-time
               </p>
 
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 pt-1">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-3 pt-1">
                 <Link href="/register" className="w-full sm:w-auto">
                   <Button className="w-full sm:w-auto h-11 px-6 bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 font-bold text-sm rounded-xl gap-2 cursor-pointer">
                     <span>เริ่มต้นใช้งานฟรี</span>
@@ -90,6 +91,13 @@ export default function HomePage() {
                     ลองทำแบบฝึกหัดทันที
                   </Button>
                 </Link>
+                <TeacherRequestTrigger
+                  variant="outline"
+                  className="w-full sm:w-auto h-11 px-5 bg-indigo-500/10 hover:bg-indigo-500/15 dark:bg-indigo-500/10 dark:hover:bg-indigo-500/20 border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-semibold text-sm rounded-xl gap-2 cursor-pointer"
+                >
+                  <GraduationCap className="size-4" />
+                  <span>ขอเปิดสิทธิ์ผู้สอน</span>
+                </TeacherRequestTrigger>
               </div>
 
               {/* Direct Quick Links */}
@@ -479,6 +487,14 @@ export default function HomePage() {
                     เข้าสู่ระบบห้องเรียน
                   </Button>
                 </Link>
+                <TeacherRequestTrigger
+                  variant="outline"
+                  size="sm"
+                  className="h-9 px-4 rounded-lg text-xs font-semibold border-emerald-500/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 cursor-pointer"
+                >
+                  <GraduationCap className="size-3.5 mr-1.5" />
+                  ขอเปิดสิทธิ์ผู้สอน
+                </TeacherRequestTrigger>
               </div>
             </div>
           </div>
@@ -512,7 +528,7 @@ export default function HomePage() {
                   รองรับทั้งการสมัครด้วยอีเมลและบัญชี Google
                 </p>
 
-                <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 pt-2">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-3 pt-2">
                   <Link href="/register" className="w-full sm:w-auto">
                     <Button className="w-full sm:w-auto h-11 px-6 bg-zinc-950 hover:bg-zinc-800 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-zinc-950 font-bold text-sm rounded-xl gap-2 cursor-pointer">
                       <span>สมัครสมาชิกฟรี</span>
@@ -527,6 +543,13 @@ export default function HomePage() {
                       ทดลองทำ Quiz
                     </Button>
                   </Link>
+                  <TeacherRequestTrigger
+                    variant="outline"
+                    className="w-full sm:w-auto h-11 px-5 bg-indigo-500/10 hover:bg-indigo-500/15 dark:bg-indigo-500/10 dark:hover:bg-indigo-500/20 border-indigo-500/30 text-indigo-700 dark:text-indigo-300 text-sm font-semibold rounded-xl gap-2 cursor-pointer"
+                  >
+                    <GraduationCap className="size-4" />
+                    <span>ขอเปิดสิทธิ์ผู้สอน</span>
+                  </TeacherRequestTrigger>
                 </div>
               </div>
 

@@ -84,7 +84,11 @@ export default function AdminUsersPage() {
   // Delete confirmation state
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
-  useEffect(() => { fetchUsers(); }, []);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("search");
+    if (q) setSearch(q);
+    fetchUsers();
+  }, []);
 
   const fetchUsers = async () => {
     setLoading(true);
