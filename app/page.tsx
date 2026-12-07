@@ -308,10 +308,6 @@ export default function HomePage() {
             <ElectronicsBackdrop variant="card" />
             <div className="relative z-10 grid lg:grid-cols-12 gap-6 sm:gap-8 items-center">
               <div className="lg:col-span-7 space-y-4">
-                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[10px] sm:text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
-                  <span className="size-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse shrink-0" />
-                  <span>LAB STATUS: ONLINE · FREE FOR CLASSROOMS</span>
-                </div>
                 <h2 className="text-xl sm:text-3xl font-black tracking-tight text-zinc-950 dark:text-white leading-snug">
                   พร้อมเริ่มฝึกอ่านค่าหรือเปิดห้องเรียนแล้วหรือยัง?
                 </h2>
