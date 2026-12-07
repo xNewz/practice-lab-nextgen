@@ -1,80 +1,220 @@
 "use client";
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useId, useRef } from "react";
 import { COLOR_MAP } from "@/lib/resistor";
 
-function getBandStyle(color: string): React.CSSProperties {
-  return {
-    width: "4.2%",
-    height: "82%",
-    borderRadius: 6,
-    backgroundImage: `url('/tab_color/${color}.png')`,
-    backgroundSize: "100% 100%",
-    backgroundRepeat: "no-repeat",
-    backgroundPosition: "center",
-  };
-}
-
-export default function ResistorPreview({ colors, onLoad }: { colors: string[], onLoad?: () => void }) {
+export default function ResistorPreview({
+  colors,
+  onLoad,
+}: {
+  colors: string[];
+  onLoad?: () => void;
+}) {
+  const uid = useId().replace(/:/g, "");
   const is5Band = colors.length === 5;
-  const positions = is5Band
-    ? ["34%", "40.5%", "47%", "53.5%", "62%"]
-    : ["34%", "42%", "50%", "62%"];
-
-  const bgImage = is5Band ? "/5band.png" : "/4band.png";
   const onLoadRef = useRef(onLoad);
 
   useEffect(() => {
     onLoadRef.current = onLoad;
   }, [onLoad]);
 
+  // Inline SVG renders synchronously without external image fetches;
+  // notify consumers on the next tick so parent effects that reset loading state
+  // (e.g. `setIsImageLoaded(false)` on question change) finish first.
   useEffect(() => {
-    if (!onLoadRef.current) return;
-    
-    let loadedCount = 0;
-    const imagesToLoad = [bgImage, ...colors.map(c => `/tab_color/${c}.png`)];
-    
-    const handleLoad = () => {
-      loadedCount++;
-      if (loadedCount === imagesToLoad.length) {
-        onLoadRef.current?.();
-      }
-    };
-    
-    imagesToLoad.forEach(src => {
-      const img = new Image();
-      img.src = src;
-      img.onload = handleLoad;
-      img.onerror = handleLoad;
-    });
-  }, [colors, bgImage]);
+    const timer = window.setTimeout(() => {
+      onLoadRef.current?.();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [colors]);
+
+  // 3D Ceramic Peanut Body centered at (400, 90), spanning x = 185..615 (width 430)
+  const peanutPath = `
+    M 185 38
+    C 210 22, 268 22, 292 38
+    L 508 38
+    C 532 22, 590 22, 615 38
+    C 638 56, 638 124, 615 142
+    C 590 158, 532 158, 508 142
+    L 292 142
+    C 268 158, 210 158, 185 142
+    C 162 124, 162 56, 185 38 Z
+  `;
+
+  // Band X centers & widths — wider gap before the tolerance band on the right
+  const bandPositions = is5Band
+    ? [244, 308, 372, 436, 538]
+    : [250, 326, 402, 534];
+  const bandWidth = is5Band ? 24 : 28;
+
+  const clipId = `res-clip-${uid}`;
+  const bodyGradId = `res-body-${uid}`;
+  const highlightGradId = `res-hl-${uid}`;
+  const leadGradId = `res-lead-${uid}`;
+  const goldGradId = `res-gold-${uid}`;
+  const silverGradId = `res-silver-${uid}`;
+  const shadowFilterId = `res-shadow-${uid}`;
+
+  const getBandFill = (color: string) => {
+    if (color === "gold") return `url(#${goldGradId})`;
+    if (color === "silver") return `url(#${silverGradId})`;
+    return COLOR_MAP[color]?.hex || "#18181b";
+  };
 
   return (
     <div className="relative mx-auto w-full max-w-[800px] select-none">
       <div
-        className="relative w-full overflow-hidden rounded-2xl bg-white/50 dark:bg-zinc-900/50 backdrop-blur-sm p-4 border border-zinc-200 dark:border-zinc-800 shadow-2xl transition-all duration-300"
+        className="relative w-full overflow-hidden rounded-2xl bg-gradient-to-b from-zinc-100/90 to-zinc-200/60 dark:from-zinc-900/80 dark:to-zinc-950/90 backdrop-blur-sm border border-zinc-200/90 dark:border-zinc-800 shadow-xl transition-all duration-300 flex items-center justify-center"
         style={{ aspectRatio: "800/180" }}
       >
-        <div
-          className="absolute inset-0 bg-center bg-no-repeat transition-all duration-500"
-          style={{ 
-            backgroundImage: `url(${bgImage})`, 
-            backgroundSize: "contain",
-          }}
-        />
-        {colors.map((color, index) => {
-          const leftPos = positions[index];
-          if (!leftPos) return null;
-          return (
-            <div
-              key={index}
-              className="absolute top-[9%] transition-all duration-500 shadow-md"
-              style={{
-                ...getBandStyle(color),
-                left: leftPos,
-              }}
+        <svg
+          viewBox="0 0 800 180"
+          className="w-full h-full block"
+          role="img"
+          aria-label={`ตัวต้านทาน ${is5Band ? "5 แถบสี" : "4 แถบสี"}`}
+        >
+          <defs>
+            <clipPath id={clipId}>
+              <path d={peanutPath} />
+            </clipPath>
+
+            {/* 3D Ceramic Body Material: Beige (4-band Carbon Film) / Blue (5-band Metal Film) */}
+            {is5Band ? (
+              <linearGradient id={bodyGradId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#1d5d8f" />
+                <stop offset="20%" stopColor="#67b4ea" />
+                <stop offset="36%" stopColor="#a8dcff" />
+                <stop offset="68%" stopColor="#2b7bb9" />
+                <stop offset="100%" stopColor="#134168" />
+              </linearGradient>
+            ) : (
+              <linearGradient id={bodyGradId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#c79558" />
+                <stop offset="22%" stopColor="#f5d9b2" />
+                <stop offset="38%" stopColor="#ffeccf" />
+                <stop offset="68%" stopColor="#d9a568" />
+                <stop offset="100%" stopColor="#8d5c2a" />
+              </linearGradient>
+            )}
+
+            {/* Cylindrical Specular + Ambient Shadow Overlay (matches Playground 3D resistor) */}
+            <linearGradient id={highlightGradId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="rgba(0,0,0,0.20)" />
+              <stop offset="18%" stopColor="rgba(255,255,255,0.14)" />
+              <stop offset="30%" stopColor="rgba(255,255,255,0.40)" />
+              <stop offset="44%" stopColor="rgba(255,255,255,0.06)" />
+              <stop offset="64%" stopColor="rgba(0,0,0,0)" />
+              <stop offset="100%" stopColor="rgba(0,0,0,0.38)" />
+            </linearGradient>
+
+            {/* Chrome Metallic Axial Leads */}
+            <linearGradient id={leadGradId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#71717a" />
+              <stop offset="30%" stopColor="#f4f4f5" />
+              <stop offset="52%" stopColor="#d4d4d8" />
+              <stop offset="76%" stopColor="#a1a1aa" />
+              <stop offset="100%" stopColor="#3f3f46" />
+            </linearGradient>
+
+            {/* Metallic Gold Band */}
+            <linearGradient id={goldGradId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#8c6b14" />
+              <stop offset="26%" stopColor="#f7dc79" />
+              <stop offset="40%" stopColor="#fff2b2" />
+              <stop offset="70%" stopColor="#c99e26" />
+              <stop offset="100%" stopColor="#6e5109" />
+            </linearGradient>
+
+            {/* Metallic Silver Band */}
+            <linearGradient id={silverGradId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#71717a" />
+              <stop offset="28%" stopColor="#f4f4f5" />
+              <stop offset="42%" stopColor="#ffffff" />
+              <stop offset="72%" stopColor="#a1a1aa" />
+              <stop offset="100%" stopColor="#52525b" />
+            </linearGradient>
+
+            {/* Soft 3D Floating Shadow */}
+            <filter id={shadowFilterId} x="-10%" y="-20%" width="120%" height="150%">
+              <feDropShadow
+                dx="0"
+                dy="8"
+                stdDeviation="7"
+                floodColor="#000000"
+                floodOpacity="0.28"
+              />
+            </filter>
+          </defs>
+
+          {/* Axial Metallic Leads (Shadow + Chrome Wire) */}
+          <rect
+            x="24"
+            y="84"
+            width="752"
+            height="18"
+            rx="9"
+            fill="rgba(0,0,0,0.20)"
+            transform="translate(0, 6)"
+          />
+          <rect
+            x="24"
+            y="81"
+            width="752"
+            height="18"
+            rx="9"
+            fill={`url(#${leadGradId})`}
+            stroke="rgba(63,63,70,0.5)"
+            strokeWidth="1"
+          />
+
+          {/* 3D Ceramic Peanut Body + Clipped Color Bands */}
+          <g filter={`url(#${shadowFilterId})`}>
+            <path
+              d={peanutPath}
+              fill={`url(#${bodyGradId})`}
+              stroke={is5Band ? "#0c2d4a" : "#78350f"}
+              strokeWidth="2.2"
             />
-          );
-        })}
+
+            <g clipPath={`url(#${clipId})`}>
+              {colors.map((color, idx) => {
+                const centerX = bandPositions[idx];
+                if (centerX === undefined) return null;
+                return (
+                  <rect
+                    key={idx}
+                    x={centerX - bandWidth / 2}
+                    y="12"
+                    width={bandWidth}
+                    height="156"
+                    fill={getBandFill(color)}
+                    stroke={
+                      color === "white"
+                        ? "rgba(0,0,0,0.16)"
+                        : color === "black"
+                          ? "rgba(255,255,255,0.08)"
+                          : "none"
+                    }
+                    strokeWidth="1"
+                    className="transition-all duration-300"
+                  />
+                );
+              })}
+
+              {/* Cylindrical Specular + Shadow Overlay wrapped over body & all bands */}
+              <path d={peanutPath} fill={`url(#${highlightGradId})`} />
+
+              {/* Subtle Top Glint Bar for Realistic Ceramic Gloss */}
+              <rect
+                x="180"
+                y="54"
+                width="440"
+                height="11"
+                rx="5.5"
+                fill="rgba(255,255,255,0.16)"
+              />
+            </g>
+          </g>
+        </svg>
       </div>
     </div>
   );

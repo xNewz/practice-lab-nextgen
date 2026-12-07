@@ -711,7 +711,7 @@ export default function QuizPage() {
                       className="w-full h-11 flex items-center justify-center gap-2"
                     >
                       <Home className="size-4" />
-                      <span>กลับไปหน้าหลัก (ตัวคำนวณ)</span>
+                      <span>กลับไปหน้าหลัก</span>
                     </Button>
                   </Link>
                 </div>
