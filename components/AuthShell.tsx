@@ -5,46 +5,32 @@ import Link from "next/link";
 import ElectronicsBackdrop from "@/components/ElectronicsBackdrop";
 import MultimeterPreview from "@/components/MultimeterPreview";
 import { CookieSettingsTrigger } from "@/components/CookieConsent";
-import { TeacherRequestTrigger } from "@/components/TeacherRequestModal";
-import {
-  Gauge,
-  GraduationCap,
-  ShieldCheck,
-} from "lucide-react";
-import {
-  formatMultimeterValue,
-  type MultimeterRange,
-} from "@/lib/multimeter";
+import { type MultimeterRange } from "@/lib/multimeter";
 
 const METER_DEMOS: {
   id: string;
   range: MultimeterRange;
   pointerValue: number;
-  accentClass: string;
 }[] = [
   {
     id: "DCV",
     range: { type: "DCV", name: "DCV 50", maxScale: 50 },
     pointerValue: 24,
-    accentClass: "text-amber-600 dark:text-amber-400",
   },
   {
     id: "ACV",
     range: { type: "ACV", name: "ACV 250", maxScale: 250 },
     pointerValue: 220,
-    accentClass: "text-red-500 dark:text-red-400",
   },
   {
     id: "DCmA",
     range: { type: "DCmA", name: "DCmA 25", maxScale: 25 },
     pointerValue: 15,
-    accentClass: "text-indigo-600 dark:text-indigo-400",
   },
   {
     id: "OHM",
     range: { type: "OHM", name: "Ω x10", maxScale: 10 },
     pointerValue: 10,
-    accentClass: "text-emerald-600 dark:text-emerald-400",
   },
 ];
 
@@ -62,141 +48,66 @@ export default function AuthShell({
   children,
 }: AuthShellProps) {
   const [meterIdx, setMeterIdx] = useState(0);
-  const [pausedUntil, setPausedUntil] = useState(0);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const timer = setInterval(() => {
-      if (Date.now() < pausedUntil) return;
       setMeterIdx((prev) => (prev + 1) % METER_DEMOS.length);
     }, 2600);
 
     return () => clearInterval(timer);
-  }, [pausedUntil]);
+  }, []);
 
   const activeMeter = METER_DEMOS[meterIdx];
-  const readingValue =
-    activeMeter.range.type === "OHM"
-      ? activeMeter.pointerValue * activeMeter.range.maxScale
-      : activeMeter.pointerValue;
-  const readingText = formatMultimeterValue(
-    readingValue,
-    activeMeter.range.type
-  );
 
   return (
-    <div className="relative min-h-[calc(100vh-4rem)] bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 pt-6 sm:pt-10 lg:pt-14 pb-12 px-4 sm:px-6 lg:px-8 overflow-hidden">
+    <div className="relative min-h-[calc(100vh-4rem)] flex items-center bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 py-8 sm:py-10 px-4 sm:px-6 lg:px-8 overflow-hidden">
       <ElectronicsBackdrop variant="auth" />
 
-      {/* Background Multimeter Model Layer */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none select-none hidden lg:block absolute left-4 xl:left-12 -bottom-24 z-0 w-[390px] -rotate-12 opacity-[0.22] dark:opacity-[0.28] [mask-image:radial-gradient(ellipse_75%_75%_at_50%_45%,#000_55%,transparent_100%)]"
-      >
-        <MultimeterPreview
-          range={activeMeter.range}
-          pointerValue={activeMeter.pointerValue}
-          interactive={false}
-        />
-      </div>
-
       <div className="relative z-10 w-full max-w-5xl mx-auto">
-        <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          {/* Left Editorial Lab Column (Desktop) */}
-          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between space-y-6 pr-2 pt-2">
-            <div className="space-y-5">
-
-              <div className="space-y-3">
-
-                <h1 className="text-3xl font-black tracking-tight leading-snug text-zinc-950 dark:text-zinc-50">
-                  {mode === "login" ? (
-                    <>
-                      เข้าสู่ห้องปฏิบัติการ
-                      <span className="block text-amber-600 dark:text-amber-400">
-                        และห้องเรียนของคุณ
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      เริ่มต้นฝึกอ่านค่า
-                      <span className="block text-amber-600 dark:text-amber-400">
-                        ฟรีสำหรับนักเรียนและผู้สอน
-                      </span>
-                    </>
-                  )}
-                </h1>
-
-                <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  {mode === "login"
-                    ? "ติดตามคะแนนแบบฝึกหัด เข้าร่วมห้องเรียนด้วยรหัส 6 หลัก และเข้าสอบในโหมดคุมสอบ Real-time ได้ทันที"
-                    : "ลงทะเบียนครั้งเดียว ใช้งานได้ครบทั้งบทเรียนตัวต้านทาน มัลติมิเตอร์แบบเข็ม แบบทดสอบจับเวลา และระบบห้องเรียน"}
-                </p>
+        <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          {/* Left Editorial Lab Column with Centered Full-Body Background Multimeter */}
+          <div className="hidden lg:flex lg:col-span-5 relative min-h-[520px] flex-col justify-center pr-2">
+            {/* Full-Body Background Multimeter (Centered behind Left Column, never clipped) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute inset-0 z-0 flex items-center justify-center"
+            >
+              <div className="w-[300px] xl:w-[320px] -rotate-6 opacity-[0.22] dark:opacity-[0.28] [mask-image:radial-gradient(ellipse_92%_92%_at_50%_50%,#000_64%,transparent_100%)]">
+                <MultimeterPreview
+                  range={activeMeter.range}
+                  pointerValue={activeMeter.pointerValue}
+                  interactive={false}
+                />
               </div>
-
-              {/* <ul className="space-y-2.5 text-xs text-zinc-600 dark:text-zinc-300">
-                {[
-                  "รองรับการเข้าสู่ระบบด้วยอีเมลและบัญชี Google",
-                  "บันทึกความคืบหน้า EXP, Badges และประวัติคำตอบอัตโนมัติ",
-                  "คุ้มครองข้อมูลส่วนบุคคลตามกฎหมาย PDPA",
-                ].map((item) => (
-                  <li key={item} className="flex items-center gap-2.5">
-                    <CheckCircle2 className="size-4 text-emerald-500 shrink-0" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul> */}
             </div>
 
-            {/* Compact Glass Info & Teacher Strip (over background Multimeter) */}
-            <div className="rounded-2xl border border-zinc-200/90 dark:border-zinc-800/90 bg-white/80 dark:bg-zinc-900/75 backdrop-blur-md p-4 space-y-3 shadow-sm">
-              <div className="flex items-center justify-between text-[11px] font-mono">
-                <span className="inline-flex items-center gap-1.5 text-zinc-500">
-                  <Gauge className="size-3.5 text-amber-500" />
-                  <span>{activeMeter.range.name}</span>
-                </span>
-                <span
-                  className={`font-bold transition-colors ${activeMeter.accentClass}`}
-                >
-                  {readingText}
-                </span>
-              </div>
+            <div className="relative z-10 space-y-3">
+              <h1 className="text-3xl font-black tracking-tight leading-snug text-zinc-950 dark:text-zinc-50 drop-shadow-xs">
+                {mode === "login" ? (
+                  <>
+                    เข้าสู่ห้องปฏิบัติการ
+                    <span className="block text-amber-600 dark:text-amber-400">
+                      และห้องเรียนของคุณ
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    เริ่มต้นฝึกอ่านค่า
+                    <span className="block text-amber-600 dark:text-amber-400">
+                      ฟรีสำหรับนักเรียนและผู้สอน
+                    </span>
+                  </>
+                )}
+              </h1>
 
-              {/* Clickable Range Pills that control the background Multimeter */}
-              <div className="grid grid-cols-4 gap-1.5">
-                {METER_DEMOS.map((m, idx) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => {
-                      setPausedUntil(Date.now() + 8000);
-                      setMeterIdx(idx);
-                    }}
-                    className={`py-1.5 rounded-lg text-[10px] font-mono font-bold transition-all cursor-pointer border ${
-                      meterIdx === idx
-                        ? "bg-zinc-950 dark:bg-zinc-100 border-zinc-950 dark:border-zinc-100 text-white dark:text-zinc-950 shadow-xs"
-                        : "border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950/60 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
-                    }`}
-                  >
-                    {m.id === "OHM" ? "Ω" : m.id}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex items-center justify-between pt-2 border-t border-zinc-200/80 dark:border-zinc-800/80 text-[11px] text-zinc-500 dark:text-zinc-400">
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="size-3.5 text-emerald-500" />
-                  บัญชีใหม่เริ่มต้นเป็น นักเรียน
-                </span>
-                <TeacherRequestTrigger
-                  variant="link"
-                  className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-semibold hover:underline cursor-pointer"
-                >
-                  <GraduationCap className="size-3.5" />
-                  <span>ขอสิทธิ์ผู้สอน</span>
-                </TeacherRequestTrigger>
-              </div>
+              <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed max-w-sm">
+                {mode === "login"
+                  ? "ติดตามคะแนนแบบฝึกหัด เข้าร่วมห้องเรียนด้วยรหัส 6 หลัก และเข้าสอบในโหมดคุมสอบ Real-time ได้ทันที"
+                  : "ลงทะเบียนครั้งเดียว ใช้งานได้ครบทั้งบทเรียนตัวต้านทาน มัลติมิเตอร์แบบเข็ม แบบทดสอบจับเวลา และระบบห้องเรียน"}
+              </p>
             </div>
           </div>
 
