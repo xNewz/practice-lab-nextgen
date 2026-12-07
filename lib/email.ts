@@ -1,12 +1,18 @@
 import nodemailer from "nodemailer";
 
+const smtpHost = process.env.SMTP_HOST || process.env.EMAIL_HOST || "smtp.gmail.com";
+const smtpPort = parseInt(process.env.SMTP_PORT || process.env.EMAIL_PORT || "465", 10);
+const smtpUser = process.env.SMTP_USER || process.env.EMAIL_USER;
+const smtpPass = process.env.SMTP_PASS || process.env.EMAIL_PASS;
+const smtpFromEmail = process.env.SMTP_FROM_EMAIL || smtpUser;
+
 const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST || "smtp.gmail.com",
-  port: parseInt(process.env.SMTP_PORT || "465", 10),
-  secure: true,
+  host: smtpHost,
+  port: smtpPort,
+  secure: smtpPort === 465,
   auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
+    user: smtpUser,
+    pass: smtpPass,
   },
 });
 
@@ -21,15 +27,14 @@ export async function sendEmail({
   subject: string;
   html: string;
 }) {
-  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    console.warn("SMTP_USER or SMTP_PASS is not set. Email not sent.");
+  if (!smtpUser || !smtpPass) {
+    console.warn("SMTP_USER/EMAIL_USER or SMTP_PASS/EMAIL_PASS is not set. Email not sent.");
     return false;
   }
 
   try {
     const info = await transporter.sendMail({
-      from: `"${process.env.SMTP_FROM_NAME || "Practice-Lab"}" <${process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER
-        }>`,
+      from: `"${process.env.SMTP_FROM_NAME || "Practice-Lab"}" <${smtpFromEmail}>`,
       to,
       bcc,
       subject,
@@ -133,7 +138,7 @@ export async function sendAssignmentNotification(
 
   // Sending email to all students using BCC to protect privacy
   return sendEmail({
-    to: process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER, // Send to self
+    to: smtpFromEmail, // Send to self
     bcc: studentEmails,
     subject,
     html,
