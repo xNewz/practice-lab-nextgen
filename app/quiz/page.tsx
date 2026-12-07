@@ -4,7 +4,12 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import ResistorPreview from "@/components/ResistorPreview";
 import MultimeterPreview from "@/components/MultimeterPreview";
 import AnswerKeypad, { useIsMobileViewport } from "@/components/AnswerKeypad";
-import { generateMultimeterQuestion, parseMultimeterAnswer, MultimeterQuestion } from "@/lib/multimeter";
+import ElectronicsBackdrop from "@/components/ElectronicsBackdrop";
+import {
+  generateMultimeterQuestion,
+  parseMultimeterAnswer,
+  MultimeterQuestion,
+} from "@/lib/multimeter";
 import {
   digits,
   multipliers,
@@ -19,18 +24,16 @@ import {
   parseTextAnswer,
   formatMultiplierValue,
 } from "@/lib/resistor";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
-import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
+import {
+  TooltipProvider,
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+} from "@/components/ui/tooltip";
 import {
   Accordion,
   AccordionContent,
@@ -38,7 +41,6 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import {
-  Award,
   Trophy,
   HelpCircle,
   XCircle,
@@ -49,6 +51,16 @@ import {
   Check,
   ArrowRight,
   Loader2,
+  Shuffle,
+  Gauge,
+  Zap,
+  Sparkles,
+  CheckCircle2,
+  SkipForward,
+  SlidersHorizontal,
+  Play,
+  ArrowLeft,
+  Info,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -68,15 +80,71 @@ interface UserAttempt {
   isTimeout: boolean;
 }
 
-
 type QuizMode = "mixed" | "4-band" | "5-band" | "multimeter";
+type ReviewFilter = "all" | "correct" | "wrong";
+
+const TOTAL_QUESTIONS = 10;
+const SECONDS_PER_QUESTION = 30;
+
+const MODE_OPTIONS: {
+  id: QuizMode;
+  title: string;
+  subtitle: string;
+  badge: string;
+  accent: string;
+  activeRing: string;
+  icon: "4band" | "5band" | "mixed" | "multimeter";
+}[] = [
+  {
+    id: "4-band",
+    title: "4 แถบสี",
+    subtitle: "ตัวต้านทานมาตรฐาน Carbon Film",
+    badge: "พื้นฐาน",
+    accent: "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
+    activeRing:
+      "border-amber-500/70 bg-amber-500/[0.06] dark:bg-amber-500/[0.08] ring-1 ring-amber-500/30",
+    icon: "4band",
+  },
+  {
+    id: "5-band",
+    title: "5 แถบสี",
+    subtitle: "ความแม่นยำสูง Metal Film",
+    badge: "ขั้นกลาง",
+    accent: "text-sky-600 dark:text-sky-400 bg-sky-500/10 border-sky-500/20",
+    activeRing:
+      "border-sky-500/70 bg-sky-500/[0.06] dark:bg-sky-500/[0.08] ring-1 ring-sky-500/30",
+    icon: "5band",
+  },
+  {
+    id: "mixed",
+    title: "สุ่ม (4 และ 5 แถบ)",
+    subtitle: "คละทั้ง 4 แถบสีและ 5 แถบสี",
+    badge: "แนะนำ",
+    accent:
+      "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
+    activeRing:
+      "border-emerald-500/70 bg-emerald-500/[0.06] dark:bg-emerald-500/[0.08] ring-1 ring-emerald-500/30",
+    icon: "mixed",
+  },
+  {
+    id: "multimeter",
+    title: "สเกลมัลติมิเตอร์",
+    subtitle: "อ่านค่าเข็มอนาล็อก Ω / DCV / ACV",
+    badge: "เครื่องมือวัด",
+    accent:
+      "text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 border-indigo-500/20",
+    activeRing:
+      "border-indigo-500/70 bg-indigo-500/[0.06] dark:bg-indigo-500/[0.08] ring-1 ring-indigo-500/30",
+    icon: "multimeter",
+  },
+];
 
 const generateQuestion = (mode: QuizMode): Question => {
   if (mode === "multimeter") {
     const q = generateMultimeterQuestion();
     return {
       formatted: q.formatted,
-      multimeterData: q
+      multimeterData: q,
     };
   }
 
@@ -86,7 +154,7 @@ const generateQuestion = (mode: QuizMode): Question => {
   else bands = Math.random() > 0.5 ? 5 : 4;
 
   if (bands === 4) {
-    const first = digits[Math.floor(Math.random() * (digits.length - 1)) + 1]; // no black first
+    const first = digits[Math.floor(Math.random() * (digits.length - 1)) + 1];
     const second = digits[Math.floor(Math.random() * digits.length)];
     const mult = multipliers[Math.floor(Math.random() * multipliers.length)];
     const tol = tolerances[Math.floor(Math.random() * tolerances.length)];
@@ -96,10 +164,10 @@ const generateQuestion = (mode: QuizMode): Question => {
       colors: [first, second, mult, tol],
       resistance: res.resistance,
       formatted: res.formatted,
-      tolerance: res.tolerance
+      tolerance: res.tolerance,
     };
   } else {
-    const first = digits[Math.floor(Math.random() * (digits.length - 1)) + 1]; // no black first
+    const first = digits[Math.floor(Math.random() * (digits.length - 1)) + 1];
     const second = digits[Math.floor(Math.random() * digits.length)];
     const third = digits[Math.floor(Math.random() * digits.length)];
     const mult = multipliers[Math.floor(Math.random() * multipliers.length)];
@@ -110,20 +178,21 @@ const generateQuestion = (mode: QuizMode): Question => {
       colors: [first, second, third, mult, tol],
       resistance: res.resistance,
       formatted: res.formatted,
-      tolerance: res.tolerance
+      tolerance: res.tolerance,
     };
   }
 };
 
-
 export default function QuizPage() {
-  const [gameState, setGameState] = useState<"idle" | "playing" | "ended">("idle");
+  const [gameState, setGameState] = useState<"idle" | "playing" | "ended">(
+    "idle"
+  );
   const [quizMode, setQuizMode] = useState<QuizMode>("mixed");
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [userAnswer, setUserAnswer] = useState("");
   const [attempts, setAttempts] = useState<UserAttempt[]>([]);
-  const [timeLeft, setTimeLeft] = useState(30);
+  const [timeLeft, setTimeLeft] = useState(SECONDS_PER_QUESTION);
   const [isImageLoaded, setIsImageLoaded] = useState(false);
   const handleImageLoad = useCallback(() => {
     setIsImageLoaded(true);
@@ -131,6 +200,8 @@ export default function QuizPage() {
 
   const [score, setScore] = useState(0);
   const [highScore, setHighScore] = useState(0);
+  const [isNewRecord, setIsNewRecord] = useState(false);
+  const [reviewFilter, setReviewFilter] = useState<ReviewFilter>("all");
   const [useNativeKeyboard, setUseNativeKeyboard] = useState(false);
   const isMobileViewport = useIsMobileViewport();
 
@@ -157,7 +228,6 @@ export default function QuizPage() {
     processingRef.current = false;
   }, [currentIndex, gameState]);
 
-  // Guard against undefined questions during state transitions
   const currentQuestion = questions[currentIndex];
 
   // Reset image load state on question change
@@ -165,62 +235,73 @@ export default function QuizPage() {
     setIsImageLoaded(false);
   }, [currentIndex]);
 
-  // Handle saving the user's attempt and moving to next question or ending game
-  const saveAttemptAndProceed = useCallback((answer: string, isTimeoutState = false) => {
-    if (gameState !== "playing") return;
-    if (processingRef.current) return;
-    
-    const currentQuestion = questions[currentIndex];
-    if (!currentQuestion) return;
+  const saveAttemptAndProceed = useCallback(
+    (answer: string, isTimeoutState = false) => {
+      if (gameState !== "playing") return;
+      if (processingRef.current) return;
 
-    processingRef.current = true;
-    const cleanAnswer = answer.trim();
+      const activeQ = questions[currentIndex];
+      if (!activeQ) return;
 
-    let isCorrect = false;
-    if (cleanAnswer && !isTimeoutState) {
-      if (quizMode === "multimeter" && currentQuestion.multimeterData) {
-        const parsed = parseMultimeterAnswer(cleanAnswer, currentQuestion.multimeterData.range.type);
-        if (parsed !== null) {
-          const diff = Math.abs(parsed - currentQuestion.multimeterData.value);
-          isCorrect = diff <= 0.001;
+      processingRef.current = true;
+      const cleanAnswer = answer.trim();
+
+      let isCorrect = false;
+      if (cleanAnswer && !isTimeoutState) {
+        if (quizMode === "multimeter" && activeQ.multimeterData) {
+          const parsed = parseMultimeterAnswer(
+            cleanAnswer,
+            activeQ.multimeterData.range.type
+          );
+          if (parsed !== null) {
+            const diff = Math.abs(parsed - activeQ.multimeterData.value);
+            isCorrect = diff <= 0.001;
+          }
+        } else {
+          const parsed = parseTextAnswer(cleanAnswer);
+          if (parsed !== null && activeQ.resistance !== undefined) {
+            const diff = Math.abs(parsed - activeQ.resistance);
+            const limit = 0.01 * activeQ.resistance;
+            isCorrect = diff <= limit;
+          }
+        }
+      }
+
+      const newAttempt: UserAttempt = {
+        question: activeQ,
+        userAnswer: isTimeoutState ? "หมดเวลา" : cleanAnswer || "ข้าม",
+        isCorrect,
+        isTimeout: isTimeoutState,
+      };
+
+      const nextAttempts = [...attempts, newAttempt];
+      setAttempts(nextAttempts);
+
+      const currentScore = nextAttempts.filter((a) => a.isCorrect).length;
+      setScore(currentScore);
+
+      if (nextAttempts.length === TOTAL_QUESTIONS) {
+        setGameState("ended");
+        setReviewFilter("all");
+        if (currentScore > highScore) {
+          setHighScore(currentScore);
+          setIsNewRecord(true);
+          localStorage.setItem(
+            "resistor_quiz_highscore_v2",
+            currentScore.toString()
+          );
+        } else {
+          setIsNewRecord(false);
         }
       } else {
-        const parsed = parseTextAnswer(cleanAnswer);
-        if (parsed !== null && currentQuestion.resistance !== undefined) {
-          const diff = Math.abs(parsed - currentQuestion.resistance);
-          const limit = 0.01 * currentQuestion.resistance;
-          isCorrect = diff <= limit;
-        }
+        setCurrentIndex((prevIndex) => prevIndex + 1);
+        setUserAnswer("");
+        setTimeLeft(SECONDS_PER_QUESTION);
       }
-    }
+    },
+    [questions, currentIndex, highScore, gameState, attempts, quizMode]
+  );
 
-    const newAttempt: UserAttempt = {
-      question: currentQuestion,
-      userAnswer: isTimeoutState ? "หมดเวลา" : (cleanAnswer || "ข้าม"),
-      isCorrect,
-      isTimeout: isTimeoutState,
-    };
-
-    const nextAttempts = [...attempts, newAttempt];
-    setAttempts(nextAttempts);
-
-    const currentScore = nextAttempts.filter(a => a.isCorrect).length;
-    setScore(currentScore);
-
-    if (nextAttempts.length === 10) {
-      setGameState("ended");
-      if (currentScore > highScore) {
-        setHighScore(currentScore);
-        localStorage.setItem("resistor_quiz_highscore_v2", currentScore.toString());
-      }
-    } else {
-      setCurrentIndex((prevIndex) => prevIndex + 1);
-      setUserAnswer("");
-      setTimeLeft(30);
-    }
-  }, [questions, currentIndex, highScore, gameState, attempts]);
-
-  // Handle timeout
   const handleTimeout = useCallback(() => {
     saveAttemptAndProceed("", true);
   }, [saveAttemptAndProceed]);
@@ -234,7 +315,7 @@ export default function QuizPage() {
         if (prev <= 1) {
           clearInterval(timer);
           handleTimeout();
-          return 30; // resets for next question
+          return SECONDS_PER_QUESTION;
         }
         return prev - 1;
       });
@@ -244,13 +325,16 @@ export default function QuizPage() {
   }, [gameState, currentIndex, handleTimeout, isImageLoaded]);
 
   const startQuiz = () => {
-    const newQuestions = Array.from({ length: 10 }, () => generateQuestion(quizMode));
+    const newQuestions = Array.from({ length: TOTAL_QUESTIONS }, () =>
+      generateQuestion(quizMode)
+    );
     setQuestions(newQuestions);
     setCurrentIndex(0);
     setUserAnswer("");
     setAttempts([]);
     setScore(0);
-    setTimeLeft(30);
+    setIsNewRecord(false);
+    setTimeLeft(SECONDS_PER_QUESTION);
     setIsImageLoaded(false);
     processingRef.current = false;
     setGameState("playing");
@@ -260,31 +344,45 @@ export default function QuizPage() {
     saveAttemptAndProceed(userAnswer, false);
   };
 
+  const handleSkip = () => {
+    saveAttemptAndProceed("", false);
+  };
+
   const getExplanation = (q: Question) => {
     if (q.multimeterData) {
       return (
-        <div className="space-y-3 text-xs text-muted-foreground bg-muted/30 p-4 rounded-lg border mt-2">
-          <h4 className="font-semibold text-foreground mb-1 text-sm flex items-center gap-1.5">
-            <HelpCircle className="size-4" />
-            <span>วิธีอ่านค่ามัลติมิเตอร์ ({q.multimeterData.range.name}):</span>
-          </h4>
-          <ul className="space-y-2 list-none pl-0">
-            <li className="flex items-center gap-2 flex-wrap">
-              <span className="text-muted-foreground w-28">ย่านวัดที่ตั้ง (Range):</span>
-              <Badge variant="secondary">{q.multimeterData.range.name}</Badge>
-            </li>
-            <li className="flex items-center gap-2 flex-wrap">
-              <span className="text-muted-foreground w-28">เข็มชี้ที่เลข (สเกล):</span>
-              <span className="font-semibold text-foreground">{q.multimeterData.pointerValue}</span>
-            </li>
-          </ul>
-          <div className="pt-2 border-t font-mono text-muted-foreground flex flex-wrap gap-1.5 items-center">
-            <span className="font-semibold text-foreground">ผลลัพธ์:</span>
+        <div className="space-y-3 text-xs text-muted-foreground bg-muted/30 dark:bg-zinc-950/60 p-4 rounded-xl border border-border/70 mt-2">
+          <h4 className="font-semibold text-foreground text-sm flex items-center gap-1.5">
+            <HelpCircle className="size-4 text-indigo-500" />
             <span>
-              {q.multimeterData.range.type === "OHM" 
-                ? `${q.multimeterData.pointerValue} x ${q.multimeterData.range.maxScale} = ${q.multimeterData.value} Ω`
-                : `${q.multimeterData.pointerValue} V`}
-              {" "}({q.formatted})
+              วิธีอ่านค่ามัลติมิเตอร์ ({q.multimeterData.range.name})
+            </span>
+          </h4>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-background/70 dark:bg-zinc-900/70 px-3 py-2 border border-border/60">
+              <span className="text-muted-foreground">ย่านวัด (Range)</span>
+              <Badge variant="secondary" className="font-mono">
+                {q.multimeterData.range.name}
+              </Badge>
+            </div>
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-background/70 dark:bg-zinc-900/70 px-3 py-2 border border-border/60">
+              <span className="text-muted-foreground">ตำแหน่งเข็ม</span>
+              <span className="font-mono font-semibold text-foreground">
+                {q.multimeterData.pointerValue}
+              </span>
+            </div>
+          </div>
+          <div className="pt-2.5 border-t border-border/60 font-mono text-xs flex flex-wrap gap-1.5 items-center">
+            <span className="font-sans font-semibold text-foreground">
+              ผลลัพธ์:
+            </span>
+            <span className="text-foreground">
+              {q.multimeterData.range.type === "OHM"
+                ? `${q.multimeterData.pointerValue} × ${q.multimeterData.range.maxScale} = ${q.multimeterData.value} Ω`
+                : `${q.multimeterData.pointerValue} V`}{" "}
+              <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                ({q.formatted})
+              </span>
             </span>
           </div>
         </div>
@@ -300,7 +398,7 @@ export default function QuizPage() {
 
     const d1 = DIGIT_MAP[first] ?? 0;
     const d2 = DIGIT_MAP[second] ?? 0;
-    const d3 = third ? (DIGIT_MAP[third] ?? 0) : 0;
+    const d3 = third ? DIGIT_MAP[third] ?? 0 : 0;
     const multiplierVal = MULTIPLIER_MAP[mult] ?? 1;
     const toleranceVal = TOLERANCE_MAP[tol] ?? 5;
 
@@ -310,415 +408,885 @@ export default function QuizPage() {
     const infoMult = COLOR_MAP[mult];
     const infoTol = COLOR_MAP[tol];
 
+    const rows = [
+      { label: "แถบที่ 1 (หลักที่ 1)", info: info1, value: `${d1}` },
+      { label: "แถบที่ 2 (หลักที่ 2)", info: info2, value: `${d2}` },
+      ...(is5 && info3
+        ? [{ label: "แถบที่ 3 (หลักที่ 3)", info: info3, value: `${d3}` }]
+        : []),
+      {
+        label: `แถบที่ ${is5 ? 4 : 3} (ตัวคูณ)`,
+        info: infoMult,
+        value: `× ${formatMultiplierValue(multiplierVal)}`,
+      },
+      {
+        label: "แถบความคลาดเคลื่อน",
+        info: infoTol,
+        value: `±${toleranceVal}%`,
+      },
+    ];
+
     return (
-      <div className="space-y-3 text-xs text-muted-foreground bg-muted/30 p-4 rounded-lg border mt-2">
-        <h4 className="font-semibold text-foreground mb-1 text-sm flex items-center gap-1.5">
-          <HelpCircle className="size-4" />
-          <span>วิธีคำนวณคำตอบ ({q.bands} แถบสี):</span>
+      <div className="space-y-3 text-xs text-muted-foreground bg-muted/30 dark:bg-zinc-950/60 p-4 rounded-xl border border-border/70 mt-2">
+        <h4 className="font-semibold text-foreground text-sm flex items-center gap-1.5">
+          <HelpCircle className="size-4 text-amber-500" />
+          <span>วิธีคำนวณคำตอบ ({q.bands} แถบสี)</span>
         </h4>
-        <ul className="space-y-2 list-none pl-0">
-          <li className="flex items-center gap-2 flex-wrap">
-            <span className="text-muted-foreground w-28">แถบที่ 1 (หลักที่ 1):</span>
-            <div className="size-3 rounded-full border border-white/20" style={{ backgroundColor: info1?.hex }} />
-            <span className="font-semibold text-foreground">{info1?.nameTh} ({info1?.nameEn})</span>
-            <Badge variant="secondary" className="px-1.5 h-4.5 rounded font-mono text-[10px]">{d1}</Badge>
-          </li>
-          <li className="flex items-center gap-2 flex-wrap">
-            <span className="text-muted-foreground w-28">แถบที่ 2 (หลักที่ 2):</span>
-            <div className="size-3 rounded-full border border-white/20" style={{ backgroundColor: info2?.hex }} />
-            <span className="font-semibold text-foreground">{info2?.nameTh} ({info2?.nameEn})</span>
-            <Badge variant="secondary" className="px-1.5 h-4.5 rounded font-mono text-[10px]">{d2}</Badge>
-          </li>
-          {is5 && info3 && (
-            <li className="flex items-center gap-2 flex-wrap">
-              <span className="text-muted-foreground w-28">แถบที่ 3 (หลักที่ 3):</span>
-              <div className="size-3 rounded-full border border-white/20" style={{ backgroundColor: info3?.hex }} />
-              <span className="font-semibold text-foreground">{info3?.nameTh} ({info3?.nameEn})</span>
-              <Badge variant="secondary" className="px-1.5 h-4.5 rounded font-mono text-[10px]">{d3}</Badge>
-            </li>
-          )}
-          <li className="flex items-center gap-2 flex-wrap">
-            <span className="text-muted-foreground w-28">แถบที่ {is5 ? 4 : 3} (ตัวคูณ):</span>
-            <div className="size-3 rounded-full border border-white/20" style={{ backgroundColor: infoMult?.hex }} />
-            <span className="font-semibold text-foreground">{infoMult?.nameTh} ({infoMult?.nameEn})</span>
-            <Badge variant="outline" className="font-mono px-1.5 h-4.5 rounded text-[10px]">x {formatMultiplierValue(multiplierVal)}</Badge>
-          </li>
-          <li className="flex items-center gap-2 flex-wrap">
-            <span className="text-muted-foreground w-28">แถบความคลาดเคลื่อน:</span>
-            <div className="size-3 rounded-full border border-white/20" style={{ backgroundColor: infoTol?.hex }} />
-            <span className="font-semibold text-foreground">{infoTol?.nameTh} ({infoTol?.nameEn})</span>
-            <Badge variant="outline" className="font-mono text-foreground px-1.5 h-4.5 rounded text-[10px]">±{toleranceVal}%</Badge>
-          </li>
-        </ul>
-        <div className="pt-2 border-t font-mono text-muted-foreground flex flex-wrap gap-1.5 items-center">
-          <span className="font-semibold text-foreground">สมการ:</span>
-          {is5 ? (
-            <span>({d1}{d2}{d3}) x {formatMultiplierValue(multiplierVal)} = {q.resistance} Ω ({formatValue(q.resistance || 0)})</span>
-          ) : (
-            <span>({d1}{d2}) x {formatMultiplierValue(multiplierVal)} = {q.resistance} Ω ({formatValue(q.resistance || 0)})</span>
-          )}
+        <div className="divide-y divide-border/50 rounded-lg border border-border/60 bg-background/60 dark:bg-zinc-900/60 overflow-hidden">
+          {rows.map((row, rIdx) => (
+            <div
+              key={rIdx}
+              className="flex items-center justify-between gap-2 px-3 py-2"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className="size-3.5 rounded-full border border-black/15 dark:border-white/20 shrink-0 shadow-xs"
+                  style={{ backgroundColor: row.info?.hex }}
+                />
+                <span className="text-muted-foreground truncate">
+                  {row.label}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="font-medium text-foreground">
+                  {row.info?.nameTh}
+                </span>
+                <Badge
+                  variant="secondary"
+                  className="px-1.5 h-5 rounded font-mono text-[11px]"
+                >
+                  {row.value}
+                </Badge>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="pt-2 border-t border-border/60 font-mono text-xs flex flex-wrap gap-1.5 items-center">
+          <span className="font-sans font-semibold text-foreground">
+            สมการ:
+          </span>
+          <span className="text-foreground">
+            ({is5 ? `${d1}${d2}${d3}` : `${d1}${d2}`}) ×{" "}
+            {formatMultiplierValue(multiplierVal)} ={" "}
+            <strong className="text-emerald-600 dark:text-emerald-400">
+              {formatValue(q.resistance || 0)}
+            </strong>{" "}
+            ±{toleranceVal}%
+          </span>
         </div>
       </div>
     );
   };
 
   const getVerdict = (finalScore: number) => {
-    if (finalScore === 10) return { text: "ระดับเทพ! อ่านรหัสสีได้แม่นยำและรวดเร็วไม่มีที่ติ 🎉", color: "text-green-500 dark:text-green-400" };
-    if (finalScore >= 8) return { text: "ยอดเยี่ยมมาก! คุณมีความเข้าใจในรหัสสีอย่างดีเยี่ยม 🌟", color: "text-green-500 dark:text-green-400" };
-    if (finalScore >= 5) return { text: "ผ่านเกณฑ์! ฝึกฝนอีกนิดจะทำให้คล่องแคล่วขึ้น 💪", color: "text-amber-500 dark:text-amber-400" };
-    return { text: "ลองใหม่อีกครั้ง! ทบทวนตารางสีเพื่อทำคะแนนให้ดียิ่งขึ้น 📚", color: "text-destructive" };
+    if (finalScore === TOTAL_QUESTIONS)
+      return {
+        title: "ระดับเทพ!",
+        text: "อ่านรหัสสีและวัดค่าได้แม่นยำและรวดเร็วไม่มีที่ติ",
+        color: "text-emerald-600 dark:text-emerald-400",
+        ring: "#10b981",
+      };
+    if (finalScore >= 8)
+      return {
+        title: "ยอดเยี่ยมมาก!",
+        text: "คุณมีความเข้าใจในการอ่านค่าอย่างดีเยี่ยม",
+        color: "text-emerald-600 dark:text-emerald-400",
+        ring: "#10b981",
+      };
+    if (finalScore >= 5)
+      return {
+        title: "ผ่านเกณฑ์!",
+        text: "ฝึกฝนอีกนิดจะช่วยให้คำนวณได้ไวและแม่นยำยิ่งขึ้น",
+        color: "text-amber-600 dark:text-amber-400",
+        ring: "#f59e0b",
+      };
+    return {
+      title: "ลองใหม่อีกครั้ง!",
+      text: "ทบทวนตารางรหัสสีและลองฝึกซ้อมอีกสักรอบนะ",
+      color: "text-rose-600 dark:text-rose-400",
+      ring: "#f43f5e",
+    };
   };
+
+  const renderModeIcon = (icon: (typeof MODE_OPTIONS)[number]["icon"]) => {
+    if (icon === "4band") {
+      return (
+        <div className="flex items-center gap-0.5 px-2 py-1.5 rounded-md bg-amber-500/15 border border-amber-500/25">
+          <span className="w-1 h-3.5 rounded-xs bg-[#7B3F00]" />
+          <span className="w-1 h-3.5 rounded-xs bg-[#000000]" />
+          <span className="w-1 h-3.5 rounded-xs bg-[#EF6C00]" />
+          <span className="w-1 h-3.5 rounded-xs bg-[#D4AF37] ml-0.5" />
+        </div>
+      );
+    }
+    if (icon === "5band") {
+      return (
+        <div className="flex items-center gap-0.5 px-2 py-1.5 rounded-md bg-sky-500/15 border border-sky-500/25">
+          <span className="w-1 h-3.5 rounded-xs bg-[#7B3F00]" />
+          <span className="w-1 h-3.5 rounded-xs bg-[#000000]" />
+          <span className="w-1 h-3.5 rounded-xs bg-[#000000]" />
+          <span className="w-1 h-3.5 rounded-xs bg-[#D32F2F]" />
+          <span className="w-1 h-3.5 rounded-xs bg-[#D4AF37] ml-0.5" />
+        </div>
+      );
+    }
+    if (icon === "mixed") {
+      return (
+        <div className="size-8 rounded-lg bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+          <Shuffle className="size-4" />
+        </div>
+      );
+    }
+    return (
+      <div className="size-8 rounded-lg bg-indigo-500/15 border border-indigo-500/25 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+        <Gauge className="size-4" />
+      </div>
+    );
+  };
+
+  const correctCount = attempts.filter((a) => a.isCorrect).length;
+  const timeoutCount = attempts.filter((a) => a.isTimeout).length;
+  const wrongCount = attempts.length - correctCount;
+
+  const filteredAttempts = attempts
+    .map((attempt, originalIndex) => ({ attempt, originalIndex }))
+    .filter(({ attempt }) => {
+      if (reviewFilter === "correct") return attempt.isCorrect;
+      if (reviewFilter === "wrong") return !attempt.isCorrect;
+      return true;
+    });
+
+  const activeModeMeta = MODE_OPTIONS.find((m) => m.id === quizMode)!;
+  const timerPercent = (timeLeft / SECONDS_PER_QUESTION) * 100;
+  const timerColorClass =
+    timeLeft <= 5
+      ? "bg-rose-500 animate-pulse"
+      : timeLeft <= 10
+        ? "bg-amber-500"
+        : "bg-emerald-500";
+  const timerTextClass =
+    timeLeft <= 5
+      ? "text-rose-500 animate-pulse"
+      : timeLeft <= 10
+        ? "text-amber-500"
+        : "text-foreground";
 
   return (
     <TooltipProvider>
-      <div className="min-h-[calc(100vh-4rem)] bg-background text-foreground flex flex-col items-center py-12 px-4 sm:px-6 lg:px-8">
-        <div className="w-full max-w-5xl space-y-8">
-          
-          {/* IDLE STATE (START SCREEN) */}
+      <div className="relative overflow-hidden min-h-[calc(100vh-4rem)] bg-zinc-50 dark:bg-zinc-950 text-foreground px-3 sm:px-6 lg:px-8 py-5 sm:py-8 lg:py-10">
+        <ElectronicsBackdrop variant="hero" />
+        <div className="relative z-10 w-full max-w-5xl mx-auto">
+          {/* ==================== IDLE STATE (START SCREEN) ==================== */}
           {gameState === "idle" && (
-            <Card className="max-w-2xl mx-auto border-border">
-              <CardHeader className="text-center pb-6">
-                <div className="mx-auto p-4 rounded-full bg-muted w-fit mb-4">
-                  <Award className="size-12 text-foreground" />
-                </div>
-                <CardTitle className="text-2xl font-semibold tracking-tight">
-                  แบบทดสอบรหัสสีตัวต้านทาน
-                </CardTitle>
-                <CardDescription className="text-muted-foreground mt-2 text-sm">
-                  ทดสอบทักษะการคำนวณและอ่านค่าแถบสีตัวต้านทานจำนวน 10 ข้อ
-                </CardDescription>
-              </CardHeader>
-
-              <CardContent className="space-y-6">
-                {/* Stats */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="bg-muted/40 border p-4 rounded-lg text-center">
-                    <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider block">จำนวนข้อสอบ</span>
-                    <span className="text-lg font-semibold mt-1">10 ข้อ</span>
-                  </div>
-                  <div className="bg-muted/40 border p-4 rounded-lg text-center">
-                    <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider block">คะแนนสูงสุด</span>
-                    <span className="text-lg font-semibold mt-1 flex items-center justify-center gap-1">
-                      <Trophy className="size-4 text-muted-foreground" />
-                      <span>{highScore}/10</span>
-                    </span>
-                  </div>
-                </div>
-
-                {/* Rules */}
-                <div className="bg-muted/20 border p-5 rounded-lg space-y-3 text-sm text-muted-foreground">
-                  <h4 className="font-semibold text-foreground flex items-center gap-2">
-                    <Timer className="size-4 text-foreground" />
-                    กติกาการทำแบบทดสอบ:
-                  </h4>
-                  <ul className="list-disc pl-5 space-y-1.5">
-                    <li>คุณสามารถเลือกทำแบบทดสอบ 4 แถบสี, 5 แถบสี หรือแบบสุ่มได้ รวม 10 ข้อ</li>
-                    <li>มีเวลานับถอยหลังในการตอบข้อละ 30 วินาที</li>
-                    <li>เมื่อส่งคำตอบแต่ละข้อ ระบบจะบันทึกและข้ามไปยังข้อถัดไปทันที</li>
-                    <li>หากหมดเวลาก่อนตอบ จะถือว่าข้อนั้นผิด (Timeout) และข้ามข้อโดยอัตโนมัติ</li>
-                    <li>ระบบจะสรุปคะแนนและเฉลยคำตอบพร้อมวิธีคำนวณให้ดูทั้งหมด 10 ข้อในตอนท้าย</li>
-                  </ul>
-                </div>
-
-                <div className="space-y-3 pt-2">
-                  <Label className="text-foreground">เลือกรูปแบบการทดสอบ:</Label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    <Button
-                      variant={quizMode === "4-band" ? "default" : "outline"}
-                      onClick={() => setQuizMode("4-band")}
-                      className="h-11 text-xs"
-                    >
-                      4 แถบสี
-                    </Button>
-                    <Button
-                      variant={quizMode === "5-band" ? "default" : "outline"}
-                      onClick={() => setQuizMode("5-band")}
-                      className="h-11 text-xs"
-                    >
-                      5 แถบสี
-                    </Button>
-                    <Button
-                      variant={quizMode === "mixed" ? "default" : "outline"}
-                      onClick={() => setQuizMode("mixed")}
-                      className="h-11 text-xs"
-                    >
-                      สุ่ม (4 และ 5)
-                    </Button>
-                    <Button
-                      variant={quizMode === "multimeter" ? "default" : "outline"}
-                      onClick={() => setQuizMode("multimeter")}
-                      className={`h-11 text-xs ${quizMode !== "multimeter" ? "bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-500 border-indigo-500/20" : ""}`}
-                    >
-                      สเกลมัลติมิเตอร์
-                    </Button>
-                  </div>
-                </div>
-
-                <Button
-                  onClick={startQuiz}
-                  size="lg"
-                  className="w-full h-11"
-                >
-                  เริ่มทำแบบทดสอบ
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* PLAYING STATE */}
-          {gameState === "playing" && questions.length > 0 && currentQuestion && (
-            <div className="space-y-6 max-w-5xl mx-auto">
-              {/* Question Progress bar & stats */}
-              <div className="flex flex-col sm:flex-row justify-between items-center gap-3">
-                <div className="flex items-center gap-3 w-full sm:w-auto">
-                  <span className="text-sm font-medium text-muted-foreground">
-                    คำถามข้อที่ {currentIndex + 1}/10
-                  </span>
-                  <div className="h-1.5 w-32 bg-muted rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-primary transition-all duration-300"
-                      style={{ width: `${((currentIndex + 1) / 10) * 100}%` }}
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
-                  <Badge variant="outline">
-                    {currentQuestion.multimeterData ? "มัลติมิเตอร์" : `${currentQuestion.bands}-Band`}
-                  </Badge>
-                  <div className="text-xs text-muted-foreground">
-                    คะแนนปัจจุบัน: <span className="font-semibold text-foreground">{score}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Timer Bar */}
-              <div className="space-y-2">
-                <div className="flex justify-between items-center text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1">
-                    <Clock className="size-3.5" />
-                    <span>เวลานับถอยหลัง</span>
-                  </span>
-                  <span className={`font-mono text-sm ${timeLeft <= 5 ? "text-destructive font-semibold animate-pulse" : "text-foreground"}`}>
-                    {timeLeft} วินาที
-                  </span>
-                </div>
-                <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
-                  <div
-                    className={`h-full transition-all duration-1000 ease-linear ${
-                      timeLeft <= 5 ? "bg-destructive animate-pulse" : "bg-primary"
-                    }`}
-                    style={{ width: `${(timeLeft / 30) * 100}%` }}
-                  />
-                </div>
-              </div>
-
-              {/* Main Quiz Card */}
-              <Card className="border-border">
-                <CardContent className="pt-4 sm:pt-6">
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-8 items-center">
-                    {/* Visual Preview (Left on Desktop) */}
-                    <div className="lg:col-span-7 py-1 sm:py-2 min-h-[115px] sm:min-h-[180px] flex flex-col justify-center relative">
-                      <div className={isImageLoaded ? "block" : "hidden"}>
-                        {currentQuestion.multimeterData ? (
-                          <MultimeterPreview range={currentQuestion.multimeterData.range} pointerValue={currentQuestion.multimeterData.pointerValue} onLoad={handleImageLoad} />
-                        ) : (
-                          <ResistorPreview colors={currentQuestion.colors || []} onLoad={handleImageLoad} />
-                        )}
+            <div className="max-w-3xl mx-auto space-y-6">
+              {/* Hero Header Card */}
+              <div className="relative overflow-hidden rounded-3xl border border-border bg-card/90 backdrop-blur-md shadow-xl">
+                <ElectronicsBackdrop variant="card" />
+                <div className="relative z-10 p-5 sm:p-8 space-y-6">
+                  {/* Top Title + Stats Row */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1.5">
+                      <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1 text-[11px] font-medium text-muted-foreground">
+                        <Zap className="size-3.5 text-amber-500" />
+                        <span>Practice Mode • ฝึกอ่านค่าจับเวลา</span>
                       </div>
-                      {!isImageLoaded && (
-                        <div className="flex flex-col items-center justify-center space-y-3">
-                          <Loader2 className="size-8 text-primary animate-spin" />
-                          <div className="text-center text-xs text-muted-foreground animate-pulse">กำลังโหลดรูปภาพ...</div>
+                      <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+                        แบบทดสอบอ่านค่าอิเล็กทรอนิกส์
+                      </h1>
+                      <p className="text-sm text-muted-foreground">
+                        เลือกโหมดที่ต้องการฝึก ทดสอบความแม่นยำและความเร็ว 10 ข้อ
+                      </p>
+                    </div>
+
+                    {/* High Score Pill */}
+                    <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-1 rounded-2xl border border-amber-500/25 bg-amber-500/[0.07] px-4 py-3 shrink-0">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                        <Trophy className="size-3.5" />
+                        สถิติสูงสุด
+                      </span>
+                      <span className="text-2xl font-bold font-mono tracking-tight text-foreground">
+                        {highScore}
+                        <span className="text-sm font-normal text-muted-foreground">
+                          /{TOTAL_QUESTIONS}
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Quick Spec Chips */}
+                  <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+                    <div className="rounded-xl border border-border/80 bg-muted/30 dark:bg-zinc-900/60 px-3 py-2.5 flex items-center gap-2.5">
+                      <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                        <SlidersHorizontal className="size-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">
+                          จำนวนข้อ
                         </div>
-                      )}
+                        <div className="text-sm font-semibold text-foreground">
+                          {TOTAL_QUESTIONS} ข้อ
+                        </div>
+                      </div>
                     </div>
 
-                    {/* Form Input Section (Right on Desktop) */}
-                    <div className="lg:col-span-5 w-full max-w-md mx-auto lg:max-w-none space-y-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="answer-input">
-                          {currentQuestion.multimeterData 
-                            ? (currentQuestion.multimeterData.range.type === "OHM" ? "ค่าความต้านทาน (หน่วยโอห์ม Ω):" : "ค่าแรงดัน (หน่วยโวลต์ V):")
-                            : "ค่าความต้านทาน (หน่วยโอห์ม Ω):"}
-                        </Label>
-                        <Input
-                          id="answer-input"
-                          ref={inputRef}
-                          type="text"
-                          inputMode={!isMobileViewport || useNativeKeyboard ? "text" : "none"}
-                          readOnly={isMobileViewport && !useNativeKeyboard}
-                          placeholder={currentQuestion.multimeterData ? "กดตัวเลขด้านล่าง เช่น 1k, 50..." : "กดตัวเลขด้านล่าง เช่น 150, 1.5k"}
-                          value={userAnswer}
-                          onChange={(e) => setUserAnswer(e.target.value)}
-                          className="h-11 text-base font-mono font-bold"
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") handleNext();
-                          }}
-                        />
-                        <AnswerKeypad
-                          value={userAnswer}
-                          onChange={setUserAnswer}
-                          useNativeKeyboard={useNativeKeyboard}
-                          onToggleNativeKeyboard={() => setUseNativeKeyboard((v) => !v)}
-                        />
-                        <p className="hidden lg:block text-[11px] text-muted-foreground">
-                          * พิมพ์ตัวย่อได้ เช่น k แทนพัน หรือ M แทนล้าน (เว้นว่างแล้วกดปุ่มเพื่อข้ามข้อได้)
-                        </p>
+                    <div className="rounded-xl border border-border/80 bg-muted/30 dark:bg-zinc-900/60 px-3 py-2.5 flex items-center gap-2.5">
+                      <div className="size-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                        <Timer className="size-4" />
                       </div>
+                      <div className="min-w-0">
+                        <div className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">
+                          เวลาต่อข้อ
+                        </div>
+                        <div className="text-sm font-semibold text-foreground">
+                          {SECONDS_PER_QUESTION} วินาที
+                        </div>
+                      </div>
+                    </div>
 
-                      {/* Controls */}
-                      <div className="pt-2">
-                        <Button
-                          onClick={handleNext}
-                          className="w-full h-11 flex items-center justify-center gap-1.5 cursor-pointer"
-                        >
-                          <span>{currentIndex === 9 ? "ส่งคำตอบและตรวจคะแนน" : "บันทึกและข้อถัดไป"}</span>
-                          <ArrowRight className="size-4" />
-                        </Button>
+                    <div className="rounded-xl border border-border/80 bg-muted/30 dark:bg-zinc-900/60 px-3 py-2.5 flex items-center gap-2.5">
+                      <div className="size-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                        <Sparkles className="size-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">
+                          เฉลยละเอียด
+                        </div>
+                        <div className="text-sm font-semibold text-foreground">
+                          ครบทุกข้อ
+                        </div>
                       </div>
                     </div>
                   </div>
-                </CardContent>
-              </Card>
+
+                  {/* Mode Selector Cards */}
+                  <div className="space-y-3">
+                    <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      เลือกรูปแบบการทดสอบ
+                    </Label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {MODE_OPTIONS.map((opt) => {
+                        const selected = quizMode === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setQuizMode(opt.id)}
+                            className={`group relative text-left rounded-2xl border p-4 transition-all duration-200 cursor-pointer flex items-start gap-3.5 ${
+                              selected
+                                ? opt.activeRing
+                                : "border-border bg-background/60 dark:bg-zinc-900/40 hover:bg-muted/50 hover:border-foreground/20"
+                            }`}
+                          >
+                            <div className="shrink-0 mt-0.5">
+                              {renderModeIcon(opt.icon)}
+                            </div>
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-semibold text-sm text-foreground">
+                                  {opt.title}
+                                </span>
+                                <span
+                                  className={`text-[10px] font-medium px-2 py-0.5 rounded-full border ${opt.accent}`}
+                                >
+                                  {opt.badge}
+                                </span>
+                              </div>
+                              <p className="text-xs text-muted-foreground leading-relaxed">
+                                {opt.subtitle}
+                              </p>
+                            </div>
+                            {selected && (
+                              <span className="absolute -top-2 -right-2 size-5 rounded-full bg-foreground text-background flex items-center justify-center shadow-sm">
+                                <Check className="size-3 stroke-[3]" />
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Compact Tips */}
+                  <div className="rounded-xl border border-border/70 bg-muted/25 dark:bg-zinc-900/40 px-4 py-3 flex items-start gap-2.5 text-xs text-muted-foreground">
+                    <Info className="size-4 text-muted-foreground shrink-0 mt-0.5" />
+                    <p className="leading-relaxed">
+                      สามารถพิมพ์ตัวย่อหน่วยได้ เช่น{" "}
+                      <code className="font-mono font-semibold text-foreground bg-muted px-1 py-0.5 rounded">
+                        1.5k
+                      </code>{" "}
+                      แทน 1,500 Ω หรือ{" "}
+                      <code className="font-mono font-semibold text-foreground bg-muted px-1 py-0.5 rounded">
+                        2.2M
+                      </code>{" "}
+                      แทน 2,200,000 Ω หากหมดเวลาในข้อนั้นจะถือว่าผิดและข้ามไปข้อถัดไปอัตโนมัติ
+                    </p>
+                  </div>
+
+                  {/* Start CTA */}
+                  <Button
+                    onClick={startQuiz}
+                    size="lg"
+                    className="w-full h-12 rounded-xl text-base font-semibold shadow-lg cursor-pointer flex items-center justify-center gap-2"
+                  >
+                    <Play className="size-4 fill-current" />
+                    <span>เริ่มทำแบบทดสอบ ({activeModeMeta.title})</span>
+                  </Button>
+                </div>
+              </div>
             </div>
           )}
 
-          {/* ENDED STATE (RESULTS SUMMARY SCREEN) */}
+          {/* ==================== PLAYING STATE ==================== */}
+          {gameState === "playing" &&
+            questions.length > 0 &&
+            currentQuestion && (
+              <div className="space-y-4 sm:space-y-5">
+                {/* Top HUD Bar */}
+                <div className="rounded-2xl border border-border bg-card/90 backdrop-blur-sm px-4 py-3 shadow-sm space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    {/* Left: Exit + Question Counter */}
+                    <div className="flex items-center gap-2.5">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setGameState("idle")}
+                        className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                      >
+                        <ArrowLeft className="size-3.5 mr-1" />
+                        <span className="hidden sm:inline">เปลี่ยนโหมด</span>
+                      </Button>
+                      <div className="h-4 w-px bg-border" />
+                      <span className="text-sm font-semibold text-foreground">
+                        ข้อที่ {currentIndex + 1}
+                        <span className="text-muted-foreground font-normal">
+                          /{TOTAL_QUESTIONS}
+                        </span>
+                      </span>
+                      <Badge
+                        variant="outline"
+                        className="text-[11px] font-medium"
+                      >
+                        {currentQuestion.multimeterData
+                          ? `มัลติมิเตอร์ • ${currentQuestion.multimeterData.range.name}`
+                          : `${currentQuestion.bands}-Band`}
+                      </Badge>
+                    </div>
+
+                    {/* Right: Score + Countdown Pill */}
+                    <div className="flex items-center gap-2.5 ml-auto">
+                      <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-3 py-1 text-xs">
+                        <Trophy className="size-3.5 text-amber-500" />
+                        <span className="text-muted-foreground hidden sm:inline">
+                          คะแนน
+                        </span>
+                        <span className="font-mono font-bold text-foreground">
+                          {score}
+                        </span>
+                      </div>
+
+                      <div
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-mono font-bold ${
+                          timeLeft <= 5
+                            ? "border-rose-500/40 bg-rose-500/10 text-rose-500 animate-pulse"
+                            : timeLeft <= 10
+                              ? "border-amber-500/40 bg-amber-500/10 text-amber-500"
+                              : "border-border bg-muted/50 text-foreground"
+                        }`}
+                      >
+                        <Clock className="size-3.5" />
+                        <span>{timeLeft}s</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Segmented 10-Step Progress Dots */}
+                  <div className="grid grid-cols-10 gap-1.5">
+                    {Array.from({ length: TOTAL_QUESTIONS }).map((_, idx) => {
+                      const pastAttempt = attempts[idx];
+                      const isCurrent = idx === currentIndex;
+                      let pillClass = "bg-muted";
+                      if (pastAttempt) {
+                        pillClass = pastAttempt.isCorrect
+                          ? "bg-emerald-500"
+                          : "bg-rose-500/80";
+                      } else if (isCurrent) {
+                        pillClass = "bg-foreground animate-pulse";
+                      }
+                      return (
+                        <div
+                          key={idx}
+                          className={`h-1.5 rounded-full transition-all duration-300 ${pillClass}`}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Main Quiz Workspace Card */}
+                <div className="relative overflow-hidden rounded-3xl border border-border bg-card/90 backdrop-blur-md shadow-xl">
+                  <ElectronicsBackdrop variant="card" />
+                  {/* Sleek Full-Width Countdown Strip */}
+                  <div className="relative z-10 w-full h-1.5 bg-muted/70 overflow-hidden">
+                    <div
+                      className={`h-full transition-all duration-1000 ease-linear ${timerColorClass}`}
+                      style={{ width: `${timerPercent}%` }}
+                    />
+                  </div>
+
+                  <div className="relative z-10 p-4 sm:p-6 lg:p-8">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-8 items-center">
+                      {/* Visual Stage (Left on Desktop) */}
+                      <div className="lg:col-span-7 flex flex-col justify-center space-y-3">
+                        <div className="relative rounded-2xl border border-border/70 bg-muted/25 dark:bg-zinc-950/60 p-3 sm:p-5 min-h-[140px] sm:min-h-[210px] flex flex-col items-center justify-center">
+                          <div
+                            className={`w-full ${isImageLoaded ? "block" : "hidden"}`}
+                          >
+                            {currentQuestion.multimeterData ? (
+                              <MultimeterPreview
+                                range={currentQuestion.multimeterData.range}
+                                pointerValue={
+                                  currentQuestion.multimeterData.pointerValue
+                                }
+                                onLoad={handleImageLoad}
+                              />
+                            ) : (
+                              <ResistorPreview
+                                colors={currentQuestion.colors || []}
+                                onLoad={handleImageLoad}
+                              />
+                            )}
+                          </div>
+
+                          {!isImageLoaded && (
+                            <div className="flex flex-col items-center justify-center space-y-2.5 py-6">
+                              <Loader2 className="size-7 text-primary animate-spin" />
+                              <span className="text-xs text-muted-foreground">
+                                กำลังเตรียมโจทย์...
+                              </span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Subtle Orientation / Reading Hint */}
+                        <div className="flex items-center justify-between text-[11px] text-muted-foreground px-1">
+                          <span>
+                            {currentQuestion.multimeterData
+                              ? "สังเกตย่านวัดที่ตั้งไว้แล้วอ่านค่าตามแนวเข็ม"
+                              : "อ่านแถบสีจากซ้ายไปขวา (แถบความคลาดเคลื่อนอยู่ด้านขวา)"}
+                          </span>
+                          <span
+                            className={`hidden sm:inline font-mono font-semibold ${timerTextClass}`}
+                          >
+                            เหลือเวลา {timeLeft} วินาที
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Answer Panel (Right on Desktop) */}
+                      <div className="lg:col-span-5 w-full max-w-md mx-auto lg:max-w-none space-y-4">
+                        <div className="rounded-2xl border border-border/80 bg-muted/20 dark:bg-zinc-900/50 p-4 sm:p-5 space-y-4">
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <Label
+                                htmlFor="answer-input"
+                                className="text-sm font-semibold text-foreground"
+                              >
+                                {currentQuestion.multimeterData
+                                  ? currentQuestion.multimeterData.range
+                                      .type === "OHM"
+                                    ? "ค่าความต้านทาน"
+                                    : "ค่าแรงดันไฟฟ้า"
+                                  : "ค่าความต้านทาน"}
+                              </Label>
+                              <Badge
+                                variant="secondary"
+                                className="font-mono text-xs"
+                              >
+                                {currentQuestion.multimeterData
+                                  ? currentQuestion.multimeterData.range
+                                      .type === "OHM"
+                                    ? "หน่วย Ω"
+                                    : "หน่วย V"
+                                  : "หน่วย Ω"}
+                              </Badge>
+                            </div>
+
+                            <Input
+                              id="answer-input"
+                              ref={inputRef}
+                              type="text"
+                              inputMode={
+                                !isMobileViewport || useNativeKeyboard
+                                  ? "text"
+                                  : "none"
+                              }
+                              readOnly={isMobileViewport && !useNativeKeyboard}
+                              placeholder={
+                                currentQuestion.multimeterData
+                                  ? "เช่น 1k, 50, 2.5"
+                                  : "เช่น 150, 4.7k, 1M"
+                              }
+                              value={userAnswer}
+                              onChange={(e) => setUserAnswer(e.target.value)}
+                              className="h-12 text-lg font-mono font-bold tracking-wide bg-background"
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") handleNext();
+                              }}
+                            />
+
+                            <AnswerKeypad
+                              value={userAnswer}
+                              onChange={setUserAnswer}
+                              useNativeKeyboard={useNativeKeyboard}
+                              onToggleNativeKeyboard={() =>
+                                setUseNativeKeyboard((v) => !v)
+                              }
+                            />
+
+                            <p className="hidden lg:block text-[11px] text-muted-foreground">
+                              กด{" "}
+                              <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-[10px]">
+                                Enter
+                              </kbd>{" "}
+                              เพื่อส่งคำตอบได้ทันที • รองรับตัวย่อ{" "}
+                              <span className="font-mono font-semibold text-foreground">
+                                k
+                              </span>
+                              ,{" "}
+                              <span className="font-mono font-semibold text-foreground">
+                                M
+                              </span>
+                            </p>
+                          </div>
+
+                          {/* Action Buttons */}
+                          <div className="flex items-center gap-2 pt-1">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={handleSkip}
+                              className="h-11 px-3.5 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+                              title="ข้ามข้อนี้"
+                            >
+                              <SkipForward className="size-4" />
+                              <span className="sr-only sm:not-sr-only sm:ml-1.5 text-xs">
+                                ข้าม
+                              </span>
+                            </Button>
+                            <Button
+                              onClick={handleNext}
+                              className="flex-1 h-11 font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                            >
+                              <span>
+                                {currentIndex === TOTAL_QUESTIONS - 1
+                                  ? "ส่งคำตอบและตรวจคะแนน"
+                                  : "บันทึกและข้อถัดไป"}
+                              </span>
+                              <ArrowRight className="size-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+          {/* ==================== ENDED STATE (RESULTS SUMMARY) ==================== */}
           {gameState === "ended" && (
-            <Card className="max-w-2xl mx-auto border-border">
-              <CardHeader className="text-center border-b pb-6">
-                <div className="mx-auto p-4 rounded-full bg-muted w-fit mb-4">
-                  <Trophy className="size-12 text-foreground" />
-                </div>
-                <CardTitle className="text-2xl font-semibold tracking-tight">
-                  แบบทดสอบเสร็จสมบูรณ์!
-                </CardTitle>
-                <CardDescription className="text-muted-foreground text-sm mt-2">
-                  สรุปผลคะแนนและรายละเอียดการคำนวณทั้งหมด
-                </CardDescription>
-              </CardHeader>
+            <div className="max-w-3xl mx-auto space-y-6">
+              {/* Score Hero Card */}
+              <div className="relative overflow-hidden rounded-3xl border border-border bg-card/90 backdrop-blur-md shadow-xl">
+                <ElectronicsBackdrop variant="card" />
+                <div className="relative z-10 p-6 sm:p-8">
+                  <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-8">
+                    {/* Circular Score Gauge */}
+                    <div className="relative size-36 shrink-0 flex items-center justify-center">
+                      <svg className="size-full -rotate-90" viewBox="0 0 120 120">
+                        <circle
+                          cx="60"
+                          cy="60"
+                          r="50"
+                          fill="none"
+                          stroke="currentColor"
+                          className="text-muted/60"
+                          strokeWidth="10"
+                        />
+                        <circle
+                          cx="60"
+                          cy="60"
+                          r="50"
+                          fill="none"
+                          stroke={getVerdict(score).ring}
+                          strokeWidth="10"
+                          strokeLinecap="round"
+                          strokeDasharray={2 * Math.PI * 50}
+                          strokeDashoffset={
+                            2 *
+                            Math.PI *
+                            50 *
+                            (1 - score / TOTAL_QUESTIONS)
+                          }
+                          className="transition-all duration-700 ease-out"
+                        />
+                      </svg>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                        <span className="text-3xl font-bold font-mono tracking-tight text-foreground">
+                          {score}
+                          <span className="text-base font-normal text-muted-foreground">
+                            /{TOTAL_QUESTIONS}
+                          </span>
+                        </span>
+                        <span className="text-[11px] font-medium text-muted-foreground">
+                          {Math.round((score / TOTAL_QUESTIONS) * 100)}%
+                        </span>
+                      </div>
+                    </div>
 
-              <CardContent className="space-y-8 pt-6">
-                
-                {/* Score Showcase */}
-                <div className="flex flex-col items-center justify-center p-6 rounded-lg bg-muted/40 border max-w-sm mx-auto text-center space-y-3">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">คะแนนสอบรวม</span>
-                  <div className="flex items-baseline justify-center">
-                    <h2 className="text-5xl font-bold tracking-tight text-foreground">
-                      {score}
-                    </h2>
-                    <span className="text-xl font-medium text-muted-foreground">/10 คะแนน</span>
+                    {/* Verdict + Stat Chips */}
+                    <div className="flex-1 text-center sm:text-left space-y-3">
+                      <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                        <Badge variant="outline" className="text-xs">
+                          โหมด: {activeModeMeta.title}
+                        </Badge>
+                        {isNewRecord && (
+                          <Badge className="bg-amber-500 text-zinc-950 hover:bg-amber-500 text-xs font-semibold gap-1">
+                            <Trophy className="size-3" />
+                            สถิติใหม่!
+                          </Badge>
+                        )}
+                      </div>
+
+                      <div>
+                        <h2
+                          className={`text-2xl sm:text-3xl font-bold tracking-tight ${getVerdict(score).color}`}
+                        >
+                          {getVerdict(score).title}
+                        </h2>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          {getVerdict(score).text}
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2.5 pt-1">
+                        <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] px-3 py-2 text-center">
+                          <div className="text-lg font-bold font-mono text-emerald-600 dark:text-emerald-400">
+                            {correctCount}
+                          </div>
+                          <div className="text-[11px] text-muted-foreground">
+                            ตอบถูก
+                          </div>
+                        </div>
+                        <div className="rounded-xl border border-rose-500/20 bg-rose-500/[0.06] px-3 py-2 text-center">
+                          <div className="text-lg font-bold font-mono text-rose-600 dark:text-rose-400">
+                            {wrongCount}
+                          </div>
+                          <div className="text-[11px] text-muted-foreground">
+                            ตอบผิด/ข้าม
+                          </div>
+                        </div>
+                        <div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.06] px-3 py-2 text-center">
+                          <div className="text-lg font-bold font-mono text-amber-600 dark:text-amber-400">
+                            {timeoutCount}
+                          </div>
+                          <div className="text-[11px] text-muted-foreground">
+                            หมดเวลา
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                  
-                  <div className={`text-sm font-medium ${getVerdict(score).color}`}>
-                    {getVerdict(score).text}
+
+                  {/* Quick Actions */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-6 mt-6 border-t border-border">
+                    <Button
+                      onClick={startQuiz}
+                      className="h-11 rounded-xl font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <RotateCcw className="size-4" />
+                      <span>ทำอีกครั้ง</span>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => setGameState("idle")}
+                      className="h-11 rounded-xl font-medium flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <SlidersHorizontal className="size-4" />
+                      <span>เปลี่ยนโหมด</span>
+                    </Button>
+                    <Link href="/" className="w-full block">
+                      <Button
+                        variant="outline"
+                        className="w-full h-11 rounded-xl font-medium flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <Home className="size-4" />
+                        <span>กลับหน้าหลัก</span>
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
+              </div>
+
+              {/* Detailed Breakdown Section */}
+              <div className="rounded-3xl border border-border bg-card/90 backdrop-blur-md shadow-lg p-5 sm:p-6 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <h3 className="text-base font-semibold text-foreground">
+                    เฉลยและวิธีคำนวณแต่ละข้อ
+                  </h3>
+
+                  {/* Filter Pills */}
+                  <div className="inline-flex items-center gap-1 rounded-xl bg-muted/60 p-1 border border-border/70 self-start sm:self-auto">
+                    {(
+                      [
+                        { id: "all", label: `ทั้งหมด (${attempts.length})` },
+                        { id: "correct", label: `ถูก (${correctCount})` },
+                        { id: "wrong", label: `ผิด (${wrongCount})` },
+                      ] as const
+                    ).map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setReviewFilter(tab.id)}
+                        className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                          reviewFilter === tab.id
+                            ? "bg-background text-foreground shadow-xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
-                {/* Score breakdown listing */}
-                <div className="space-y-4">
-                  <h3 className="text-base font-semibold text-foreground">เฉลยและวิธีคำนวณแต่ละข้อ</h3>
-                  
-                  <Accordion className="w-full flex flex-col gap-2">
-                    {attempts.map((attempt, index) => {
+                {filteredAttempts.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-border py-10 text-center text-sm text-muted-foreground">
+                    ไม่มีรายการในหมวดหมู่นี้
+                  </div>
+                ) : (
+                  <Accordion className="w-full flex flex-col gap-2.5">
+                    {filteredAttempts.map(({ attempt, originalIndex }) => {
                       const isCorrect = attempt.isCorrect;
                       const isTimeout = attempt.isTimeout;
-                      
+                      const isMultimeter = Boolean(
+                        attempt.question.multimeterData
+                      );
+
                       return (
                         <AccordionItem
-                          key={index}
-                          value={`item-${index}`}
-                          className="bg-card border rounded-lg px-4 py-1"
+                          key={originalIndex}
+                          value={`item-${originalIndex}`}
+                          className="bg-background/60 dark:bg-zinc-900/50 border border-border rounded-2xl px-4 py-0.5 overflow-hidden"
                         >
-                          <div className="flex items-center justify-between w-full">
-                            <div className="flex items-center gap-3 py-3">
-                              {/* Status Circle */}
+                          <div className="flex items-center justify-between gap-3 w-full">
+                            <div className="flex items-center gap-3 py-3 min-w-0">
                               {isCorrect ? (
-                                <div className="p-1 rounded-full bg-green-500/10 text-green-500 border border-green-500/20">
-                                  <Check className="size-4" />
+                                <div className="size-8 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/25 flex items-center justify-center shrink-0">
+                                  <CheckCircle2 className="size-4" />
                                 </div>
                               ) : (
-                                <div className="p-1 rounded-full bg-destructive/10 text-destructive border border-destructive/20">
+                                <div className="size-8 rounded-full bg-rose-500/10 text-rose-500 border border-rose-500/25 flex items-center justify-center shrink-0">
                                   <XCircle className="size-4" />
                                 </div>
                               )}
 
-                              <div>
-                                <h4 className="text-sm font-medium text-foreground">
-                                  ข้อที่ {index + 1}: ตัวต้านทานแบบ {attempt.question.bands} แถบสี
+                              <div className="min-w-0">
+                                <h4 className="text-sm font-semibold text-foreground truncate">
+                                  ข้อที่ {originalIndex + 1}:{" "}
+                                  {isMultimeter
+                                    ? `มัลติมิเตอร์ (${attempt.question.multimeterData?.range.name})`
+                                    : `ตัวต้านทานแบบ ${attempt.question.bands} แถบสี`}
                                 </h4>
                                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-xs text-muted-foreground">
-                                  <span>ตอบ: <span className="font-mono text-foreground font-semibold">{attempt.userAnswer}</span></span>
+                                  <span>
+                                    ตอบ:{" "}
+                                    <span
+                                      className={`font-mono font-semibold ${
+                                        isCorrect
+                                          ? "text-emerald-600 dark:text-emerald-400"
+                                          : "text-rose-600 dark:text-rose-400"
+                                      }`}
+                                    >
+                                      {attempt.userAnswer}
+                                    </span>
+                                  </span>
                                   <span>•</span>
-                                  <span>เฉลย: <span className="font-mono text-foreground font-semibold">{formatValue(attempt.question.resistance || 0)}</span></span>
+                                  <span>
+                                    เฉลย:{" "}
+                                    <span className="font-mono text-foreground font-semibold">
+                                      {isMultimeter
+                                        ? attempt.question.formatted
+                                        : formatValue(
+                                            attempt.question.resistance || 0
+                                          )}
+                                    </span>
+                                  </span>
                                   {isTimeout && (
-                                    <Badge variant="destructive" className="h-4.5 rounded py-0 px-1 text-[9px] font-medium leading-none">
+                                    <Badge
+                                      variant="destructive"
+                                      className="h-4.5 rounded py-0 px-1.5 text-[10px] font-medium leading-none"
+                                    >
                                       หมดเวลา
                                     </Badge>
                                   )}
                                 </div>
                               </div>
                             </div>
-                            
-                            <AccordionTrigger className="hover:no-underline py-4 text-xs text-muted-foreground hover:text-foreground font-medium cursor-pointer">
+
+                            <AccordionTrigger className="hover:no-underline py-3 text-xs text-muted-foreground hover:text-foreground font-medium cursor-pointer shrink-0">
                               ดูวิธีคิด
                             </AccordionTrigger>
                           </div>
-                          <AccordionContent className="pb-4 border-t pt-2">
-                            {/* Color bands list or Range info */}
-                            {attempt.question.colors ? (
-                              <div className="flex items-center gap-1.5 mb-3 mt-1">
-                                <span className="text-[10px] text-muted-foreground mr-1 uppercase tracking-wider">สีแถบตัวต้านทาน:</span>
-                                {attempt.question.colors.map((color, colorIdx) => {
-                                  const info = COLOR_MAP[color];
-                                  return (
-                                    <Tooltip key={colorIdx}>
-                                      <TooltipTrigger className="cursor-pointer bg-transparent border-0 p-0 flex items-center justify-center">
-                                        <div
-                                          className="size-3 rounded-full border border-white/20 shadow-sm"
-                                          style={{ backgroundColor: info?.hex || "#000" }}
-                                        />
-                                      </TooltipTrigger>
-                                      <TooltipContent className="bg-popover text-popover-foreground border text-[10px] py-1 px-2">
-                                        {colorIdx + 1}. {info?.nameEn} ({info?.nameTh})
-                                      </TooltipContent>
-                                    </Tooltip>
-                                  );
-                                })}
+
+                          <AccordionContent className="pb-4 border-t border-border/70 pt-3 space-y-3">
+                            {attempt.question.colors && (
+                              <div className="space-y-2">
+                                <div className="max-w-md mx-auto">
+                                  <ResistorPreview
+                                    colors={attempt.question.colors}
+                                  />
+                                </div>
+                                <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                                  <span className="text-[11px] text-muted-foreground mr-1">
+                                    แถบสี:
+                                  </span>
+                                  {attempt.question.colors.map(
+                                    (color, colorIdx) => {
+                                      const info = COLOR_MAP[color];
+                                      return (
+                                        <Tooltip key={colorIdx}>
+                                          <TooltipTrigger className="cursor-pointer bg-transparent border-0 p-0 flex items-center justify-center">
+                                            <div
+                                              className="size-3.5 rounded-full border border-black/15 dark:border-white/25 shadow-xs"
+                                              style={{
+                                                backgroundColor:
+                                                  info?.hex || "#000",
+                                              }}
+                                            />
+                                          </TooltipTrigger>
+                                          <TooltipContent className="bg-popover text-popover-foreground border text-[11px] py-1 px-2">
+                                            {colorIdx + 1}. {info?.nameEn} (
+                                            {info?.nameTh})
+                                          </TooltipContent>
+                                        </Tooltip>
+                                      );
+                                    }
+                                  )}
+                                </div>
                               </div>
-                            ) : null}
+                            )}
                             {getExplanation(attempt.question)}
                           </AccordionContent>
                         </AccordionItem>
                       );
                     })}
                   </Accordion>
-                </div>
-
-                {/* Final Buttons */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t">
-                  <Button
-                    onClick={startQuiz}
-                    className="w-full h-11 flex items-center justify-center gap-2"
-                  >
-                    <RotateCcw className="size-4" />
-                    <span>เริ่มทำแบบทดสอบใหม่</span>
-                  </Button>
-                  <Link href="/" className="w-full block">
-                    <Button
-                      variant="outline"
-                      className="w-full h-11 flex items-center justify-center gap-2"
-                    >
-                      <Home className="size-4" />
-                      <span>กลับไปหน้าหลัก</span>
-                    </Button>
-                  </Link>
-                </div>
-              </CardContent>
-            </Card>
+                )}
+              </div>
+            </div>
           )}
-
         </div>
       </div>
     </TooltipProvider>
