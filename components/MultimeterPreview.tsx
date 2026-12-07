@@ -14,6 +14,7 @@ interface MultimeterPreviewProps {
   range: MultimeterRange;
   pointerValue: number;
   onLoad?: () => void;
+  interactive?: boolean;
 }
 
 interface DialTickMark {
@@ -67,6 +68,7 @@ export default function MultimeterPreview({
   range,
   pointerValue,
   onLoad,
+  interactive = true,
 }: MultimeterPreviewProps) {
   const uid = useId().replace(/:/g, "");
   const wellGradId = `dial-well-${uid}`;
@@ -167,18 +169,22 @@ export default function MultimeterPreview({
               <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-br from-white/30 via-transparent to-black/[0.04]" />
 
               {/* Zoom Scale Trigger Overlay */}
-              <button
-                type="button"
-                onClick={() => setIsZoomOpen(true)}
-                className="group relative block w-full text-left cursor-zoom-in focus:outline-none"
-                title="คลิกเพื่อขยายดูสเกลเต็มจอ"
-              >
-                {renderScaleFace(false)}
-                <span className="absolute top-1.5 right-1.5 z-30 inline-flex items-center gap-1 rounded-lg bg-zinc-950/80 hover:bg-zinc-950 text-white px-2 py-1 text-[10px] font-bold shadow-md backdrop-blur-xs transition-transform group-hover:scale-105">
-                  <ZoomIn className="size-3 text-amber-400" />
-                  <span>ขยายสเกล</span>
-                </span>
-              </button>
+              {interactive ? (
+                <button
+                  type="button"
+                  onClick={() => setIsZoomOpen(true)}
+                  className="group relative block w-full text-left cursor-zoom-in focus:outline-none"
+                  title="คลิกเพื่อขยายดูสเกลเต็มจอ"
+                >
+                  {renderScaleFace(false)}
+                  <span className="absolute top-1.5 right-1.5 z-30 inline-flex items-center gap-1 rounded-lg bg-zinc-950/80 hover:bg-zinc-950 text-white px-2 py-1 text-[10px] font-bold shadow-md backdrop-blur-xs transition-transform group-hover:scale-105">
+                    <ZoomIn className="size-3 text-amber-400" />
+                    <span>ขยายสเกล</span>
+                  </span>
+                </button>
+              ) : (
+                renderScaleFace(false)
+              )}
 
               {/* Lower Practice-Lab Nameplate (Desktop & expanded mobile view) */}
               <div

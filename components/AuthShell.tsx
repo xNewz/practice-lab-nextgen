@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import ElectronicsBackdrop from "@/components/ElectronicsBackdrop";
+import MultimeterPreview from "@/components/MultimeterPreview";
 import { CookieSettingsTrigger } from "@/components/CookieConsent";
 import { TeacherRequestTrigger } from "@/components/TeacherRequestModal";
 import {
@@ -11,8 +12,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import {
-  MULTIMETER_DIAL_GEOMETRY,
-  computeMultimeterNeedleAngle,
   formatMultimeterValue,
   type MultimeterRange,
 } from "@/lib/multimeter";
@@ -86,19 +85,27 @@ export default function AuthShell({
     readingValue,
     activeMeter.range.type
   );
-  const needleAngle = computeMultimeterNeedleAngle(
-    activeMeter.range,
-    activeMeter.pointerValue
-  );
 
   return (
     <div className="relative min-h-[calc(100vh-4rem)] bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 pt-6 sm:pt-10 lg:pt-14 pb-12 px-4 sm:px-6 lg:px-8 overflow-hidden">
       <ElectronicsBackdrop variant="auth" />
 
+      {/* Background Multimeter Model Layer */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none hidden lg:block absolute left-4 xl:left-12 -bottom-24 z-0 w-[390px] -rotate-12 opacity-[0.22] dark:opacity-[0.28] [mask-image:radial-gradient(ellipse_75%_75%_at_50%_45%,#000_55%,transparent_100%)]"
+      >
+        <MultimeterPreview
+          range={activeMeter.range}
+          pointerValue={activeMeter.pointerValue}
+          interactive={false}
+        />
+      </div>
+
       <div className="relative z-10 w-full max-w-5xl mx-auto">
         <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* Left Editorial Lab Column (Desktop) */}
-          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between space-y-8 pr-2 pt-2">
+          <div className="hidden lg:flex lg:col-span-5 flex-col justify-between space-y-6 pr-2 pt-2">
             <div className="space-y-5">
 
               <div className="space-y-3">
@@ -142,12 +149,12 @@ export default function AuthShell({
               </ul> */}
             </div>
 
-            {/* Interactive Real Analog Multimeter Dial Card */}
-            <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white/85 dark:bg-zinc-900/75 p-4 space-y-3 shadow-sm">
+            {/* Compact Glass Info & Teacher Strip (over background Multimeter) */}
+            <div className="rounded-2xl border border-zinc-200/90 dark:border-zinc-800/90 bg-white/80 dark:bg-zinc-900/75 backdrop-blur-md p-4 space-y-3 shadow-sm">
               <div className="flex items-center justify-between text-[11px] font-mono">
                 <span className="inline-flex items-center gap-1.5 text-zinc-500">
                   <Gauge className="size-3.5 text-amber-500" />
-                  <span>ย่านวัด {activeMeter.range.name}</span>
+                  <span>{activeMeter.range.name}</span>
                 </span>
                 <span
                   className={`font-bold transition-colors ${activeMeter.accentClass}`}
@@ -156,60 +163,28 @@ export default function AuthShell({
                 </span>
               </div>
 
-              {/* Real Analog Multimeter Face & Needle */}
-              <div className="space-y-2">
-                <div
-                  className="relative w-full bg-white rounded-t-2xl rounded-b-xl border border-zinc-200 dark:border-zinc-700 shadow-inner overflow-hidden"
-                  style={{ aspectRatio: "600 / 335" }}
-                >
-                  <img
-                    src="/multimeter_bg.jpg"
-                    alt="หน้าปัดมัลติมิเตอร์จริง Practice-Lab"
-                    className="relative z-0 block w-full h-auto pointer-events-none select-none"
-                  />
-
-                  {/* Calibrated Single Red Needle */}
-                  <div
-                    className="absolute w-[2px] bg-red-600 origin-bottom z-10 transition-transform duration-1000 ease-out shadow-[0_0_2px_rgba(0,0,0,0.35)]"
-                    style={{
-                      left: `${MULTIMETER_DIAL_GEOMETRY.pivotLeftPct}%`,
-                      bottom: `${MULTIMETER_DIAL_GEOMETRY.pivotBottomPct}%`,
-                      height: `${MULTIMETER_DIAL_GEOMETRY.needleHeightPct}%`,
-                      transform: `translateX(-50%) rotate(${needleAngle}deg)`,
+              {/* Clickable Range Pills that control the background Multimeter */}
+              <div className="grid grid-cols-4 gap-1.5">
+                {METER_DEMOS.map((m, idx) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => {
+                      setPausedUntil(Date.now() + 8000);
+                      setMeterIdx(idx);
                     }}
+                    className={`py-1.5 rounded-lg text-[10px] font-mono font-bold transition-all cursor-pointer border ${
+                      meterIdx === idx
+                        ? "bg-zinc-950 dark:bg-zinc-100 border-zinc-950 dark:border-zinc-100 text-white dark:text-zinc-950 shadow-xs"
+                        : "border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950/60 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
+                    }`}
                   >
-                    <div
-                      className="absolute -top-0.5 -left-[0.5px] w-[3px] h-3.5 bg-red-600"
-                      style={{
-                        clipPath: "polygon(50% 0%, 100% 100%, 0% 100%)",
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {/* Clickable Range Pills */}
-                <div className="grid grid-cols-4 gap-1.5">
-                  {METER_DEMOS.map((m, idx) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => {
-                        setPausedUntil(Date.now() + 8000);
-                        setMeterIdx(idx);
-                      }}
-                      className={`py-1.5 rounded-lg text-[10px] font-mono font-bold transition-all cursor-pointer border ${
-                        meterIdx === idx
-                          ? "bg-zinc-950 dark:bg-zinc-100 border-zinc-950 dark:border-zinc-100 text-white dark:text-zinc-950 shadow-xs"
-                          : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/60 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
-                      }`}
-                    >
-                      {m.id === "OHM" ? "Ω" : m.id}
-                    </button>
-                  ))}
-                </div>
+                    {m.id === "OHM" ? "Ω" : m.id}
+                  </button>
+                ))}
               </div>
 
-              <div className="flex items-center justify-between pt-1 border-t border-zinc-200/80 dark:border-zinc-800/80 text-[11px] text-zinc-500 dark:text-zinc-400">
+              <div className="flex items-center justify-between pt-2 border-t border-zinc-200/80 dark:border-zinc-800/80 text-[11px] text-zinc-500 dark:text-zinc-400">
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldCheck className="size-3.5 text-emerald-500" />
                   บัญชีใหม่เริ่มต้นเป็น นักเรียน
