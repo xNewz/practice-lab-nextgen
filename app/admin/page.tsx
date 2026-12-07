@@ -227,29 +227,29 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Quick Admin Navigation */}
-          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-zinc-200/70 dark:border-zinc-800/70">
-            <Link href="/admin/logs">
-              <Button variant="outline" className="bg-white/60 dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold text-xs px-3.5 h-9 rounded-xl cursor-pointer gap-2 transition-colors">
-                <ScrollText className="size-4 text-blue-400" />
-                บันทึกระบบ
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pt-3 border-t border-zinc-200/70 dark:border-zinc-800/70">
+            <Link href="/admin/logs" className="w-full sm:w-auto">
+              <Button variant="outline" className="w-full sm:w-auto bg-white/60 dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold text-xs px-3.5 h-9 rounded-xl cursor-pointer gap-2 transition-colors">
+                <ScrollText className="size-4 text-blue-400 shrink-0" />
+                <span className="truncate">บันทึกระบบ</span>
               </Button>
             </Link>
-            <Link href="/admin/security">
-              <Button variant="outline" className="bg-red-500/5 border-red-500/20 text-red-500 dark:text-red-400 hover:text-red-600 dark:hover:text-red-300 hover:bg-red-500/10 font-semibold text-xs px-3.5 h-9 rounded-xl cursor-pointer gap-2 transition-colors">
-                <ShieldAlert className="size-4 text-red-400" />
-                ความปลอดภัย (IP)
+            <Link href="/admin/security" className="w-full sm:w-auto">
+              <Button variant="outline" className="w-full sm:w-auto bg-red-500/5 border-red-500/20 text-red-500 dark:text-red-400 hover:text-red-600 dark:hover:text-red-300 hover:bg-red-500/10 font-semibold text-xs px-3.5 h-9 rounded-xl cursor-pointer gap-2 transition-colors">
+                <ShieldAlert className="size-4 text-red-400 shrink-0" />
+                <span className="truncate">ความปลอดภัย (IP)</span>
               </Button>
             </Link>
-            <Link href="/admin/settings">
-              <Button variant="outline" className="bg-white/60 dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold text-xs px-3.5 h-9 rounded-xl cursor-pointer gap-2 transition-colors">
-                <Settings className="size-4 text-orange-400" />
-                ตั้งค่าระบบ
+            <Link href="/admin/settings" className="w-full sm:w-auto">
+              <Button variant="outline" className="w-full sm:w-auto bg-white/60 dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold text-xs px-3.5 h-9 rounded-xl cursor-pointer gap-2 transition-colors">
+                <Settings className="size-4 text-orange-400 shrink-0" />
+                <span className="truncate">ตั้งค่าระบบ</span>
               </Button>
             </Link>
-            <Link href="/admin/users">
-              <Button variant="outline" className="bg-white/60 dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold text-xs px-3.5 h-9 rounded-xl cursor-pointer gap-2 transition-colors">
-                <Users className="size-4 text-emerald-400" />
-                จัดการผู้ใช้
+            <Link href="/admin/users" className="w-full sm:w-auto">
+              <Button variant="outline" className="w-full sm:w-auto bg-white/60 dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold text-xs px-3.5 h-9 rounded-xl cursor-pointer gap-2 transition-colors">
+                <Users className="size-4 text-emerald-400 shrink-0" />
+                <span className="truncate">จัดการผู้ใช้</span>
               </Button>
             </Link>
           </div>

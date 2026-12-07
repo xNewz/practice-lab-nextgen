@@ -134,7 +134,7 @@ export default function CookieConsent() {
         <div
           role="dialog"
           aria-label="การตั้งค่าความยินยอมคุกกี้ตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล (PDPA)"
-          className="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-4xl rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-xl p-4 sm:p-5 shadow-2xl"
+          className="fixed bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 z-50 mx-auto max-w-4xl rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-xl p-4 sm:p-5 shadow-2xl"
         >
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="space-y-1.5 flex-1">
@@ -150,13 +150,13 @@ export default function CookieConsent() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => setShowModal(true)}
-                className="h-9 px-3 rounded-xl text-xs border-zinc-200 dark:border-zinc-800 gap-1.5 cursor-pointer"
+                className="h-9 px-3 rounded-xl text-xs border-zinc-200 dark:border-zinc-800 gap-1.5 cursor-pointer w-full sm:w-auto"
               >
                 <Settings2 className="size-3.5" />
                 <span>ตั้งค่าคุกกี้</span>
@@ -166,15 +166,15 @@ export default function CookieConsent() {
                 variant="outline"
                 size="sm"
                 onClick={handleRejectOptional}
-                className="h-9 px-3.5 rounded-xl text-xs border-zinc-200 dark:border-zinc-800 cursor-pointer"
+                className="h-9 px-3 sm:px-3.5 rounded-xl text-xs border-zinc-200 dark:border-zinc-800 cursor-pointer w-full sm:w-auto"
               >
-                ปฏิเสธคุกกี้ที่ไม่จำเป็น
+                ปฏิเสธที่ไม่จำเป็น
               </Button>
               <Button
                 type="button"
                 size="sm"
                 onClick={handleAcceptAll}
-                className="h-9 px-4 rounded-xl text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer"
+                className="col-span-2 sm:col-span-1 h-9 px-4 rounded-xl text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer w-full sm:w-auto"
               >
                 ยอมรับทั้งหมด
               </Button>

@@ -51,20 +51,20 @@ export default function HomePage() {
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
       {/* ───── Hero Section with Product Showcase ───── */}
       <section className="relative border-b border-zinc-200 dark:border-zinc-800/80 bg-[linear-gradient(to_right,rgba(113,113,122,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(113,113,122,0.08)_1px,transparent_1px)] bg-[size:32px_32px]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 lg:py-20">
-          <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12 sm:pt-12 sm:pb-16 lg:py-20">
+          <div className="grid lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-12 items-center">
             {/* Left Editorial Column */}
-            <div className="lg:col-span-6 space-y-6">
-              <div className="inline-flex items-center gap-2 text-[11px] font-mono font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 px-3 py-1 rounded-md">
-                <span className="size-1.5 rounded-full bg-emerald-500" />
+            <div className="lg:col-span-6 space-y-5 sm:space-y-6">
+              <div className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-mono font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 px-2.5 sm:px-3 py-1 rounded-md">
+                <span className="size-1.5 rounded-full bg-emerald-500 shrink-0" />
                 <span>IEC 60062 · Analog Meter · Classroom</span>
               </div>
 
-              <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-black tracking-tight leading-[1.15] text-zinc-950 dark:text-zinc-50">
+              <h1 className="text-[28px] sm:text-4xl lg:text-[44px] font-black tracking-tight leading-[1.2] sm:leading-[1.15] text-zinc-950 dark:text-zinc-50">
                 ฝึกอ่านค่าตัวต้านทาน
                 <br />
                 และมัลติมิเตอร์แบบเข็ม
-                <span className="block text-amber-600 dark:text-amber-400 mt-1.5">
+                <span className="block text-amber-600 dark:text-amber-400 mt-1 sm:mt-1.5">
                   พร้อมห้องเรียนคุมสอบสด
                 </span>
               </h1>
@@ -75,17 +75,17 @@ export default function HomePage() {
                 การตรวจให้คะแนนอัตโนมัติ และระบบติดตามการสอบแบบ Real-time
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link href="/register">
-                  <Button className="h-11 px-6 bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 font-bold text-sm rounded-xl gap-2 cursor-pointer">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 pt-1">
+                <Link href="/register" className="w-full sm:w-auto">
+                  <Button className="w-full sm:w-auto h-11 px-6 bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 font-bold text-sm rounded-xl gap-2 cursor-pointer">
                     <span>เริ่มต้นใช้งานฟรี</span>
                     <ArrowRight className="size-4" />
                   </Button>
                 </Link>
-                <Link href="/quiz">
+                <Link href="/quiz" className="w-full sm:w-auto">
                   <Button
                     variant="outline"
-                    className="h-11 px-5 bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold text-sm rounded-xl cursor-pointer"
+                    className="w-full sm:w-auto h-11 px-5 bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold text-sm rounded-xl cursor-pointer"
                   >
                     ลองทำแบบฝึกหัดทันที
                   </Button>
@@ -93,7 +93,7 @@ export default function HomePage() {
               </div>
 
               {/* Direct Quick Links */}
-              <div className="pt-4 border-t border-zinc-200/80 dark:border-zinc-800/80 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-zinc-500 dark:text-zinc-400">
+              <div className="pt-4 border-t border-zinc-200/80 dark:border-zinc-800/80 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-xs text-zinc-500 dark:text-zinc-400">
                 <Link
                   href="/learn"
                   className="inline-flex items-center gap-1.5 hover:text-zinc-900 dark:hover:text-zinc-100 font-medium transition-colors"
@@ -122,8 +122,8 @@ export default function HomePage() {
             <div className="lg:col-span-6">
               <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xl overflow-hidden">
                 {/* Browser / App Window Header */}
-                <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100/80 dark:bg-zinc-950/70">
-                  <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3.5 sm:px-4 py-2.5 sm:py-3 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100/80 dark:bg-zinc-950/70">
+                  <div className="hidden sm:flex items-center gap-2.5 min-w-0">
                     <div className="flex items-center gap-1.5 shrink-0">
                       <span className="size-2.5 rounded-full bg-zinc-300 dark:bg-zinc-700" />
                       <span className="size-2.5 rounded-full bg-zinc-300 dark:bg-zinc-700" />
@@ -140,11 +140,11 @@ export default function HomePage() {
                   </div>
 
                   {/* Role View Switcher */}
-                  <div className="inline-flex rounded-lg bg-zinc-200/80 dark:bg-zinc-900 p-0.5 border border-zinc-300/60 dark:border-zinc-800">
+                  <div className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex rounded-lg bg-zinc-200/80 dark:bg-zinc-900 p-0.5 border border-zinc-300/60 dark:border-zinc-800">
                     <button
                       type="button"
                       onClick={() => setShowcaseTab("teacher")}
-                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                      className={`px-2.5 py-1.5 sm:py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
                         showcaseTab === "teacher"
                           ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-xs"
                           : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
@@ -155,7 +155,7 @@ export default function HomePage() {
                     <button
                       type="button"
                       onClick={() => setShowcaseTab("student")}
-                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                      className={`px-2.5 py-1.5 sm:py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
                         showcaseTab === "student"
                           ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-xs"
                           : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
@@ -167,7 +167,7 @@ export default function HomePage() {
                 </div>
 
                 {showcaseTab === "teacher" ? (
-                  <div className="p-5 space-y-4">
+                  <div className="p-3.5 sm:p-5 space-y-3.5 sm:space-y-4">
                     {/* Monitor Header */}
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950/60 p-3.5">
                       <div className="space-y-0.5">
@@ -191,28 +191,28 @@ export default function HomePage() {
                     </div>
 
                     {/* KPI Mini Row */}
-                    <div className="grid grid-cols-3 gap-2.5">
-                      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 bg-zinc-50/40 dark:bg-zinc-950/40">
-                        <div className="text-[10px] text-zinc-500 font-semibold">
+                    <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+                      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-2.5 sm:p-3 bg-zinc-50/40 dark:bg-zinc-950/40">
+                        <div className="text-[10px] text-zinc-500 font-semibold leading-tight">
                           ส่งคำตอบแล้ว
                         </div>
-                        <div className="text-lg font-black font-mono text-zinc-900 dark:text-zinc-100 mt-0.5">
-                          24 <span className="text-xs font-normal text-zinc-500">/ 28</span>
+                        <div className="text-base sm:text-lg font-black font-mono text-zinc-900 dark:text-zinc-100 mt-1">
+                          24 <span className="text-[11px] sm:text-xs font-normal text-zinc-500">/ 28</span>
                         </div>
                       </div>
-                      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 bg-zinc-50/40 dark:bg-zinc-950/40">
-                        <div className="text-[10px] text-zinc-500 font-semibold">
+                      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-2.5 sm:p-3 bg-zinc-50/40 dark:bg-zinc-950/40">
+                        <div className="text-[10px] text-zinc-500 font-semibold leading-tight">
                           คะแนนเฉลี่ย
                         </div>
-                        <div className="text-lg font-black font-mono text-emerald-500 mt-0.5">
-                          8.6 <span className="text-xs font-normal text-zinc-500">/ 10</span>
+                        <div className="text-base sm:text-lg font-black font-mono text-emerald-500 mt-1">
+                          8.6 <span className="text-[11px] sm:text-xs font-normal text-zinc-500">/ 10</span>
                         </div>
                       </div>
-                      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 bg-zinc-50/40 dark:bg-zinc-950/40">
-                        <div className="text-[10px] text-zinc-500 font-semibold">
+                      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-2.5 sm:p-3 bg-zinc-50/40 dark:bg-zinc-950/40">
+                        <div className="text-[10px] text-zinc-500 font-semibold leading-tight">
                           แจ้งเตือนสลับจอ
                         </div>
-                        <div className="text-lg font-black font-mono text-amber-500 mt-0.5">
+                        <div className="text-base sm:text-lg font-black font-mono text-amber-500 mt-1">
                           1
                         </div>
                       </div>
@@ -279,14 +279,14 @@ export default function HomePage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="p-5 space-y-4">
+                  <div className="p-3.5 sm:p-5 space-y-3.5 sm:space-y-4">
                     {/* Student Classroom Header */}
-                    <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950/60 p-3.5">
-                      <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950/60 p-3 sm:p-3.5">
+                      <div className="min-w-0">
                         <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
                           Classroom · รหัส K9M4PX
                         </div>
-                        <div className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                        <div className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100">
                           งานที่ 3: อ่านค่าความต้านทาน 4 แถบสี (ข้อ 4 / 10)
                         </div>
                       </div>
@@ -297,14 +297,14 @@ export default function HomePage() {
                     </div>
 
                     {/* Real Resistor Question Preview */}
-                    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-4 space-y-3 bg-zinc-50/40 dark:bg-zinc-950/40">
+                    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 sm:p-4 space-y-3 bg-zinc-50/40 dark:bg-zinc-950/40">
                       <ResistorPreview colors={["red", "purple", "orange", "gold"]} />
                       <div className="grid grid-cols-2 gap-2 pt-1">
                         {["2.7 kΩ ±5%", "27 kΩ ±5%", "270 kΩ ±5%", "27 kΩ ±10%"].map(
                           (choice, idx) => (
                             <div
                               key={choice}
-                              className={`px-3 py-2 rounded-lg border text-xs font-mono font-semibold flex items-center justify-between ${
+                              className={`px-2.5 sm:px-3 py-2 rounded-lg border text-[11px] sm:text-xs font-mono font-semibold flex items-center justify-between ${
                                 idx === 1
                                   ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                                   : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400"
@@ -319,11 +319,11 @@ export default function HomePage() {
                     </div>
 
                     {/* Classroom Progress Strip */}
-                    <div className="flex items-center justify-between text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 px-3.5 py-2.5 bg-zinc-50/50 dark:bg-zinc-950/50">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 px-3.5 py-2.5 bg-zinc-50/50 dark:bg-zinc-950/50">
                       <span className="text-zinc-500">
                         สุ่มโจทย์เฉพาะบุคคล · ตรวจให้คะแนนอัตโนมัติ
                       </span>
-                      <span className="font-mono font-bold text-emerald-500 shrink-0 ml-2">
+                      <span className="font-mono font-bold text-emerald-500 shrink-0">
                         Verified
                       </span>
                     </div>
@@ -486,7 +486,7 @@ export default function HomePage() {
       </section>
 
       {/* ───── Instrument Ready CTA Panel ───── */}
-      <section className="px-4 sm:px-6 lg:px-8 pb-16">
+      <section className="px-4 sm:px-6 lg:px-8 pb-12 sm:pb-16">
         <div className="max-w-6xl mx-auto rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 overflow-hidden shadow-lg dark:shadow-2xl">
           {/* Tactile Resistor Color-Band Top Trim */}
           <div className="grid grid-cols-5 h-1.5 w-full">
@@ -497,14 +497,14 @@ export default function HomePage() {
             <div className="bg-[#D4AF37]" />
           </div>
 
-          <div className="relative bg-[linear-gradient(to_right,rgba(113,113,122,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(113,113,122,0.08)_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:28px_28px] p-6 sm:p-10 lg:p-12">
-            <div className="grid lg:grid-cols-12 gap-8 items-center">
+          <div className="relative bg-[linear-gradient(to_right,rgba(113,113,122,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(113,113,122,0.08)_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:28px_28px] p-5 sm:p-10 lg:p-12">
+            <div className="grid lg:grid-cols-12 gap-6 sm:gap-8 items-center">
               <div className="lg:col-span-7 space-y-4">
-                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
-                  <span className="size-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse" />
+                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[10px] sm:text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
+                  <span className="size-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse shrink-0" />
                   <span>LAB STATUS: ONLINE · FREE FOR CLASSROOMS</span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-zinc-950 dark:text-white leading-snug">
+                <h2 className="text-xl sm:text-3xl font-black tracking-tight text-zinc-950 dark:text-white leading-snug">
                   พร้อมเริ่มฝึกอ่านค่าหรือเปิดห้องเรียนแล้วหรือยัง?
                 </h2>
                 <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-xl">
@@ -512,17 +512,17 @@ export default function HomePage() {
                   รองรับทั้งการสมัครด้วยอีเมลและบัญชี Google
                 </p>
 
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <Link href="/register">
-                    <Button className="h-11 px-6 bg-zinc-950 hover:bg-zinc-800 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-zinc-950 font-bold text-sm rounded-xl gap-2 cursor-pointer">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 pt-2">
+                  <Link href="/register" className="w-full sm:w-auto">
+                    <Button className="w-full sm:w-auto h-11 px-6 bg-zinc-950 hover:bg-zinc-800 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-zinc-950 font-bold text-sm rounded-xl gap-2 cursor-pointer">
                       <span>สมัครสมาชิกฟรี</span>
                       <ArrowRight className="size-4" />
                     </Button>
                   </Link>
-                  <Link href="/quiz">
+                  <Link href="/quiz" className="w-full sm:w-auto">
                     <Button
                       variant="outline"
-                      className="h-11 px-5 bg-white dark:bg-zinc-900/80 border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-sm font-semibold rounded-xl cursor-pointer"
+                      className="w-full sm:w-auto h-11 px-5 bg-white dark:bg-zinc-900/80 border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-sm font-semibold rounded-xl cursor-pointer"
                     >
                       ทดลองทำ Quiz
                     </Button>
@@ -532,18 +532,18 @@ export default function HomePage() {
 
               {/* Spec Summary Panel */}
               <div className="lg:col-span-5">
-                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/90 dark:bg-zinc-900/90 divide-y divide-zinc-200 dark:divide-zinc-800 font-mono text-xs">
-                  <div className="px-4 py-3 flex items-center justify-between gap-3">
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/90 dark:bg-zinc-900/90 divide-y divide-zinc-200 dark:divide-zinc-800 font-mono text-[11px] sm:text-xs">
+                  <div className="px-3.5 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
                     <span className="text-zinc-500 dark:text-zinc-400">RESISTOR MODES</span>
-                    <span className="font-bold text-amber-600 dark:text-amber-400">4-BAND / 5-BAND</span>
+                    <span className="font-bold text-amber-600 dark:text-amber-400 text-right">4-BAND / 5-BAND</span>
                   </div>
-                  <div className="px-4 py-3 flex items-center justify-between gap-3">
+                  <div className="px-3.5 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
                     <span className="text-zinc-500 dark:text-zinc-400">METER SCALES</span>
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400">DCV · ACV · DCmA · Ω</span>
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400 text-right">DCV · ACV · DCmA · Ω</span>
                   </div>
-                  <div className="px-4 py-3 flex items-center justify-between gap-3">
+                  <div className="px-3.5 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
                     <span className="text-zinc-500 dark:text-zinc-400">ACCESS & AUTH</span>
-                    <span className="font-bold text-zinc-900 dark:text-zinc-100">GOOGLE / EMAIL · FREE</span>
+                    <span className="font-bold text-zinc-900 dark:text-zinc-100 text-right">GOOGLE / EMAIL · FREE</span>
                   </div>
                 </div>
               </div>

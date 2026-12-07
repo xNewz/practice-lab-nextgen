@@ -242,7 +242,7 @@ export default function AdminUsersPage() {
               className="pl-9 bg-white/60 dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-600 h-9 text-sm focus:border-indigo-500/50"
             />
           </div>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {["ALL", "ADMIN", "TEACHER", "LEARNER"].map((role) => (
               <button
                 key={role}
@@ -267,37 +267,38 @@ export default function AdminUsersPage() {
               <p className="text-sm">ไม่พบผู้ใช้งาน</p>
             </div>
           ) : (
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="bg-white/60 dark:bg-zinc-900/60 border-b border-zinc-200 dark:border-zinc-800 text-zinc-500 text-[11px] font-bold uppercase tracking-wider">
-                  <th className="px-5 py-3.5">ผู้ใช้งาน</th>
-                  <th className="px-5 py-3.5 hidden sm:table-cell">สถิติ</th>
-                  <th className="px-5 py-3.5">สิทธิ์</th>
-                  <th className="px-5 py-3.5 text-right">จัดการ</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-800/60">
-                {filteredUsers.map((user) => {
-                  const cfg = ROLE_CONFIG[user.role];
-                  return (
-                    <tr key={user.id} className="hover:bg-zinc-100/20 dark:hover:bg-zinc-800/20 transition-colors group">
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className={`size-9 rounded-full flex items-center justify-center font-black text-sm shrink-0 overflow-hidden ${cfg.badgeClass} border`}>
-                            {user.image ? <img src={user.image} alt={user.name} className="w-full h-full object-cover" /> : user.name.charAt(0).toUpperCase()}
-                          </div>
-                          <div>
-                            <div className="font-semibold text-zinc-800 dark:text-zinc-200 text-sm">{user.name}</div>
-                            <div className="flex items-center gap-2 mt-0.5">
-                              <span className="text-[11px] text-zinc-500">{user.email}</span>
-                              <div className="flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-white/50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800">
-                                <span className={`size-1.5 rounded-full ${getOnlineStatus(user.lastActive).isOnline ? "bg-emerald-400 animate-pulse" : "bg-zinc-600"}`}></span>
-                                <span className="text-[9px] text-zinc-500 dark:text-zinc-400">{getOnlineStatus(user.lastActive).text}</span>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="bg-white/60 dark:bg-zinc-900/60 border-b border-zinc-200 dark:border-zinc-800 text-zinc-500 text-[11px] font-bold uppercase tracking-wider">
+                    <th className="px-4 sm:px-5 py-3.5">ผู้ใช้งาน</th>
+                    <th className="px-4 sm:px-5 py-3.5 hidden sm:table-cell">สถิติ</th>
+                    <th className="px-4 sm:px-5 py-3.5">สิทธิ์</th>
+                    <th className="px-4 sm:px-5 py-3.5 text-right">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-800/60">
+                  {filteredUsers.map((user) => {
+                    const cfg = ROLE_CONFIG[user.role];
+                    return (
+                      <tr key={user.id} className="hover:bg-zinc-100/20 dark:hover:bg-zinc-800/20 transition-colors group">
+                        <td className="px-4 sm:px-5 py-4">
+                          <div className="flex items-center gap-3 min-w-[200px]">
+                            <div className={`size-9 rounded-full flex items-center justify-center font-black text-sm shrink-0 overflow-hidden ${cfg.badgeClass} border`}>
+                              {user.image ? <img src={user.image} alt={user.name} className="w-full h-full object-cover" /> : user.name.charAt(0).toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="font-semibold text-zinc-800 dark:text-zinc-200 text-sm truncate max-w-[180px] sm:max-w-none">{user.name}</div>
+                              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-0.5">
+                                <span className="text-[11px] text-zinc-500 truncate max-w-[160px] sm:max-w-none">{user.email}</span>
+                                <div className="flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-white/50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800 shrink-0">
+                                  <span className={`size-1.5 rounded-full ${getOnlineStatus(user.lastActive).isOnline ? "bg-emerald-400 animate-pulse" : "bg-zinc-600"}`}></span>
+                                  <span className="text-[9px] text-zinc-500 dark:text-zinc-400">{getOnlineStatus(user.lastActive).text}</span>
+                                </div>
                               </div>
                             </div>
                           </div>
-                        </div>
-                      </td>
+                        </td>
                       <td className="px-5 py-4 hidden sm:table-cell">
                         <div className="flex gap-3 text-xs text-zinc-500">
                           <span>ห้องเรียน: <span className="font-bold text-zinc-700 dark:text-zinc-300">{user._count.classroomsCreated}</span></span>
@@ -365,7 +366,7 @@ export default function AdminUsersPage() {
                             size="icon"
                             disabled={isPending}
                             onClick={() => setDeleteConfirmId(user.id)}
-                            className="size-8 text-zinc-600 hover:text-red-400 hover:bg-red-500/10 cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="size-8 text-zinc-600 hover:text-red-400 hover:bg-red-500/10 cursor-pointer opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
                             title="ลบผู้ใช้"
                           >
                             <Trash2 className="size-3.5" />
@@ -377,6 +378,7 @@ export default function AdminUsersPage() {
                 })}
               </tbody>
             </table>
+            </div>
           )}
         </div>
 

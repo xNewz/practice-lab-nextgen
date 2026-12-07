@@ -327,33 +327,34 @@ export default function AppLayout({
       <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex flex-col">
         {/* Precision top navbar */}
         <header className="sticky top-0 z-50 w-full border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/85 dark:bg-zinc-950/85 backdrop-blur-xl">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div className="flex h-16 items-center justify-between gap-4">
+          <div className="mx-auto max-w-6xl px-3 sm:px-6 lg:px-8">
+            <div className="flex h-14 sm:h-16 items-center justify-between gap-2 sm:gap-4">
               {/* Brand */}
-              <Link href="/" className="flex items-center gap-2.5 group cursor-pointer shrink-0">
+              <Link href="/" className="flex items-center gap-2 group cursor-pointer shrink-0">
                 <div className="p-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 group-hover:border-amber-500/50 transition-colors">
                   <Zap className="size-4 text-amber-500" />
                 </div>
-                <span className="font-black text-base tracking-tight text-zinc-950 dark:text-zinc-50">
+                <span className="font-black text-sm sm:text-base tracking-tight text-zinc-950 dark:text-zinc-50">
                   Practice-Lab
                 </span>
               </Link>
 
               {/* Right Actions */}
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <ThemeToggle />
                 <span className="h-4 w-px bg-zinc-200 dark:bg-zinc-800 mx-0.5" />
                 <Link href="/login">
                   <Button
                     variant="ghost"
-                    className="h-9 px-3.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-zinc-50 hover:bg-zinc-100 dark:hover:bg-zinc-900 cursor-pointer rounded-lg"
+                    className="h-9 px-2.5 sm:px-3.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-zinc-50 hover:bg-zinc-100 dark:hover:bg-zinc-900 cursor-pointer rounded-lg"
                   >
                     เข้าสู่ระบบ
                   </Button>
                 </Link>
                 <Link href="/register">
-                  <Button className="h-9 px-4 bg-zinc-950 hover:bg-zinc-800 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-zinc-950 font-bold text-xs cursor-pointer rounded-lg shadow-xs">
-                    สมัครสมาชิกฟรี
+                  <Button className="h-9 px-3 sm:px-4 bg-zinc-950 hover:bg-zinc-800 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-zinc-950 font-bold text-xs cursor-pointer rounded-lg shadow-xs">
+                    <span className="sm:hidden">สมัคร</span>
+                    <span className="hidden sm:inline">สมัครสมาชิกฟรี</span>
                   </Button>
                 </Link>
               </div>

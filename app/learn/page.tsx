@@ -273,7 +273,7 @@ export default function LearnPage() {
                     <ResistorBands bands={["brown","green","red","gold"]} />
                   </div>
 
-                  <div className="grid grid-cols-4 gap-2 text-center text-xs">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
                     {[
                       { num: "แถบ 1", role: "ตัวเลขหลักแรก", color: "text-amber-400" },
                       { num: "แถบ 2", role: "ตัวเลขหลักสอง", color: "text-amber-400" },
@@ -329,7 +329,7 @@ export default function LearnPage() {
                     <ResistorBands bands={["red","purple","black","brown","gold"]} />
                   </div>
 
-                  <div className="grid grid-cols-5 gap-2 text-center text-xs">
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs">
                     {[
                       { num: "แถบ 1", role: "หลักแรก", color: "text-amber-400" },
                       { num: "แถบ 2", role: "หลักสอง", color: "text-amber-400" },
