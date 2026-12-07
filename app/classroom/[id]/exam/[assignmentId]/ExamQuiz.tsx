@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { submitQuizAction } from "@/app/actions/classroom";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   ShieldAlert, Maximize, AlertTriangle, Clock, ArrowRight, Loader2, CheckCircle2, Bell
 } from "lucide-react";
@@ -353,7 +354,7 @@ export default function ExamQuiz({ assignment, userId }: ExamQuizProps) {
     return () => clearInterval(timer);
   }, [gameState, attempts, submitExam, violations]);
 
-  // Poll for teacher warnings
+  // Listen for teacher warnings in real time via Supabase Realtime
   useEffect(() => {
     if (gameState !== "playing" && gameState !== "violationAlert") return;
 
@@ -374,9 +375,40 @@ export default function ExamQuiz({ assignment, userId }: ExamQuizProps) {
     };
 
     checkWarnings();
-    const interval = setInterval(checkWarnings, 3000);
-    return () => clearInterval(interval);
-  }, [gameState, assignment.id]);
+
+    const supabase = createSupabaseBrowserClient();
+    const channel = supabase
+      .channel(`exam-warnings-${assignment.id}-${userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "exam_violations",
+          filter: `assignment_id=eq.${assignment.id}`,
+        },
+        (payload) => {
+          const row = payload.new as any;
+          if (
+            row &&
+            row.student_id === userId &&
+            row.type === "TEACHER_WARNING" &&
+            !shownWarningIdsRef.current.has(row.id)
+          ) {
+            setActiveTeacherWarning({
+              id: row.id,
+              message: row.details || "กรุณาตั้งใจทำข้อสอบ",
+            });
+            setGameState("violationAlert");
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [gameState, assignment.id, userId]);
 
   const resumeExam = () => {
     setIsTransitioning(true);

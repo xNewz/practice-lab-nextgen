@@ -1,11 +1,11 @@
 "use server";
 
-import { prisma } from "@/lib/prisma";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { clearAttempts } from "@/lib/rateLimit";
+import { mapBannedIP } from "@/lib/mappers";
 
-// Utility to check admin auth
 async function checkAdmin() {
   const user = await getCurrentUser();
   if (!user || user.role !== "ADMIN") {
@@ -17,24 +17,35 @@ async function checkAdmin() {
 export async function getBannedIPsAction() {
   try {
     await checkAdmin();
-    const bannedIPs = await prisma.bannedIP.findMany({
-      orderBy: { createdAt: "desc" },
-      include: {
-        bannedBy: {
-          select: { name: true }
-        }
-      }
-    });
+    const supabaseAdmin = createSupabaseAdminClient();
 
-    // Cleanup expired bans while we're here (passive cleanup)
+    const { data, error } = await supabaseAdmin
+      .from("banned_ips")
+      .select("ip, reason, created_at, expires_at, banned_by_id, banned_by:users!banned_ips_banned_by_id_fkey(name)")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    const bannedIPs = (data || []).map((row: any) => ({
+      ...mapBannedIP(row)!,
+      bannedBy: row.banned_by ? { name: row.banned_by.name as string } : null,
+    }));
+
+    // Cleanup expired bans while we're here
     const now = new Date();
-    const expiredBans = bannedIPs.filter(b => b.expiresAt && b.expiresAt < now);
+    const expiredBans = bannedIPs.filter((b) => b.expiresAt && b.expiresAt < now);
     if (expiredBans.length > 0) {
-      await prisma.bannedIP.deleteMany({
-        where: { ip: { in: expiredBans.map(b => b.ip) } }
-      });
-      // Filter out the expired ones from the returned list
-      return { success: true, bannedIPs: bannedIPs.filter(b => !b.expiresAt || b.expiresAt >= now) };
+      await supabaseAdmin
+        .from("banned_ips")
+        .delete()
+        .in(
+          "ip",
+          expiredBans.map((b) => b.ip)
+        );
+      return {
+        success: true,
+        bannedIPs: bannedIPs.filter((b) => !b.expiresAt || b.expiresAt >= now),
+      };
     }
 
     return { success: true, bannedIPs };
@@ -46,9 +57,9 @@ export async function getBannedIPsAction() {
 export async function banIPAction(formData: FormData) {
   try {
     const admin = await checkAdmin();
-    const ip = formData.get("ip") as string;
-    const reason = formData.get("reason") as string;
-    const durationHours = parseInt(formData.get("duration") as string);
+    const ip = (formData.get("ip") as string)?.trim();
+    const reason = (formData.get("reason") as string)?.trim();
+    const durationHours = parseInt(formData.get("duration") as string, 10);
 
     if (!ip || !reason) {
       return { success: false, error: "กรุณากรอก IP และเหตุผล" };
@@ -60,29 +71,25 @@ export async function banIPAction(formData: FormData) {
       expiresAt.setHours(expiresAt.getHours() + durationHours);
     }
 
-    await prisma.bannedIP.upsert({
-      where: { ip },
-      update: {
-        reason,
-        expiresAt,
-        bannedById: admin.id,
-        createdAt: new Date(),
-      },
-      create: {
+    const supabaseAdmin = createSupabaseAdminClient();
+    const { error } = await supabaseAdmin.from("banned_ips").upsert(
+      {
         ip,
         reason,
-        expiresAt,
-        bannedById: admin.id,
-      }
-    });
+        expires_at: expiresAt ? expiresAt.toISOString() : null,
+        banned_by_id: admin.id,
+        created_at: new Date().toISOString(),
+      },
+      { onConflict: "ip" }
+    );
 
-    await prisma.systemLog.create({
-      data: {
-        action: "MANUAL_BAN",
-        status: "SUCCESS",
-        details: `แบน IP: ${ip} (เหตุผล: ${reason}, ระยะเวลา: ${durationHours > 0 ? durationHours + " ชม." : "ถาวร"})`,
-        userId: admin.id,
-      }
+    if (error) throw error;
+
+    await supabaseAdmin.from("system_logs").insert({
+      action: "MANUAL_BAN",
+      status: "SUCCESS",
+      details: `แบน IP: ${ip} (เหตุผล: ${reason}, ระยะเวลา: ${durationHours > 0 ? durationHours + " ชม." : "ถาวร"})`,
+      user_id: admin.id,
     });
 
     revalidatePath("/admin/security");
@@ -95,21 +102,18 @@ export async function banIPAction(formData: FormData) {
 export async function unbanIPAction(ip: string) {
   try {
     const admin = await checkAdmin();
-    
-    await prisma.bannedIP.delete({
-      where: { ip }
-    });
+    const supabaseAdmin = createSupabaseAdminClient();
 
-    // Also clear from in-memory rate limit if present
+    const { error } = await supabaseAdmin.from("banned_ips").delete().eq("ip", ip);
+    if (error) throw error;
+
     clearAttempts(ip);
 
-    await prisma.systemLog.create({
-      data: {
-        action: "UNBAN_IP",
-        status: "SUCCESS",
-        details: `ปลดแบน IP: ${ip}`,
-        userId: admin.id,
-      }
+    await supabaseAdmin.from("system_logs").insert({
+      action: "UNBAN_IP",
+      status: "SUCCESS",
+      details: `ปลดแบน IP: ${ip}`,
+      user_id: admin.id,
     });
 
     revalidatePath("/admin/security");
@@ -119,42 +123,42 @@ export async function unbanIPAction(ip: string) {
   }
 }
 
-// Internal function used by auth.ts
 export async function checkIPBanStatus(ip: string): Promise<boolean> {
-  const ban = await prisma.bannedIP.findUnique({
-    where: { ip }
-  });
+  try {
+    const supabaseAdmin = createSupabaseAdminClient();
+    const { data: ban } = await supabaseAdmin
+      .from("banned_ips")
+      .select("ip, expires_at")
+      .eq("ip", ip)
+      .maybeSingle();
 
-  if (!ban) return false;
+    if (!ban) return false;
 
-  if (ban.expiresAt && ban.expiresAt < new Date()) {
-    // Ban expired
-    await prisma.bannedIP.delete({ where: { ip } });
-    clearAttempts(ip);
+    if (ban.expires_at && new Date(ban.expires_at) < new Date()) {
+      await supabaseAdmin.from("banned_ips").delete().eq("ip", ip);
+      clearAttempts(ip);
+      return false;
+    }
+
+    return true;
+  } catch {
     return false;
   }
-
-  return true; // Still banned
 }
 
-// Internal function used by auth.ts
 export async function autoBanIP(ip: string) {
   const expiresAt = new Date();
-  expiresAt.setMinutes(expiresAt.getMinutes() + 15); // 15 mins
+  expiresAt.setMinutes(expiresAt.getMinutes() + 15);
 
-  await prisma.bannedIP.upsert({
-    where: { ip },
-    update: {
-      reason: "SYSTEM_BRUTE_FORCE",
-      expiresAt,
-      bannedById: null,
-      createdAt: new Date(),
-    },
-    create: {
+  const supabaseAdmin = createSupabaseAdminClient();
+  await supabaseAdmin.from("banned_ips").upsert(
+    {
       ip,
       reason: "SYSTEM_BRUTE_FORCE",
-      expiresAt,
-      bannedById: null,
-    }
-  });
+      expires_at: expiresAt.toISOString(),
+      banned_by_id: null,
+      created_at: new Date().toISOString(),
+    },
+    { onConflict: "ip" }
+  );
 }

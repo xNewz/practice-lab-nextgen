@@ -10,10 +10,6 @@ REM git pull origin main
 echo 📦 Installing dependencies...
 call npm install
 
-echo 🗄️ Generating Prisma Client ^& Updating Database...
-call npx prisma generate
-call npx prisma db push
-
 echo 🏗️ Building Next.js application...
 call npm run build
 

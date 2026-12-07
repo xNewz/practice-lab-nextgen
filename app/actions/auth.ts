@@ -1,14 +1,11 @@
 "use server";
 
-import { cookies, headers } from "next/headers";
-import bcrypt from "bcryptjs";
-import { prisma } from "@/lib/prisma";
-import { encrypt, getSession } from "@/lib/auth";
+import { headers } from "next/headers";
+import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
+import { getSession, logout } from "@/lib/auth";
 import { logSystemEvent } from "@/lib/logger";
 import { checkRateLimit, recordFailedAttempt, clearAttempts } from "@/lib/rateLimit";
 import { checkIPBanStatus, autoBanIP } from "./security";
-import { sendVerificationEmail } from "@/lib/email";
-import crypto from "crypto";
 
 export type AuthState = {
   success: boolean;
@@ -26,27 +23,25 @@ export async function registerAction(
   prevState: AuthState | null,
   formData: FormData
 ): Promise<AuthState> {
-  const email = formData.get("email") as string;
+  const email = (formData.get("email") as string)?.trim().toLowerCase();
   const password = formData.get("password") as string;
-  const name = formData.get("name") as string;
+  const name = (formData.get("name") as string)?.trim();
   const roleInput = formData.get("role") as string;
 
   const reqHeaders = await headers();
   const ip = reqHeaders.get("x-forwarded-for") || reqHeaders.get("x-real-ip") || "unknown-ip";
-  
+
   const isBannedDB = await checkIPBanStatus(ip);
   if (isBannedDB) {
     return { success: false, error: "IP ของคุณถูกระงับการใช้งานชั่วคราว" };
   }
 
   const rateLimitKey = `register:${ip}`;
-
   const limit = checkRateLimit(rateLimitKey);
   if (!limit.allowed) {
     return { success: false, error: "ทำรายการบ่อยเกินไป กรุณารอสักครู่ (15 นาที) แล้วลองใหม่" };
   }
 
-  // Simple validation
   const errors: Record<string, string> = {};
   if (!email || !email.includes("@")) {
     errors.email = "กรุณากรอกอีเมลให้ถูกต้อง";
@@ -54,7 +49,7 @@ export async function registerAction(
   if (!password || password.length < 6) {
     errors.password = "รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร";
   }
-  if (!name || name.trim().length < 2) {
+  if (!name || name.length < 2) {
     errors.name = "ชื่อต้องมีความยาวอย่างน้อย 2 ตัวอักษร";
   }
   if (roleInput !== "LEARNER") {
@@ -69,10 +64,12 @@ export async function registerAction(
   }
 
   try {
-    // Check if user exists
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
-    });
+    const supabaseAdmin = createSupabaseAdminClient();
+    const { data: existingUser } = await supabaseAdmin
+      .from("users")
+      .select("id")
+      .eq("email", email)
+      .maybeSingle();
 
     if (existingUser) {
       const justBlocked = recordFailedAttempt(rateLimitKey);
@@ -88,34 +85,60 @@ export async function registerAction(
       };
     }
 
-    // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const supabase = await createSupabaseServerClient();
 
-    // Create user without logging in immediately
-    const user = await prisma.user.create({
-      data: {
-        email,
-        password: hashedPassword,
-        name,
-        role: roleInput as "LEARNER" | "TEACHER",
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          name,
+        },
+        emailRedirectTo: `${baseUrl}/auth/callback?type=signup`,
       },
     });
 
-    // Generate Verification Token
-    const token = crypto.randomBytes(32).toString("hex");
-    await prisma.verificationToken.create({
-      data: {
-        identifier: email,
-        token,
-        expires: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
-      },
-    });
+    if (error) {
+      console.error("Supabase signUp error:", error);
+      if (error.message.toLowerCase().includes("already registered")) {
+        return { success: false, error: "อีเมลนี้ถูกใช้งานแล้วในระบบ" };
+      }
+      if (error.status === 429) {
+        return {
+          success: false,
+          error: "ส่งอีเมลเกินโควตาชั่วคราว (Supabase Free Tier จำกัด 2 ฉบับ/ชม. หากยังไม่ตั้งค่า Custom SMTP) กรุณารอสักครู่",
+        };
+      }
+      return {
+        success: false,
+        error: error.message || "เกิดข้อผิดพลาดของระบบ กรุณาลองใหม่อีกครั้ง",
+      };
+    }
 
-    // Send Verification Email
-    await sendVerificationEmail(email, token);
+    // Ensure public.users has the exact name (trigger also handles this)
+    if (data.user) {
+      await supabaseAdmin
+        .from("users")
+        .upsert(
+          {
+            id: data.user.id,
+            email,
+            name,
+            role: "LEARNER",
+            email_verified: data.user.email_confirmed_at || null,
+          },
+          { onConflict: "id" }
+        );
+    }
 
     clearAttempts(rateLimitKey);
-    await logSystemEvent("REGISTER_SUCCESS", "SUCCESS", `สมัครสมาชิกสำเร็จ (รอการยืนยันอีเมล) สำหรับอีเมล ${email} (IP: ${ip})`, user.id);
+    await logSystemEvent(
+      "REGISTER_SUCCESS",
+      "SUCCESS",
+      `สมัครสมาชิกสำเร็จ (รอการยืนยันอีเมล) สำหรับอีเมล ${email} (IP: ${ip})`,
+      data.user?.id
+    );
 
     return { success: true };
   } catch (error) {
@@ -131,7 +154,7 @@ export async function loginAction(
   prevState: AuthState | null,
   formData: FormData
 ): Promise<AuthState> {
-  const email = formData.get("email") as string;
+  const email = (formData.get("email") as string)?.trim().toLowerCase();
   const password = formData.get("password") as string;
 
   if (!email) {
@@ -143,85 +166,71 @@ export async function loginAction(
 
   const reqHeaders = await headers();
   const ip = reqHeaders.get("x-forwarded-for") || reqHeaders.get("x-real-ip") || "unknown-ip";
-  
+
   const isBannedDB = await checkIPBanStatus(ip);
   if (isBannedDB) {
     return { success: false, error: "IP ของคุณถูกระงับการใช้งานชั่วคราว" };
   }
 
   const rateLimitKey = `login:${email}:${ip}`;
-
   const limit = checkRateLimit(rateLimitKey);
   if (!limit.allowed) {
     return { success: false, error: "เข้าสู่ระบบผิดพลาดหลายครั้งเกินไป บัญชีถูกระงับชั่วคราวเป็นเวลา 15 นาที" };
   }
 
   try {
-    // Find user
-    const user = await prisma.user.findUnique({
-      where: { email },
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
     });
 
-    if (!user) {
+    if (error) {
+      const msg = error.message.toLowerCase();
+      if (msg.includes("email not confirmed")) {
+        return {
+          success: false,
+          error: "บัญชีของคุณยังไม่ได้ยืนยันอีเมล กรุณาตรวจสอบกล่องจดหมาย หรือขอลิงก์ยืนยันใหม่",
+          fieldErrors: { email: "NOT_VERIFIED" },
+        };
+      }
+
       const justBlocked = recordFailedAttempt(rateLimitKey);
       if (justBlocked) {
         await autoBanIP(ip);
         await logSystemEvent("LOGIN_BRUTE_FORCE", "ERROR", `ตรวจพบการสุ่มรหัสผ่าน (Brute Force) สำหรับอีเมล ${email} จาก IP: ${ip}`);
       } else {
-        await logSystemEvent("LOGIN_FAILED", "WARNING", `เข้าสู่ระบบไม่สำเร็จ: ไม่พบผู้ใช้งาน ${email} (IP: ${ip})`);
+        await logSystemEvent("LOGIN_FAILED", "WARNING", `เข้าสู่ระบบไม่สำเร็จสำหรับ ${email} (IP: ${ip})`);
       }
+
       return { success: false, error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" };
     }
 
-    if (!user.password) {
-      return { success: false, error: "บัญชีนี้เชื่อมต่อกับ Google โปรดเข้าสู่ระบบด้วย Google หรือตั้งรหัสผ่านใหม่" };
-    }
-
-    if (!user.emailVerified) {
-      return { success: false, error: "บัญชีของคุณยังไม่ได้ยืนยันอีเมล กรุณาตรวจสอบกล่องจดหมาย หรือขอลิงก์ยืนยันใหม่", fieldErrors: { email: "NOT_VERIFIED" } };
-    }
-
-    // Compare password
-    const isPasswordValid = await bcrypt.compare(password, user.password);
-    if (!isPasswordValid) {
-      const justBlocked = recordFailedAttempt(rateLimitKey);
-      if (justBlocked) {
-        await autoBanIP(ip);
-        await logSystemEvent("LOGIN_BRUTE_FORCE", "ERROR", `ตรวจพบการสุ่มรหัสผ่าน (Brute Force) สำหรับอีเมล ${email} จาก IP: ${ip}`);
-      } else {
-        await logSystemEvent("LOGIN_FAILED", "WARNING", `เข้าสู่ระบบไม่สำเร็จ: รหัสผ่านผิดสำหรับ ${email} (IP: ${ip})`);
-      }
+    if (!data.user) {
       return { success: false, error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" };
     }
 
-    // Create session token
-    const token = await encrypt({
-      userId: user.id,
-      email: user.email,
-      name: user.name,
-      image: user.image || undefined,
-      role: user.role,
-    });
+    const supabaseAdmin = createSupabaseAdminClient();
+    const { data: profile } = await supabaseAdmin
+      .from("users")
+      .select("id, role")
+      .eq("id", data.user.id)
+      .maybeSingle();
 
-    // Update last active
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { lastActive: new Date() },
-    });
+    const role = (profile?.role as string) || "LEARNER";
 
-    // Save cookie
-    const cookieStore = await cookies();
-    cookieStore.set("auth_token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-      path: "/",
-    });
+    await supabaseAdmin
+      .from("users")
+      .update({
+        last_active: new Date().toISOString(),
+        email_verified: data.user.email_confirmed_at || new Date().toISOString(),
+      })
+      .eq("id", data.user.id);
 
     clearAttempts(rateLimitKey);
-    await logSystemEvent("LOGIN_SUCCESS", "SUCCESS", `เข้าสู่ระบบสำเร็จ (IP: ${ip})`, user.id);
+    await logSystemEvent("LOGIN_SUCCESS", "SUCCESS", `เข้าสู่ระบบสำเร็จ (IP: ${ip})`, data.user.id);
 
-    return { success: true, role: user.role };
+    return { success: true, role };
   } catch (error) {
     console.error("Login error:", error);
     return {
@@ -232,8 +241,7 @@ export async function loginAction(
 }
 
 export async function logoutAction() {
-  const cookieStore = await cookies();
-  cookieStore.delete("auth_token");
+  await logout();
 }
 
 export async function getSessionAction() {
@@ -253,14 +261,14 @@ export async function pingAction() {
     const session = await getSession();
     if (!session) return { success: false };
 
-    // Update last active
-    await prisma.user.update({
-      where: { id: session.userId },
-      data: { lastActive: new Date() },
-    });
-    
+    const supabaseAdmin = createSupabaseAdminClient();
+    await supabaseAdmin
+      .from("users")
+      .update({ last_active: new Date().toISOString() })
+      .eq("id", session.userId);
+
     return { success: true };
-  } catch (error) {
+  } catch {
     return { success: false };
   }
 }
@@ -274,13 +282,13 @@ export async function updateProfileAction(
     return { success: false, error: "ยังไม่ได้เข้าสู่ระบบ" };
   }
 
-  const name = formData.get("name") as string;
-  const email = formData.get("email") as string;
+  const name = (formData.get("name") as string)?.trim();
+  const email = (formData.get("email") as string)?.trim().toLowerCase();
   const currentPassword = formData.get("currentPassword") as string;
   const newPassword = formData.get("newPassword") as string;
 
   const errors: Record<string, string> = {};
-  if (!name || name.trim().length < 2) {
+  if (!name || name.length < 2) {
     errors.name = "ชื่อต้องมีความยาวอย่างน้อย 2 ตัวอักษร";
   }
   if (!email || !email.includes("@")) {
@@ -292,75 +300,89 @@ export async function updateProfileAction(
   }
 
   try {
-    // Find the user in DB
-    const user = await prisma.user.findUnique({
-      where: { id: session.userId },
-    });
+    const supabase = await createSupabaseServerClient();
+    const supabaseAdmin = createSupabaseAdminClient();
+
+    const { data: user } = await supabaseAdmin
+      .from("users")
+      .select("id, email, name")
+      .eq("id", session.userId)
+      .maybeSingle();
 
     if (!user) {
       return { success: false, error: "ไม่พบข้อมูลผู้ใช้งาน" };
     }
 
-    // Check if email has changed and if it is already taken
     if (email !== user.email) {
-      const emailTaken = await prisma.user.findUnique({
-        where: { email },
-      });
+      const { data: emailTaken } = await supabaseAdmin
+        .from("users")
+        .select("id")
+        .eq("email", email)
+        .neq("id", session.userId)
+        .maybeSingle();
+
       if (emailTaken) {
         return { success: false, error: "อีเมลนี้ถูกใช้งานแล้วโดยผู้ใช้อื่น" };
       }
     }
 
-    let hashedPassword = user.password;
+    const {
+      data: { user: authUser },
+    } = await supabase.auth.getUser();
 
-    // If changing password
     if (newPassword && newPassword.trim().length > 0) {
       if (newPassword.length < 6) {
         return { success: false, error: "รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร" };
       }
-      
-      if (user.password) {
-        // Has existing password, requires current password
-        if (!currentPassword) {
-          return { success: false, error: "กรุณากรอกรหัสผ่านปัจจุบันเพื่อยืนยันการเปลี่ยนรหัสผ่าน" };
-        }
-        const isPasswordValid = await bcrypt.compare(currentPassword, user.password);
-        if (!isPasswordValid) {
+
+      const hasEmailIdentity = authUser?.identities?.some(
+        (idn) => idn.provider === "email"
+      );
+
+      if (hasEmailIdentity && currentPassword) {
+        const { error: verifyErr } = await supabase.auth.signInWithPassword({
+          email: user.email,
+          password: currentPassword,
+        });
+        if (verifyErr) {
           return { success: false, error: "รหัสผ่านปัจจุบันไม่ถูกต้อง" };
         }
+      } else if (hasEmailIdentity && !currentPassword) {
+        return { success: false, error: "กรุณากรอกรหัสผ่านปัจจุบันเพื่อยืนยันการเปลี่ยนรหัสผ่าน" };
       }
-      // If user.password is null, we just set the new password without checking current
-      
-      hashedPassword = await bcrypt.hash(newPassword, 10);
     }
 
-    // Update user in DB
-    const updatedUser = await prisma.user.update({
-      where: { id: session.userId },
-      data: {
+    // Update Supabase Auth user if email, name, or password changed
+    const authUpdates: {
+      email?: string;
+      password?: string;
+      data?: { name: string };
+    } = {
+      data: { name },
+    };
+
+    if (email !== user.email) {
+      authUpdates.email = email;
+    }
+    if (newPassword && newPassword.trim().length > 0) {
+      authUpdates.password = newPassword;
+    }
+
+    const { error: updateAuthError } = await supabase.auth.updateUser(authUpdates);
+    if (updateAuthError) {
+      return {
+        success: false,
+        error: updateAuthError.message || "ไม่สามารถอัปเดตข้อมูลบัญชีในระบบ Auth ได้",
+      };
+    }
+
+    await supabaseAdmin
+      .from("users")
+      .update({
         name,
         email,
-        password: hashedPassword,
-      },
-    });
-
-    // Re-encrypt session token
-    const token = await encrypt({
-      userId: updatedUser.id,
-      email: updatedUser.email,
-      name: updatedUser.name,
-      image: updatedUser.image || undefined,
-      role: updatedUser.role,
-    });
-
-    // Save cookie
-    const cookieStore = await cookies();
-    cookieStore.set("auth_token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-      path: "/",
-    });
+      })
+      .eq("id", session.userId);
 
     return { success: true };
   } catch (error) {
@@ -370,13 +392,14 @@ export async function updateProfileAction(
 }
 
 export async function resendVerificationAction(email: string): Promise<AuthState> {
-  if (!email || !email.includes("@")) {
+  const normalizedEmail = email?.trim().toLowerCase();
+  if (!normalizedEmail || !normalizedEmail.includes("@")) {
     return { success: false, error: "กรุณากรอกอีเมลให้ถูกต้อง" };
   }
 
   const reqHeaders = await headers();
   const ip = reqHeaders.get("x-forwarded-for") || reqHeaders.get("x-real-ip") || "unknown-ip";
-  
+
   const rateLimitKey = `resend-verify:${ip}`;
   const limit = checkRateLimit(rateLimitKey);
   if (!limit.allowed) {
@@ -384,44 +407,39 @@ export async function resendVerificationAction(email: string): Promise<AuthState
   }
 
   try {
-    const user = await prisma.user.findUnique({ where: { email } });
+    const supabaseAdmin = createSupabaseAdminClient();
+    const { data: user } = await supabaseAdmin
+      .from("users")
+      .select("id, email_verified")
+      .eq("email", normalizedEmail)
+      .maybeSingle();
+
     if (!user) {
-      // Don't reveal user existence, just return success
-      return { success: true }; 
+      return { success: true };
     }
 
-    if (user.emailVerified) {
+    if (user.email_verified) {
       return { success: false, error: "อีเมลนี้ได้รับการยืนยันแล้ว สามารถเข้าสู่ระบบได้เลย" };
     }
 
-    // Check existing token
-    const existingToken = await prisma.verificationToken.findFirst({
-      where: { identifier: email },
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const supabase = await createSupabaseServerClient();
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: normalizedEmail,
+      options: {
+        emailRedirectTo: `${baseUrl}/auth/callback?type=signup`,
+      },
     });
 
-    let token = "";
-    if (existingToken && existingToken.expires > new Date()) {
-      token = existingToken.token;
-    } else {
-      if (existingToken) {
-        await prisma.verificationToken.delete({ where: { id: existingToken.id } });
-      }
-      token = crypto.randomBytes(32).toString("hex");
-      await prisma.verificationToken.create({
-        data: {
-          identifier: email,
-          token,
-          expires: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
-        },
-      });
+    if (error) {
+      console.error("Resend verification error:", error);
+      return { success: false, error: "ระบบขัดข้อง ไม่สามารถส่งอีเมลได้" };
     }
 
-    await sendVerificationEmail(email, token);
     return { success: true };
   } catch (error) {
     console.error("Resend verification error:", error);
     return { success: false, error: "ระบบขัดข้อง ไม่สามารถส่งอีเมลได้" };
   }
 }
-
-

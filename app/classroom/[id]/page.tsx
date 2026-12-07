@@ -1,6 +1,12 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import {
+  mapAssignment,
+  mapClassroom,
+  mapEnrollment,
+  mapSubmission,
+} from "@/lib/mappers";
 import ClassroomDetail from "./ClassroomDetail";
 
 export const dynamic = "force-dynamic";
@@ -19,24 +25,20 @@ export default async function ClassroomDetailPage({ params }: ClassroomPageProps
     redirect("/login");
   }
 
-  // Fetch classroom details
-  const classroom = await prisma.classroom.findUnique({
-    where: { id },
-    include: {
-      teacher: {
-        select: {
-          name: true,
-          image: true,
-        },
-      },
-    },
-  });
+  const supabaseAdmin = createSupabaseAdminClient();
 
-  if (!classroom) {
+  const { data: classroomRow } = await supabaseAdmin
+    .from("classrooms")
+    .select("*, teacher:users!classrooms_teacher_id_fkey(name, image)")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (!classroomRow) {
     redirect("/classroom");
   }
 
-  // Authorization Check
+  const classroom = mapClassroom(classroomRow)!;
+
   if (user.role === "ADMIN") {
     // Admin has access to all classrooms
   } else if (user.role === "TEACHER") {
@@ -44,69 +46,60 @@ export default async function ClassroomDetailPage({ params }: ClassroomPageProps
       redirect("/classroom");
     }
   } else {
-    // Check if student is enrolled
-    const enrollment = await prisma.enrollment.findUnique({
-      where: {
-        userId_classroomId: {
-          userId: user.id,
-          classroomId: id,
-        },
-      },
-    });
+    const { data: enrollment } = await supabaseAdmin
+      .from("enrollments")
+      .select("id")
+      .eq("user_id", user.id)
+      .eq("classroom_id", id)
+      .maybeSingle();
 
     if (!enrollment) {
       redirect("/classroom");
     }
   }
 
-  // Fetch enrolled students
-  const enrollments = await prisma.enrollment.findMany({
-    where: {
-      classroomId: id,
-    },
-    include: {
-      user: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          image: true,
-          badges: {
-            select: {
-              badgeId: true,
-            }
-          }
-        },
-      },
-    },
-    orderBy: {
-      user: {
-        name: "asc",
-      },
-    },
-  });
+  const [enrollmentsRes, assignmentsRes] = await Promise.all([
+    supabaseAdmin
+      .from("enrollments")
+      .select(
+        "*, user:users!enrollments_user_id_fkey(id, name, email, image, badges:user_badges(badge_id))"
+      )
+      .eq("classroom_id", id),
+    supabaseAdmin
+      .from("assignments")
+      .select("*")
+      .eq("classroom_id", id)
+      .order("created_at", { ascending: false }),
+  ]);
 
-  // Fetch assignments
-  const assignments = await prisma.assignment.findMany({
-    where: {
-      classroomId: id,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
-
-  // Fetch submissions for this classroom's assignments
-  const submissions = await prisma.submission.findMany({
-    where: {
-      assignment: {
-        classroomId: id,
+  const enrollments = (enrollmentsRes.data || [])
+    .map((e: any) => ({
+      ...mapEnrollment(e)!,
+      user: {
+        id: e.user?.id as string,
+        name: (e.user?.name ?? "") as string,
+        email: (e.user?.email ?? "") as string,
+        image: (e.user?.image ?? null) as string | null,
+        badges: (e.user?.badges || []).map((b: any) => ({
+          badgeId: b.badge_id as string,
+        })),
       },
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
+    }))
+    .sort((a, b) => a.user.name.localeCompare(b.user.name));
+
+  const assignments = (assignmentsRes.data || []).map((a: any) => mapAssignment(a)!);
+  const assignmentIds = assignments.map((a) => a.id);
+
+  let submissions: any[] = [];
+  if (assignmentIds.length > 0) {
+    const { data: submissionsRes } = await supabaseAdmin
+      .from("submissions")
+      .select("*")
+      .in("assignment_id", assignmentIds)
+      .order("created_at", { ascending: false });
+
+    submissions = (submissionsRes || []).map((s: any) => mapSubmission(s)!);
+  }
 
   return (
     <ClassroomDetail
@@ -121,7 +114,10 @@ export default async function ClassroomDetailPage({ params }: ClassroomPageProps
         code: classroom.code,
         name: classroom.name,
         description: classroom.description,
-        teacher: classroom.teacher,
+        teacher: {
+          name: classroomRow.teacher?.name || "ไม่ทราบชื่อ",
+          image: classroomRow.teacher?.image ?? null,
+        },
       }}
       assignments={assignments}
       enrollments={enrollments}

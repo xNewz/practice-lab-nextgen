@@ -1,78 +1,97 @@
-import { SignJWT, jwtVerify } from "jose";
-import { cookies } from "next/headers";
-import { prisma } from "./prisma";
+import { createSupabaseAdminClient, createSupabaseServerClient } from "./supabase/server";
+import type { UserRole } from "./mappers";
 
-const JWT_SECRET = process.env.JWT_SECRET || "fallback-secret-for-development-only-123456";
-const key = new TextEncoder().encode(JWT_SECRET);
-
-export interface JWTPayload {
+export interface SessionPayload {
   userId: string;
   email: string;
   name: string;
   image?: string;
-  role: "LEARNER" | "TEACHER" | "ADMIN";
-  [key: string]: unknown;
+  role: UserRole;
 }
 
-export async function encrypt(payload: JWTPayload) {
-  return await new SignJWT(payload)
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime("7d")
-    .sign(key);
-}
-
-export async function decrypt(input: string): Promise<JWTPayload | null> {
+/**
+ * Gets the current authenticated user's session via verified JWT claims + public.users
+ */
+export async function getSession(): Promise<SessionPayload | null> {
   try {
-    const { payload } = await jwtVerify(input, key, {
-      algorithms: ["HS256"],
-    });
-    return payload as unknown as JWTPayload;
-  } catch (error) {
-    console.error("JWT Decryption Error:", error);
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase.auth.getClaims();
+
+    const claims = !error ? data?.claims : null;
+    if (!claims?.sub || claims.is_anonymous === true) return null;
+
+    const userId = claims.sub;
+    const supabaseAdmin = createSupabaseAdminClient();
+    const { data: profile, error: profileError } = await supabaseAdmin
+      .from("users")
+      .select("id, email, name, image, role")
+      .eq("id", userId)
+      .maybeSingle();
+
+    if (profileError || !profile) {
+      const userMeta = (claims.user_metadata || {}) as Record<string, unknown>;
+      return {
+        userId,
+        email: (claims.email as string) || "",
+        name:
+          (userMeta.name as string) ||
+          (userMeta.full_name as string) ||
+          (claims.email as string)?.split("@")[0] ||
+          "User",
+        image:
+          (userMeta.avatar_url as string) ||
+          (userMeta.picture as string) ||
+          undefined,
+        role: "LEARNER",
+      };
+    }
+
+    return {
+      userId: profile.id,
+      email: profile.email,
+      name: profile.name,
+      image: profile.image || undefined,
+      role: profile.role as UserRole,
+    };
+  } catch {
     return null;
   }
 }
 
 /**
- * Gets the current authenticated user's session from cookies
- */
-export async function getSession(): Promise<JWTPayload | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get("auth_token")?.value;
-  if (!token) return null;
-  return await decrypt(token);
-}
-
-/**
- * Gets full user data from database based on current session
+ * Gets full user data from database based on current Supabase session
  */
 export async function getCurrentUser() {
   const session = await getSession();
   if (!session) return null;
 
   try {
-    const user = await prisma.user.findUnique({
-      where: { id: session.userId },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        image: true,
-        role: true,
-        createdAt: true,
-      },
-    });
-    return user;
-  } catch (e) {
+    const supabaseAdmin = createSupabaseAdminClient();
+    const { data: user, error } = await supabaseAdmin
+      .from("users")
+      .select("id, email, name, image, role, created_at")
+      .eq("id", session.userId)
+      .maybeSingle();
+
+    if (error || !user) return null;
+
+    return {
+      id: user.id as string,
+      email: user.email as string,
+      name: user.name as string,
+      image: (user.image ?? null) as string | null,
+      role: user.role as UserRole,
+      createdAt: new Date(user.created_at),
+    };
+  } catch {
     return null;
   }
 }
 
 /**
- * Clears the session cookie
+ * Signs out the current Supabase session
  */
 export async function logout() {
-  const cookieStore = await cookies();
-  cookieStore.delete("auth_token");
+  const supabase = await createSupabaseServerClient();
+  await supabase.auth.signOut();
 }

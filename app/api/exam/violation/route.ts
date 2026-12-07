@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/auth";
 import { logSystemEvent } from "@/lib/logger";
+import { mapExamViolation } from "@/lib/mappers";
 
 export async function POST(req: NextRequest) {
   try {
@@ -16,24 +17,32 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
-    // Verify assignment exists and is an exam
-    const assignment = await prisma.assignment.findUnique({
-      where: { id: assignmentId }
-    });
+    const supabaseAdmin = createSupabaseAdminClient();
+    const { data: assignment } = await supabaseAdmin
+      .from("assignments")
+      .select("id, title, is_exam")
+      .eq("id", assignmentId)
+      .maybeSingle();
 
-    if (!assignment || !assignment.isExam) {
-      return NextResponse.json({ error: "Invalid assignment or not an exam" }, { status: 400 });
+    if (!assignment || !assignment.is_exam) {
+      return NextResponse.json(
+        { error: "Invalid assignment or not an exam" },
+        { status: 400 }
+      );
     }
 
-    // Record violation
-    const violation = await prisma.examViolation.create({
-      data: {
-        assignmentId,
-        studentId: session.userId,
+    const { data: violationRow, error } = await supabaseAdmin
+      .from("exam_violations")
+      .insert({
+        assignment_id: assignmentId,
+        student_id: session.userId,
         type,
         details: details || null,
-      }
-    });
+      })
+      .select("*")
+      .single();
+
+    if (error) throw error;
 
     await logSystemEvent(
       "EXAM_VIOLATION",
@@ -42,16 +51,18 @@ export async function POST(req: NextRequest) {
       session.userId
     );
 
-    return NextResponse.json({ success: true, violation });
+    return NextResponse.json({
+      success: true,
+      violation: mapExamViolation(violationRow),
+    });
   } catch (error) {
     console.error("Failed to log exam violation:", error);
-    // Get session if it hasn't failed there
-    let userId = undefined;
+    let userId: string | undefined = undefined;
     try {
       const session = await getSession();
       if (session) userId = session.userId;
-    } catch(e) {}
-    
+    } catch {}
+
     await logSystemEvent(
       "EXAM_VIOLATION",
       "ERROR",
@@ -76,19 +87,21 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Missing assignmentId" }, { status: 400 });
     }
 
-    // Fetch teacher warnings for this student and assignment
-    const warnings = await prisma.examViolation.findMany({
-      where: {
-        assignmentId,
-        studentId: session.userId,
-        type: "TEACHER_WARNING",
-      },
-      orderBy: {
-        createdAt: "asc",
-      },
-    });
+    const supabaseAdmin = createSupabaseAdminClient();
+    const { data: warnings, error } = await supabaseAdmin
+      .from("exam_violations")
+      .select("*")
+      .eq("assignment_id", assignmentId)
+      .eq("student_id", session.userId)
+      .eq("type", "TEACHER_WARNING")
+      .order("created_at", { ascending: true });
 
-    return NextResponse.json({ success: true, warnings });
+    if (error) throw error;
+
+    return NextResponse.json({
+      success: true,
+      warnings: (warnings || []).map(mapExamViolation),
+    });
   } catch (error) {
     console.error("Failed to fetch exam warnings:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { mapAssignment } from "@/lib/mappers";
 import AssignmentQuiz from "./AssignmentQuiz";
 
 export const dynamic = "force-dynamic";
@@ -20,49 +21,55 @@ export default async function AssignmentPage({ params }: AssignmentPageProps) {
     redirect("/login");
   }
 
-  // Fetch assignment details
-  const assignment = await prisma.assignment.findUnique({
-    where: { id: assignmentId },
-  });
+  const supabaseAdmin = createSupabaseAdminClient();
+
+  const { data: assignmentRow } = await supabaseAdmin
+    .from("assignments")
+    .select("*")
+    .eq("id", assignmentId)
+    .maybeSingle();
+
+  const assignment = mapAssignment(assignmentRow);
 
   if (!assignment || assignment.classroomId !== classroomId) {
     redirect(`/classroom/${classroomId}`);
   }
 
-  // Check if past due and late submission is blocked
-  if (assignment.dueDate && new Date() > new Date(assignment.dueDate) && !assignment.allowLate) {
+  if (
+    assignment.dueDate &&
+    new Date() > new Date(assignment.dueDate) &&
+    !assignment.allowLate
+  ) {
     redirect(`/classroom/${classroomId}`);
   }
 
-  // Teachers do not take quizzes, redirect to class detail
   if (user.role === "TEACHER") {
     redirect(`/classroom/${classroomId}`);
   }
 
-  // Check if student is enrolled
-  const enrollment = await prisma.enrollment.findUnique({
-    where: {
-      userId_classroomId: {
-        userId: user.id,
-        classroomId: classroomId,
-      },
-    },
-  });
+  const { data: enrollment } = await supabaseAdmin
+    .from("enrollments")
+    .select("id")
+    .eq("user_id", user.id)
+    .eq("classroom_id", classroomId)
+    .maybeSingle();
 
   if (!enrollment) {
     redirect("/classroom");
   }
 
-  // Check if already submitted
-  const existingSubmission = await prisma.submission.findFirst({
-    where: {
-      assignmentId,
-      studentId: user.id,
-    },
-  });
+  const { data: existingSubmission } = await supabaseAdmin
+    .from("submissions")
+    .select("id")
+    .eq("assignment_id", assignmentId)
+    .eq("student_id", user.id)
+    .limit(1)
+    .maybeSingle();
 
   if (existingSubmission) {
-    redirect(`/classroom/${classroomId}/assignment/${assignmentId}/submission/${existingSubmission.id}`);
+    redirect(
+      `/classroom/${classroomId}/assignment/${assignmentId}/submission/${existingSubmission.id}`
+    );
   }
 
   return (

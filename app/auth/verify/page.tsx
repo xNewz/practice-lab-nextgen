@@ -1,7 +1,8 @@
-import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
+import type { EmailOtpType } from "@supabase/supabase-js";
 
 export const dynamic = "force-dynamic";
 
@@ -10,40 +11,81 @@ export default async function VerifyEmailPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const { token } = await searchParams;
+  const params = await searchParams;
+  const tokenHash = typeof params.token_hash === "string" ? params.token_hash : undefined;
+  const type = typeof params.type === "string" ? (params.type as EmailOtpType) : "signup";
+  const code = typeof params.code === "string" ? params.code : undefined;
 
-  if (!token || typeof token !== "string") {
+  if (!tokenHash && !code) {
     return <VerifyResult success={false} message="ลิงก์ยืนยันไม่ถูกต้อง" />;
   }
 
   try {
-    const verificationToken = await prisma.verificationToken.findUnique({
-      where: { token },
-    });
+    const supabase = await createSupabaseServerClient();
 
-    if (!verificationToken) {
-      return <VerifyResult success={false} message="ไม่พบข้อมูลการยืนยันนี้ หรือถูกใช้งานไปแล้ว" />;
+    if (code) {
+      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+      if (error || !data.user) {
+        return (
+          <VerifyResult
+            success={false}
+            message="ลิงก์ยืนยันนี้หมดอายุหรือถูกใช้งานไปแล้ว กรุณาขอลิงก์ใหม่"
+          />
+        );
+      }
+
+      const supabaseAdmin = createSupabaseAdminClient();
+      await supabaseAdmin
+        .from("users")
+        .update({ email_verified: new Date().toISOString() })
+        .eq("id", data.user.id);
+
+      return (
+        <VerifyResult
+          success={true}
+          message="ยืนยันอีเมลสำเร็จ! คุณสามารถเข้าสู่ระบบได้แล้ว"
+        />
+      );
     }
 
-    if (verificationToken.expires < new Date()) {
-      return <VerifyResult success={false} message="ลิงก์ยืนยันนี้หมดอายุแล้ว กรุณาขอลิงก์ใหม่" />;
+    if (tokenHash) {
+      const { data, error } = await supabase.auth.verifyOtp({
+        type,
+        token_hash: tokenHash,
+      });
+
+      if (error || !data.user) {
+        return (
+          <VerifyResult
+            success={false}
+            message="ไม่พบข้อมูลการยืนยันนี้ หรือลิงก์หมดอายุแล้ว"
+          />
+        );
+      }
+
+      const supabaseAdmin = createSupabaseAdminClient();
+      await supabaseAdmin
+        .from("users")
+        .update({ email_verified: new Date().toISOString() })
+        .eq("id", data.user.id);
+
+      return (
+        <VerifyResult
+          success={true}
+          message="ยืนยันอีเมลสำเร็จ! คุณสามารถเข้าสู่ระบบได้แล้ว"
+        />
+      );
     }
 
-    // Mark email as verified
-    await prisma.user.update({
-      where: { email: verificationToken.identifier },
-      data: { emailVerified: new Date() },
-    });
-
-    // Delete token
-    await prisma.verificationToken.delete({
-      where: { id: verificationToken.id },
-    });
-
-    return <VerifyResult success={true} message="ยืนยันอีเมลสำเร็จ! คุณสามารถเข้าสู่ระบบได้แล้ว" />;
+    return <VerifyResult success={false} message="ลิงก์ยืนยันไม่ถูกต้อง" />;
   } catch (error) {
     console.error("Verify token error:", error);
-    return <VerifyResult success={false} message="เกิดข้อผิดพลาดของระบบ กรุณาลองใหม่อีกครั้ง" />;
+    return (
+      <VerifyResult
+        success={false}
+        message="เกิดข้อผิดพลาดของระบบ กรุณาลองใหม่อีกครั้ง"
+      />
+    );
   }
 }
 
@@ -62,17 +104,15 @@ function VerifyResult({ success, message }: { success: boolean; message: string 
             </div>
           )}
         </div>
-        
+
         <h1 className="text-2xl font-bold tracking-tight">
           {success ? "ยืนยันอีเมลสำเร็จ" : "การยืนยันล้มเหลว"}
         </h1>
-        
-        <p className="text-zinc-400">
-          {message}
-        </p>
+
+        <p className="text-zinc-400">{message}</p>
 
         <div className="pt-4">
-          <Link href="/auth/login">
+          <Link href="/login">
             <Button className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-xl h-11">
               ไปที่หน้าเข้าสู่ระบบ
             </Button>

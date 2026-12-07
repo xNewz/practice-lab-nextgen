@@ -15,15 +15,7 @@ echo "========================================="
 echo "📦 Installing dependencies..."
 npm install
 
-# 3. Prisma Database Setup
-echo "🗄️ Generating Prisma Client & Updating Database..."
-npx prisma generate
-
-# Use `db push` for prototyping or `migrate deploy` for production
-npx prisma db push 
-# npx prisma migrate deploy
-
-# 4. Build the application
+# 3. Build the application
 echo "🏗️ Building Next.js application..."
 npm run build
 

@@ -1,34 +1,39 @@
 import { getSession } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { mapAssignment } from "@/lib/mappers";
 import { redirect } from "next/navigation";
 import LiveMonitor from "./LiveMonitor";
 
 export default async function ExamMonitorPage({
-  params
+  params,
 }: {
-  params: Promise<{ id: string, assignmentId: string }>
+  params: Promise<{ id: string; assignmentId: string }>;
 }) {
-  const { id, assignmentId } = await params;
+  const { assignmentId } = await params;
   const session = await getSession();
   if (!session || (session.role !== "TEACHER" && session.role !== "ADMIN")) {
-    redirect("/auth/login");
+    redirect("/login");
   }
 
-  // Verify ownership or admin
-  const assignment = await prisma.assignment.findUnique({
-    where: { id: assignmentId },
-    include: { classroom: true }
-  });
+  const supabaseAdmin = createSupabaseAdminClient();
+  const { data: assignmentRow } = await supabaseAdmin
+    .from("assignments")
+    .select("*, classroom:classrooms!assignments_classroom_id_fkey(*)")
+    .eq("id", assignmentId)
+    .maybeSingle();
+
+  const assignment = mapAssignment(assignmentRow);
 
   if (!assignment || !assignment.isExam) {
     redirect("/classroom");
   }
 
-  if (session.role === "TEACHER" && assignment.classroom.teacherId !== session.userId) {
+  if (
+    session.role === "TEACHER" &&
+    assignmentRow?.classroom?.teacher_id !== session.userId
+  ) {
     redirect("/classroom");
   }
 
-  return (
-    <LiveMonitor assignment={assignment} />
-  );
+  return <LiveMonitor assignment={assignment} />;
 }

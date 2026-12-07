@@ -1,55 +1,58 @@
 import { getSession } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { mapAssignment } from "@/lib/mappers";
 import { redirect } from "next/navigation";
 import ExamQuiz from "./ExamQuiz";
 
 export default async function ExamPage({
-  params
+  params,
 }: {
-  params: Promise<{ id: string, assignmentId: string }>
+  params: Promise<{ id: string; assignmentId: string }>;
 }) {
   const { id, assignmentId } = await params;
   const session = await getSession();
   if (!session || session.role !== "LEARNER") {
-    redirect("/auth/login");
+    redirect("/login");
   }
 
-  // Verify enrollment
-  const enrollment = await prisma.enrollment.findUnique({
-    where: {
-      userId_classroomId: {
-        userId: session.userId,
-        classroomId: id,
-      },
-    },
-  });
+  const supabaseAdmin = createSupabaseAdminClient();
+
+  const { data: enrollment } = await supabaseAdmin
+    .from("enrollments")
+    .select("id")
+    .eq("user_id", session.userId)
+    .eq("classroom_id", id)
+    .maybeSingle();
 
   if (!enrollment) {
     redirect("/classroom");
   }
 
-  // Verify Assignment
-  const assignment = await prisma.assignment.findUnique({
-    where: { id: assignmentId },
-  });
+  const { data: assignmentRow } = await supabaseAdmin
+    .from("assignments")
+    .select("*")
+    .eq("id", assignmentId)
+    .maybeSingle();
+
+  const assignment = mapAssignment(assignmentRow);
 
   if (!assignment || !assignment.isExam || assignment.classroomId !== id) {
     redirect(`/classroom/${id}`);
   }
 
-  // Check if student already submitted
-  const existingSub = await prisma.submission.findFirst({
-    where: {
-      assignmentId: assignment.id,
-      studentId: session.userId,
-    }
-  });
+  const { data: existingSub } = await supabaseAdmin
+    .from("submissions")
+    .select("id")
+    .eq("assignment_id", assignment.id)
+    .eq("student_id", session.userId)
+    .limit(1)
+    .maybeSingle();
 
   if (existingSub) {
-    redirect(`/classroom/${id}/assignment/${assignment.id}/submission/${existingSub.id}`);
+    redirect(
+      `/classroom/${id}/assignment/${assignment.id}/submission/${existingSub.id}`
+    );
   }
 
-  return (
-    <ExamQuiz assignment={assignment as any} userId={session.userId} />
-  );
+  return <ExamQuiz assignment={assignment as any} userId={session.userId} />;
 }

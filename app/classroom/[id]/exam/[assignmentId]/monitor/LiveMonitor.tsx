@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { getExamViolationsAction, sendExamWarningAction } from "@/app/actions/exam";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { Activity, AlertTriangle, ArrowLeft, ShieldAlert, CheckCircle2, Send, Bell, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -22,7 +23,7 @@ export default function LiveMonitor({ assignment }: { assignment: any }) {
   const [isSending, setIsSending] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
 
-  const fetchViolations = async () => {
+  const fetchViolations = useCallback(async () => {
     const res = await getExamViolationsAction(assignment.id);
     if (res.success && res.data) {
       setViolations(res.data.violations);
@@ -30,20 +31,52 @@ export default function LiveMonitor({ assignment }: { assignment: any }) {
       setTotalStudents(res.data.totalStudents);
     }
     setLoading(false);
-  };
+  }, [assignment.id]);
 
   useEffect(() => {
     fetchViolations();
-    
-    // Stop polling if exam has ended
+
     if (isExamEnded) return;
 
-    const interval = setInterval(() => {
-      fetchViolations();
-    }, 3000);
+    const supabase = createSupabaseBrowserClient();
+    const channel = supabase
+      .channel(`exam-monitor-${assignment.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "exam_violations",
+          filter: `assignment_id=eq.${assignment.id}`,
+        },
+        () => {
+          fetchViolations();
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "submissions",
+          filter: `assignment_id=eq.${assignment.id}`,
+        },
+        () => {
+          fetchViolations();
+        }
+      )
+      .subscribe();
 
-    return () => clearInterval(interval);
-  }, [assignment.id, isExamEnded]);
+    // Light 30s safety fallback in case websocket reconnects
+    const fallbackInterval = setInterval(() => {
+      fetchViolations();
+    }, 30000);
+
+    return () => {
+      clearInterval(fallbackInterval);
+      supabase.removeChannel(channel);
+    };
+  }, [assignment.id, isExamEnded, fetchViolations]);
 
   const handleSendWarning = async (e: React.FormEvent) => {
     e.preventDefault();

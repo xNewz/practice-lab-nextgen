@@ -24,7 +24,8 @@ export const metadata: Metadata = {
 };
 
 import AppLayout from "@/components/AppLayout";
-import { prisma } from "@/lib/prisma";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { mapSystemSetting } from "@/lib/mappers";
 import { getSession } from "@/lib/auth";
 import { AlertTriangle, ShieldAlert, Info, CheckCircle2, XCircle } from "lucide-react";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -35,7 +36,18 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const session = await getSession();
-  const settings = await prisma.systemSetting.findUnique({ where: { id: "global" } });
+  let settings = null;
+  try {
+    const supabaseAdmin = createSupabaseAdminClient();
+    const { data } = await supabaseAdmin
+      .from("system_settings")
+      .select("*")
+      .eq("id", "global")
+      .maybeSingle();
+    settings = mapSystemSetting(data);
+  } catch {
+    settings = null;
+  }
   
   const isMaintenanceMode = settings?.maintenanceMode;
   const isAnnouncement = settings?.announcementEnabled;

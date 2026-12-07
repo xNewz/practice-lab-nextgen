@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loginAction, resendVerificationAction } from "@/app/actions/auth";
@@ -18,6 +18,19 @@ export default function LoginPage() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [isResending, setIsResending] = useState(false);
+  const [nextPath, setNextPath] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const nextParam = params.get("next");
+    if (nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")) {
+      setNextPath(nextParam);
+    }
+    const errParam = params.get("error");
+    if (errParam) {
+      setError(errParam);
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -28,8 +41,9 @@ export default function LoginPage() {
     startTransition(async () => {
       const result = await loginAction(null, formData);
       if (result.success) {
-        // Redirect based on user role
-        if (result.role === "ADMIN") {
+        if (nextPath) {
+          router.push(nextPath);
+        } else if (result.role === "ADMIN") {
           router.push("/admin");
         } else {
           router.push("/classroom");
@@ -185,7 +199,7 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              <GoogleLoginButton mode="login" />
+              <GoogleLoginButton mode="login" nextPath={nextPath} />
 
               <div className="text-center pt-4 text-sm text-zinc-500 border-t border-zinc-200/80 dark:border-zinc-800/80 mt-2">
                 ยังไม่มีบัญชีสมาชิก?{" "}

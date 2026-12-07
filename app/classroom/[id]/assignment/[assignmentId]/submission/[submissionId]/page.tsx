@@ -1,6 +1,11 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import {
+  mapAssignment,
+  mapExamViolation,
+  mapSubmission,
+} from "@/lib/mappers";
 import SubmissionReview from "./SubmissionReview";
 
 export const dynamic = "force-dynamic";
@@ -21,83 +26,76 @@ export default async function SubmissionPage({ params }: SubmissionPageProps) {
     redirect("/login");
   }
 
-  // Fetch submission details
-  const submission = await prisma.submission.findUnique({
-    where: { id: submissionId },
-    include: {
-      assignment: {
-        include: {
-          classroom: true,
-        },
-      },
-      student: {
-        select: {
-          id: true,
-          name: true,
-          role: true,
-        },
-      },
-    },
-  });
+  const supabaseAdmin = createSupabaseAdminClient();
+
+  const { data: submissionRow } = await supabaseAdmin
+    .from("submissions")
+    .select(
+      "*, assignment:assignments!submissions_assignment_id_fkey(*, classroom:classrooms!assignments_classroom_id_fkey(*)), student:users!submissions_student_id_fkey(id, name, role)"
+    )
+    .eq("id", submissionId)
+    .maybeSingle();
+
+  if (!submissionRow || !submissionRow.assignment) {
+    redirect(`/classroom/${classroomId}`);
+  }
+
+  const submission = mapSubmission(submissionRow)!;
+  const assignment = mapAssignment(submissionRow.assignment)!;
+  const classroomTeacherId = submissionRow.assignment.classroom?.teacher_id;
 
   if (
-    !submission ||
     submission.assignmentId !== assignmentId ||
-    submission.assignment.classroomId !== classroomId
+    assignment.classroomId !== classroomId
   ) {
     redirect(`/classroom/${classroomId}`);
   }
 
-  // Authorization check
   if (user.role === "TEACHER") {
-    // Teacher must own the classroom
-    if (submission.assignment.classroom.teacherId !== user.id) {
+    if (classroomTeacherId !== user.id) {
       redirect("/classroom");
     }
-  } else {
-    // Learner can only view their own submissions
+  } else if (user.role !== "ADMIN") {
     if (submission.studentId !== user.id) {
       redirect(`/classroom/${classroomId}`);
     }
   }
 
-  // Parse attempts
   let attempts: any[] = [];
   try {
     if (typeof submission.answers === "string") {
       attempts = JSON.parse(submission.answers);
-    } else {
-      attempts = submission.answers as any[];
+    } else if (Array.isArray(submission.answers)) {
+      attempts = submission.answers;
     }
   } catch (e) {
     console.error("Error parsing submission answers JSON:", e);
   }
 
   const isTeacherOrAdmin = user.role === "TEACHER" || user.role === "ADMIN";
-  const showSolutions = isTeacherOrAdmin || submission.assignment.showSolutions;
+  const showSolutions = isTeacherOrAdmin || assignment.showSolutions;
 
-  // Fetch violations if it is an exam
-  const violations = submission.assignment.isExam
-    ? await prisma.examViolation.findMany({
-        where: {
-          assignmentId,
-          studentId: submission.studentId,
-        },
-        orderBy: {
-          createdAt: "asc",
-        },
-      })
-    : [];
+  let violations: any[] = [];
+  if (assignment.isExam) {
+    const { data: violationRows } = await supabaseAdmin
+      .from("exam_violations")
+      .select("*")
+      .eq("assignment_id", assignmentId)
+      .eq("student_id", submission.studentId)
+      .order("created_at", { ascending: true });
+
+    violations = (violationRows || []).map((v: any) => mapExamViolation(v)!);
+  }
 
   return (
     <SubmissionReview
       classroomId={classroomId}
       assignment={{
-        id: submission.assignment.id,
-        title: submission.assignment.title,
-        questionCount: submission.assignment.questionCount,
-        assignmentType: submission.assignment.assignmentType,
-        isExam: submission.assignment.isExam,
+        id: assignment.id,
+        title: assignment.title,
+        questionCount: assignment.questionCount,
+        assignmentType: assignment.assignmentType,
+        isExam: assignment.isExam,
       }}
       submission={{
         id: submission.id,
@@ -108,7 +106,7 @@ export default async function SubmissionPage({ params }: SubmissionPageProps) {
       }}
       attempts={attempts}
       showSolutions={showSolutions}
-      violations={violations.map(v => ({
+      violations={violations.map((v) => ({
         id: v.id,
         type: v.type,
         details: v.details,
