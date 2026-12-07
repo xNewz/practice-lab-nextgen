@@ -12,6 +12,7 @@ import { Key, Mail, User, ShieldAlert, Loader2, Zap, GraduationCap } from "lucid
 import GoogleLoginButton from "@/components/GoogleLoginButton";
 import { CookieSettingsTrigger } from "@/components/CookieConsent";
 import { TeacherRequestTrigger } from "@/components/TeacherRequestModal";
+import ElectronicsBackdrop from "@/components/ElectronicsBackdrop";
 import { cn } from "@/lib/utils";
 
 export default function RegisterPage() {
@@ -56,11 +57,7 @@ export default function RegisterPage() {
 
   return (
     <div className="relative min-h-[calc(100vh-4rem)] bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex items-center justify-center p-4 overflow-hidden py-10">
-      {/* Background Grid Pattern */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#4f4f4f2e_1px,transparent_1px),linear-gradient(to_bottom,#4f4f4f2e_1px,transparent_1px)] bg-[size:14px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]"></div>
-      
-      {/* Ambient Glow */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-indigo-600/10 rounded-full blur-[128px] pointer-events-none"></div>
+      <ElectronicsBackdrop variant="auth" />
 
       <div className="relative w-full max-w-md z-10 animate-fade-in-up">
         <div className="flex justify-center mb-6">

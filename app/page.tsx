@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { CookieSettingsTrigger } from "@/components/CookieConsent";
 import { TeacherRequestTrigger } from "@/components/TeacherRequestModal";
 import ShowcaseDemo from "@/components/ShowcaseDemo";
+import ElectronicsBackdrop from "@/components/ElectronicsBackdrop";
 import {
   ArrowRight,
   BookOpen,
@@ -42,8 +43,9 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
       {/* ───── Hero Section with Product Showcase ───── */}
-      <section className="relative border-b border-zinc-200 dark:border-zinc-800/80 bg-[linear-gradient(to_right,rgba(113,113,122,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(113,113,122,0.08)_1px,transparent_1px)] bg-[size:32px_32px]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12 sm:pt-12 sm:pb-16 lg:py-20">
+      <section className="relative overflow-hidden border-b border-zinc-200 dark:border-zinc-800/80 bg-zinc-50 dark:bg-zinc-950">
+        <ElectronicsBackdrop variant="hero" />
+        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12 sm:pt-12 sm:pb-16 lg:py-20">
           <div className="grid lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-12 items-center">
             {/* Left Editorial Column */}
             <div className="lg:col-span-6 space-y-5 sm:space-y-6">
@@ -295,8 +297,9 @@ export default function HomePage() {
             <div className="bg-[#D4AF37]" />
           </div>
 
-          <div className="relative bg-[linear-gradient(to_right,rgba(113,113,122,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(113,113,122,0.08)_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:28px_28px] p-5 sm:p-10 lg:p-12">
-            <div className="grid lg:grid-cols-12 gap-6 sm:gap-8 items-center">
+          <div className="relative overflow-hidden p-5 sm:p-10 lg:p-12">
+            <ElectronicsBackdrop variant="card" />
+            <div className="relative z-10 grid lg:grid-cols-12 gap-6 sm:gap-8 items-center">
               <div className="lg:col-span-7 space-y-4">
                 <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[10px] sm:text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
                   <span className="size-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse shrink-0" />

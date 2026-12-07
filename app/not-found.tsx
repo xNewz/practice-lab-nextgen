@@ -3,15 +3,12 @@
 import Link from "next/link";
 import { Search, Home, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import ElectronicsBackdrop from "@/components/ElectronicsBackdrop";
 
 export default function NotFound() {
   return (
     <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center bg-zinc-50 dark:bg-zinc-950 p-4 overflow-hidden relative">
-      {/* Background Grid Pattern */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#4f4f4f2e_1px,transparent_1px),linear-gradient(to_bottom,#4f4f4f2e_1px,transparent_1px)] bg-[size:14px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]"></div>
-      
-      {/* Ambient Glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[30rem] h-[30rem] bg-indigo-600/10 rounded-full blur-[128px] pointer-events-none"></div>
+      <ElectronicsBackdrop variant="auth" />
 
       <div className="max-w-2xl w-full text-center space-y-8 relative z-10 animate-fade-in-up">
         {/* Error Code & Icon */}
