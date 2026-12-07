@@ -3,22 +3,18 @@
 import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
-  BatteryCharging,
   Cpu,
   Flame,
   Gauge,
-  Lightbulb,
   MousePointer2,
   Play,
-  Plus,
-  Power,
   RotateCw,
   Square,
+  Tag,
   ToggleLeft,
   ToggleRight,
   Trash2,
   Unplug,
-  Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -117,29 +113,31 @@ function formatOhmsShort(ohms: number): string {
   return `${Number(ohms.toFixed(1))} Ω`;
 }
 
-// ─── Breadboard Geometry Helpers ─────────────────────────────────────────────
+// ─── Breadboard Geometry Helpers (2.5D Workbench Canvas: 1070 × 440) ────────
 const TOP_ROWS = ["a", "b", "c", "d", "e"] as const;
 const BOT_ROWS = ["f", "g", "h", "i", "j"] as const;
 const COLS = Array.from({ length: 30 }, (_, i) => i + 1);
+const BOARD_LEFT = 154;
+const BOARD_WIDTH = 896;
 
 function getHoleCoords(holeId: string): { x: number; y: number } | null {
-  const xForCol = (col: number) => 56 + (col - 1) * 28;
+  const xForCol = (col: number) => 196 + (col - 1) * 28;
 
   if (holeId.startsWith("TR+-")) {
     const col = parseInt(holeId.slice(4), 10);
-    return { x: xForCol(col), y: 32 };
+    return { x: xForCol(col), y: 48 };
   }
   if (holeId.startsWith("TR--")) {
     const col = parseInt(holeId.slice(4), 10);
-    return { x: xForCol(col), y: 54 };
+    return { x: xForCol(col), y: 70 };
   }
   if (holeId.startsWith("BR+-")) {
     const col = parseInt(holeId.slice(4), 10);
-    return { x: xForCol(col), y: 324 };
+    return { x: xForCol(col), y: 342 };
   }
   if (holeId.startsWith("BR--")) {
     const col = parseInt(holeId.slice(4), 10);
-    return { x: xForCol(col), y: 346 };
+    return { x: xForCol(col), y: 364 };
   }
 
   const parts = holeId.split("-");
@@ -151,12 +149,12 @@ function getHoleCoords(holeId: string): { x: number; y: number } | null {
   if (side === "T") {
     const rIdx = TOP_ROWS.indexOf(row as (typeof TOP_ROWS)[number]);
     if (rIdx === -1) return null;
-    return { x: xForCol(col), y: 94 + rIdx * 20 };
+    return { x: xForCol(col), y: 112 + rIdx * 20 };
   }
   if (side === "B") {
     const rIdx = BOT_ROWS.indexOf(row as (typeof BOT_ROWS)[number]);
     if (rIdx === -1) return null;
-    return { x: xForCol(col), y: 216 + rIdx * 20 };
+    return { x: xForCol(col), y: 236 + rIdx * 20 };
   }
   return null;
 }
@@ -365,6 +363,124 @@ const PLAYGROUND_RANGES = multimeterRanges.filter(
     r.name === "Ω x1k"
 );
 
+function ToolModelThumb({ kind }: { kind: ToolMode }) {
+  if (kind === "select") {
+    return (
+      <div className="w-8 h-6 rounded-md bg-zinc-900/10 dark:bg-zinc-800/80 flex items-center justify-center shrink-0">
+        <MousePointer2 className="size-3.5" />
+      </div>
+    );
+  }
+
+  if (kind === "wire") {
+    return (
+      <svg viewBox="0 0 42 26" className="w-10 h-6 shrink-0" aria-hidden="true">
+        <line x1="6" y1="22" x2="6" y2="17" stroke="#d4d4d8" strokeWidth="2" strokeLinecap="round" />
+        <line x1="36" y1="22" x2="36" y2="17" stroke="#d4d4d8" strokeWidth="2" strokeLinecap="round" />
+        <path
+          d="M 6 17 Q 21 1 36 17"
+          fill="none"
+          stroke="#0ea5e9"
+          strokeWidth="4.5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M 6 17 Q 21 1 36 17"
+          fill="none"
+          stroke="rgba(255,255,255,0.45)"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+        />
+        <rect x="3.5" y="14" width="5" height="4.5" rx="1" fill="#18181b" />
+        <rect x="33.5" y="14" width="5" height="4.5" rx="1" fill="#18181b" />
+      </svg>
+    );
+  }
+
+  if (kind === "place-resistor") {
+    return (
+      <svg viewBox="0 0 44 26" className="w-10 h-6 shrink-0" aria-hidden="true">
+        <line x1="3" y1="13" x2="41" y2="13" stroke="#a1a1aa" strokeWidth="2.4" strokeLinecap="round" />
+        <path
+          d="M 10 7 C 14 5.5, 16 5.5, 18 7.5 L 26 7.5 C 28 5.5, 30 5.5, 34 7 C 36 9.5, 36 16.5, 34 19 C 30 20.5, 28 20.5, 26 18.5 L 18 18.5 C 16 20.5, 14 20.5, 10 19 C 8 16.5, 8 9.5, 10 7 Z"
+          fill="#e2b377"
+          stroke="#78350f"
+          strokeWidth="0.9"
+        />
+        <rect x="12.5" y="6.8" width="3" height="12.4" fill="#ea580c" rx="0.5" />
+        <rect x="17.5" y="7.4" width="3" height="11.2" fill="#ea580c" rx="0.5" />
+        <rect x="22.5" y="7.4" width="3" height="11.2" fill="#78350f" rx="0.5" />
+        <rect x="28.5" y="6.8" width="2.8" height="12.4" fill="#eab308" rx="0.5" />
+      </svg>
+    );
+  }
+
+  if (kind === "place-led") {
+    return (
+      <svg viewBox="0 0 34 28" className="w-8 h-6 shrink-0" aria-hidden="true">
+        <line x1="13" y1="26" x2="13" y2="17" stroke="#d4d4d8" strokeWidth="2.2" strokeLinecap="round" />
+        <line x1="21" y1="24.5" x2="21" y2="17" stroke="#a1a1aa" strokeWidth="2.2" strokeLinecap="round" />
+        <ellipse cx="17" cy="17.5" rx="8.5" ry="2.8" fill="#dc2626" stroke="#7f1d1d" strokeWidth="0.8" />
+        <path
+          d="M 10 17 L 10 9.5 A 7 8 0 0 1 24 9.5 L 24 17 Z"
+          fill="#ef4444"
+          fillOpacity="0.88"
+          stroke="#7f1d1d"
+          strokeWidth="0.8"
+        />
+        <path
+          d="M 12.5 14 L 12.5 9.5 A 4.5 5 0 0 1 16 4.8"
+          fill="none"
+          stroke="rgba(255,255,255,0.75)"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+
+  if (kind === "place-switch") {
+    return (
+      <svg viewBox="0 0 42 26" className="w-10 h-6 shrink-0" aria-hidden="true">
+        <line x1="4" y1="13" x2="38" y2="13" stroke="#a1a1aa" strokeWidth="2.2" strokeLinecap="round" />
+        <rect x="8" y="5" width="26" height="16" rx="3" fill="#d4d4d8" stroke="#3f3f46" strokeWidth="1" />
+        <rect x="11.5" y="8.5" width="19" height="9" rx="1.8" fill="#18181b" />
+        <rect x="20.5" y="6.5" width="9" height="13" rx="2" fill="#10b981" stroke="#fff" strokeWidth="0.6" />
+        <line x1="25" y1="8.5" x2="25" y2="17.5" stroke="rgba(0,0,0,0.45)" strokeWidth="1.1" />
+      </svg>
+    );
+  }
+
+  if (kind === "place-power") {
+    return (
+      <svg viewBox="0 0 32 28" className="w-8 h-6 shrink-0" aria-hidden="true">
+        <circle cx="12" cy="4.5" r="2.2" fill="#d4d4d8" stroke="#52525b" strokeWidth="0.8" />
+        <circle cx="20" cy="4.5" r="2.2" fill="#d4d4d8" stroke="#52525b" strokeWidth="0.8" />
+        <rect x="7" y="6" width="18" height="6.5" rx="2" fill="#d97706" stroke="#78350f" strokeWidth="0.8" />
+        <rect x="7" y="11" width="18" height="14.5" rx="2" fill="#18181b" stroke="#3f3f46" strokeWidth="0.8" />
+        <text x="16" y="20.5" textAnchor="middle" fill="#34d399" fontSize="6.5" fontWeight="900" fontFamily="monospace">
+          9V
+        </text>
+      </svg>
+    );
+  }
+
+  // probe-red / probe-black
+  const isRed = kind === "probe-red";
+  return (
+    <svg viewBox="0 0 32 26" className="w-8 h-6 shrink-0" aria-hidden="true">
+      <line x1="6" y1="23" x2="13" y2="15" stroke="#d4d4d8" strokeWidth="2.2" strokeLinecap="round" />
+      <path
+        d="M 11 14 L 22 3 L 26 7 L 15 18 Z"
+        fill={isRed ? "#ef4444" : "#27272a"}
+        stroke={isRed ? "#991b1b" : "#52525b"}
+        strokeWidth="0.9"
+      />
+      <circle cx="24" cy="5" r="2.6" fill={isRed ? "#dc2626" : "#18181b"} stroke="#fff" strokeWidth="0.7" />
+    </svg>
+  );
+}
+
 export default function CircuitPlayground() {
   const initial = PRESETS["led-resistor"];
 
@@ -397,6 +513,7 @@ export default function CircuitPlayground() {
   const [hoveredHole, setHoveredHole] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>("res-1");
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [showLabels, setShowLabels] = useState<boolean>(true);
 
   const loadPreset = (key: PresetKey) => {
     const p = PRESETS[key];
@@ -665,17 +782,16 @@ export default function CircuitPlayground() {
             </div>
           </div>
 
-          {/* Interactive Component Toolbar */}
+          {/* Interactive Visual Component Model Toolbar */}
           <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-zinc-200/80 dark:border-zinc-800/80">
             {[
-              { id: "select" as const, label: "เลือก / แก้ไข", icon: MousePointer2 },
-              { id: "wire" as const, label: "ลากสายไฟ", icon: Zap },
-              { id: "place-resistor" as const, label: "+ ตัวต้านทาน", icon: Plus },
-              { id: "place-led" as const, label: "+ LED", icon: Lightbulb },
-              { id: "place-switch" as const, label: "+ สวิตช์", icon: ToggleRight },
-              { id: "place-power" as const, label: "+ แหล่งจ่าย DC", icon: BatteryCharging },
+              { id: "select" as const, label: "เลือก / แก้ไข" },
+              { id: "wire" as const, label: "สายจัมเปอร์" },
+              { id: "place-resistor" as const, label: "ตัวต้านทาน" },
+              { id: "place-led" as const, label: "หลอด LED" },
+              { id: "place-switch" as const, label: "สวิตช์" },
+              { id: "place-power" as const, label: "ถ่าน 9V DC" },
             ].map((btn) => {
-              const Icon = btn.icon;
               const active = tool === btn.id;
               return (
                 <button
@@ -686,46 +802,46 @@ export default function CircuitPlayground() {
                     setWireStartHole(null);
                   }}
                   className={cn(
-                    "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer",
+                    "inline-flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer",
                     active
                       ? "bg-amber-500 text-zinc-950 border-amber-500 font-bold shadow-xs"
                       : "bg-white dark:bg-zinc-950/60 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800"
                   )}
                 >
-                  <Icon className="size-3.5" />
+                  <ToolModelThumb kind={btn.id} />
                   <span>{btn.label}</span>
                 </button>
               );
             })}
 
-            <div className="h-5 w-px bg-zinc-200 dark:bg-zinc-800 mx-1 hidden sm:block" />
+            <div className="h-6 w-px bg-zinc-200 dark:bg-zinc-800 mx-1 hidden sm:block" />
 
             {/* Probe Placement Tools */}
             <button
               type="button"
               onClick={() => setTool("probe-red")}
               className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer",
+                "inline-flex items-center gap-1.5 pl-2 pr-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer",
                 tool === "probe-red"
-                  ? "bg-red-600 text-white border-red-600"
+                  ? "bg-red-600 text-white border-red-600 shadow-xs"
                   : "bg-red-500/10 border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-500/20"
               )}
             >
-              <span className="size-2.5 rounded-full bg-current" />
-              <span>จิ้มสายแดง (+)</span>
+              <ToolModelThumb kind="probe-red" />
+              <span>สายแดง (+)</span>
             </button>
             <button
               type="button"
               onClick={() => setTool("probe-black")}
               className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer",
+                "inline-flex items-center gap-1.5 pl-2 pr-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer",
                 tool === "probe-black"
-                  ? "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-900"
+                  ? "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-900 shadow-xs"
                   : "bg-zinc-200/70 dark:bg-zinc-800 border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-300 dark:hover:bg-zinc-700"
               )}
             >
-              <span className="size-2.5 rounded-full bg-current" />
-              <span>จิ้มสายดำ (−)</span>
+              <ToolModelThumb kind="probe-black" />
+              <span>สายดำ (−)</span>
             </button>
 
             {/* Conditional sub-controls: Wire color or Place orientation */}
@@ -800,7 +916,7 @@ export default function CircuitPlayground() {
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
           {/* LEFT / CENTER: Interactive Breadboard + Component Inspector */}
           <div className="xl:col-span-8 space-y-4 min-w-0">
-            {/* Active Tool Hint Strip */}
+            {/* Active Tool Hint & 2.5D View Controls */}
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400 px-1">
               <span>
                 {tool === "wire"
@@ -815,57 +931,245 @@ export default function CircuitPlayground() {
                   ? "โหมดวางอุปกรณ์: แตะรูบน Breadboard เพื่อวางอุปกรณ์ (กดปุ่มแนววางเพื่อสลับ แนวนอน/แนวตั้ง)"
                   : "ชี้เมาส์ที่รูบน Breadboard เพื่อดูเส้นทางเชื่อมต่อภายใน · คลิกตัวอุปกรณ์เพื่อปรับค่า หรือคลิกสวิตช์เพื่อเปิด/ปิด"}
               </span>
-              <span className="font-mono font-semibold text-zinc-700 dark:text-zinc-300">
-                กระแสรวม: {simResult.totalCurrentMa.toFixed(1)} mA
-              </span>
+              <div className="flex items-center gap-1.5 ml-auto">
+                <button
+                  type="button"
+                  onClick={() => setShowLabels((l) => !l)}
+                  className={cn(
+                    "inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold transition-all cursor-pointer",
+                    showLabels
+                      ? "bg-zinc-900 text-white border-zinc-900 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100"
+                      : "bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300"
+                  )}
+                >
+                  <Tag className="size-3" />
+                  <span>ป้ายชื่อ</span>
+                </button>
+                <span className="font-mono font-semibold text-zinc-700 dark:text-zinc-300 pl-1">
+                  I = {simResult.totalCurrentMa.toFixed(1)} mA
+                </span>
+              </div>
             </div>
 
-            {/* Scrollable Interactive SVG Breadboard */}
-            <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/70 p-2 sm:p-4 shadow-sm overflow-x-auto">
-              <div className="min-w-[780px]">
+            {/* Scrollable Interactive Straight Workbench */}
+            <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-[radial-gradient(ellipse_at_top,#e5e7eb_0%,#d4d4d8_100%)] dark:bg-[radial-gradient(ellipse_at_top,#1e293b_0%,#09090b_100%)] p-2 sm:p-5 shadow-inner overflow-x-auto">
+              <div className="min-w-[880px]">
                 <svg
-                  viewBox="0 0 920 374"
-                  className="w-full h-auto select-none"
+                  viewBox="0 0 1070 440"
+                  className="w-full h-auto select-none overflow-visible"
                   xmlns="http://www.w3.org/2000/svg"
                 >
-                  {/* Breadboard Molded Plastic Body */}
+                  <defs>
+                    {/* Workbench & Component Shadows */}
+                    <filter id="boardShadow" x="-5%" y="-5%" width="110%" height="125%">
+                      <feDropShadow dx="0" dy="16" stdDeviation="12" floodColor="#000000" floodOpacity="0.42" />
+                    </filter>
+                    <filter id="compShadow" x="-25%" y="-25%" width="150%" height="175%">
+                      <feDropShadow dx="1.5" dy="4.5" stdDeviation="2.5" floodColor="#000000" floodOpacity="0.34" />
+                    </filter>
+                    <filter id="ledBloom" x="-80%" y="-80%" width="260%" height="260%">
+                      <feGaussianBlur stdDeviation="8" result="blur" />
+                      <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+
+                    {/* 3D Breadboard Surface & Trench */}
+                    <linearGradient id="boardSurfaceGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#fcfaf4" />
+                      <stop offset="65%" stopColor="#f4f0e6" />
+                      <stop offset="100%" stopColor="#e8e3d5" />
+                    </linearGradient>
+                    <linearGradient id="boardFrontWallGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#cfc9b9" />
+                      <stop offset="60%" stopColor="#b5ae9c" />
+                      <stop offset="100%" stopColor="#948d7b" />
+                    </linearGradient>
+                    <linearGradient id="dipTrenchGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#aaa393" />
+                      <stop offset="28%" stopColor="#d8d3c4" />
+                      <stop offset="78%" stopColor="#e9e5d8" />
+                      <stop offset="100%" stopColor="#faf7ef" />
+                    </linearGradient>
+
+                    {/* 3D Resistor Ceramic Body */}
+                    <linearGradient id="resCeramicGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#c79558" />
+                      <stop offset="22%" stopColor="#f5d9b2" />
+                      <stop offset="38%" stopColor="#ffeccf" />
+                      <stop offset="68%" stopColor="#d9a568" />
+                      <stop offset="100%" stopColor="#8d5c2a" />
+                    </linearGradient>
+                    <linearGradient id="resBandHighlight" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="rgba(0,0,0,0.18)" />
+                      <stop offset="28%" stopColor="rgba(255,255,255,0.34)" />
+                      <stop offset="62%" stopColor="rgba(0,0,0,0)" />
+                      <stop offset="100%" stopColor="rgba(0,0,0,0.35)" />
+                    </linearGradient>
+
+                    {/* Chrome Metallic Leads & Steel Casing */}
+                    <linearGradient id="metalLeadGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#71717a" />
+                      <stop offset="35%" stopColor="#f4f4f5" />
+                      <stop offset="70%" stopColor="#a1a1aa" />
+                      <stop offset="100%" stopColor="#3f3f46" />
+                    </linearGradient>
+                    <linearGradient id="steelCasingGrad" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor="#e4e4e7" />
+                      <stop offset="45%" stopColor="#a1a1aa" />
+                      <stop offset="100%" stopColor="#71717a" />
+                    </linearGradient>
+
+                    {/* 3D 9V Battery Materials */}
+                    <linearGradient id="batteryBlackGrad" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="#18181b" />
+                      <stop offset="30%" stopColor="#3f3f46" />
+                      <stop offset="75%" stopColor="#18181b" />
+                      <stop offset="100%" stopColor="#09090b" />
+                    </linearGradient>
+                    <linearGradient id="batteryCopperGrad" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="#b45309" />
+                      <stop offset="32%" stopColor="#fbbf24" />
+                      <stop offset="68%" stopColor="#d97706" />
+                      <stop offset="100%" stopColor="#78350f" />
+                    </linearGradient>
+
+                    {/* Probe Handles */}
+                    <linearGradient id="probeRedGrad" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="#991b1b" />
+                      <stop offset="35%" stopColor="#f87171" />
+                      <stop offset="100%" stopColor="#b91c1c" />
+                    </linearGradient>
+                    <linearGradient id="probeBlackGrad" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="#09090b" />
+                      <stop offset="35%" stopColor="#52525b" />
+                      <stop offset="100%" stopColor="#18181b" />
+                    </linearGradient>
+                  </defs>
+
+                  {/* ─── Subtle Lab Mat Grid Pattern around Board ─── */}
+                  <g opacity="0.16" pointerEvents="none">
+                    {Array.from({ length: 22 }, (_, i) => (
+                      <line
+                        key={`gx-${i}`}
+                        x1={i * 50}
+                        y1="0"
+                        x2={i * 50}
+                        y2="440"
+                        stroke="#71717a"
+                        strokeWidth="0.6"
+                      />
+                    ))}
+                    {Array.from({ length: 9 }, (_, i) => (
+                      <line
+                        key={`gy-${i}`}
+                        x1="0"
+                        y1={i * 50}
+                        x2="1070"
+                        y2={i * 50}
+                        stroke="#71717a"
+                        strokeWidth="0.6"
+                      />
+                    ))}
+                  </g>
+
+                  {/* ─── 2.5D Molded Breadboard Chassis (With 3D Front Skirt Thickness) ─── */}
+                  <g filter="url(#boardShadow)">
+                    {/* Extruded 3D Front Plastic Edge */}
+                    <rect
+                      x={BOARD_LEFT}
+                      y="38"
+                      width={BOARD_WIDTH}
+                      height="366"
+                      rx="16"
+                      fill="url(#boardFrontWallGrad)"
+                      stroke="#8a8474"
+                      strokeWidth="1.5"
+                    />
+                    {/* Top Molded Breadboard Face */}
+                    <rect
+                      x={BOARD_LEFT}
+                      y="24"
+                      width={BOARD_WIDTH}
+                      height="364"
+                      rx="15"
+                      fill="url(#boardSurfaceGrad)"
+                      stroke="#d5d0c3"
+                      strokeWidth="1.5"
+                    />
+                  </g>
+
+                  {/* Inner Plastic Rim Highlight */}
                   <rect
-                    x="14"
-                    y="10"
-                    width="892"
-                    height="354"
-                    rx="16"
-                    fill="#f7f5ee"
-                    stroke="#d6d3c9"
-                    strokeWidth="2"
+                    x={BOARD_LEFT + 2}
+                    y="26"
+                    width={BOARD_WIDTH - 4}
+                    height="360"
+                    rx="13"
+                    fill="none"
+                    stroke="rgba(255,255,255,0.8)"
+                    strokeWidth="1.2"
+                    pointerEvents="none"
                   />
-                  {/* Center DIP Gap Groove */}
+
+                  {/* Interlocking Breadboard Side Notch Tabs (MB-102 Detail) */}
+                  {[125, 290].map((ny) => (
+                    <rect
+                      key={`lnotch-${ny}`}
+                      x={BOARD_LEFT - 5}
+                      y={ny}
+                      width="7"
+                      height="24"
+                      rx="2"
+                      fill="#e4dfd1"
+                      stroke="#b5ae9c"
+                      strokeWidth="1"
+                    />
+                  ))}
+                  {[125, 290].map((ny) => (
+                    <rect
+                      key={`rnotch-${ny}`}
+                      x={BOARD_LEFT + BOARD_WIDTH - 2}
+                      y={ny}
+                      width="7"
+                      height="24"
+                      rx="2"
+                      fill="#e4dfd1"
+                      stroke="#b5ae9c"
+                      strokeWidth="1"
+                    />
+                  ))}
+
+                  {/* Center DIP Gap Groove (3D Recessed Trench) */}
                   <rect
-                    x="26"
-                    y="186"
-                    width="868"
-                    height="16"
+                    x={BOARD_LEFT + 12}
+                    y="202"
+                    width={BOARD_WIDTH - 24}
+                    height="20"
                     rx="4"
-                    fill="#e4e0d3"
+                    fill="url(#dipTrenchGrad)"
+                    stroke="#c2bca9"
+                    strokeWidth="1"
                   />
 
                   {/* Power Rail Lines (+ Red, - Blue) */}
-                  <line x1="42" y1="22" x2="882" y2="22" stroke="#ef4444" strokeWidth="2" opacity="0.85" />
-                  <line x1="42" y1="64" x2="882" y2="64" stroke="#3b82f6" strokeWidth="2" opacity="0.85" />
-                  <line x1="42" y1="314" x2="882" y2="314" stroke="#ef4444" strokeWidth="2" opacity="0.85" />
-                  <line x1="42" y1="356" x2="882" y2="356" stroke="#3b82f6" strokeWidth="2" opacity="0.85" />
+                  <line x1="182" y1="37" x2="1024" y2="37" stroke="#ef4444" strokeWidth="2.2" opacity="0.88" />
+                  <line x1="182" y1="81" x2="1024" y2="81" stroke="#3b82f6" strokeWidth="2.2" opacity="0.88" />
+                  <line x1="182" y1="331" x2="1024" y2="331" stroke="#ef4444" strokeWidth="2.2" opacity="0.88" />
+                  <line x1="182" y1="375" x2="1024" y2="375" stroke="#3b82f6" strokeWidth="2.2" opacity="0.88" />
 
-                  <text x="27" y="36" fill="#ef4444" fontSize="13" fontWeight="900" fontFamily="monospace">+</text>
-                  <text x="27" y="58" fill="#3b82f6" fontSize="14" fontWeight="900" fontFamily="monospace">−</text>
-                  <text x="27" y="328" fill="#ef4444" fontSize="13" fontWeight="900" fontFamily="monospace">+</text>
-                  <text x="27" y="350" fill="#3b82f6" fontSize="14" fontWeight="900" fontFamily="monospace">−</text>
+                  <text x="167" y="52" fill="#ef4444" fontSize="13" fontWeight="900" fontFamily="monospace">+</text>
+                  <text x="167" y="74" fill="#3b82f6" fontSize="14" fontWeight="900" fontFamily="monospace">−</text>
+                  <text x="167" y="346" fill="#ef4444" fontSize="13" fontWeight="900" fontFamily="monospace">+</text>
+                  <text x="167" y="368" fill="#3b82f6" fontSize="14" fontWeight="900" fontFamily="monospace">−</text>
 
                   {/* Row Labels */}
                   {TOP_ROWS.map((r, i) => (
                     <text
                       key={`tr-${r}`}
-                      x="30"
-                      y={98 + i * 20}
+                      x="170"
+                      y={116 + i * 20}
                       fill="#71717a"
                       fontSize="10"
                       fontWeight="700"
@@ -877,8 +1181,8 @@ export default function CircuitPlayground() {
                   {BOT_ROWS.map((r, i) => (
                     <text
                       key={`br-${r}`}
-                      x="30"
-                      y={220 + i * 20}
+                      x="170"
+                      y={240 + i * 20}
                       fill="#71717a"
                       fontSize="10"
                       fontWeight="700"
@@ -888,12 +1192,12 @@ export default function CircuitPlayground() {
                     </text>
                   ))}
 
-                  {/* Column Numbers (1..30, highlight every 5) */}
+                  {/* Column Numbers (1..30) */}
                   {COLS.map((c) => (
                     <g key={`col-${c}`}>
                       <text
-                        x={56 + (c - 1) * 28}
-                        y="80"
+                        x={196 + (c - 1) * 28}
+                        y="97"
                         textAnchor="middle"
                         fill={c === 1 || c % 5 === 0 ? "#3f3f46" : "#a1a1aa"}
                         fontSize="9"
@@ -903,8 +1207,8 @@ export default function CircuitPlayground() {
                         {c}
                       </text>
                       <text
-                        x={56 + (c - 1) * 28}
-                        y="309"
+                        x={196 + (c - 1) * 28}
+                        y="328"
                         textAnchor="middle"
                         fill={c === 1 || c % 5 === 0 ? "#3f3f46" : "#a1a1aa"}
                         fontSize="9"
@@ -916,7 +1220,7 @@ export default function CircuitPlayground() {
                     </g>
                   ))}
 
-                  {/* Breadboard Holes + Conductive Bus Highlight */}
+                  {/* Breadboard Sunken 3D Holes + Conductive Bus Highlight */}
                   {allHoles.map((holeId) => {
                     const pt = getHoleCoords(holeId);
                     if (!pt) return null;
@@ -936,45 +1240,66 @@ export default function CircuitPlayground() {
                           <circle
                             cx={pt.x}
                             cy={pt.y}
-                            r="7.5"
-                            fill="rgba(16, 185, 129, 0.2)"
+                            r="8"
+                            fill="rgba(16, 185, 129, 0.22)"
                             stroke="#10b981"
-                            strokeWidth="1.3"
+                            strokeWidth="1.5"
                           />
                         )}
                         {isWireOrigin && (
                           <circle
                             cx={pt.x}
                             cy={pt.y}
-                            r="8.5"
+                            r="9"
                             fill="rgba(245, 158, 11, 0.25)"
                             stroke="#f59e0b"
                             strokeWidth="2"
                           />
                         )}
+                        {/* Chamfered outer plastic bezel */}
                         <rect
-                          x={pt.x - 3.6}
-                          y={pt.y - 3.6}
-                          width="7.2"
-                          height="7.2"
-                          rx="1.6"
-                          fill="#27272a"
+                          x={pt.x - 4.4}
+                          y={pt.y - 4.4}
+                          width="8.8"
+                          height="8.8"
+                          rx="1.8"
+                          fill="#d6d0c0"
                         />
-                        {/* Invisible larger click target */}
-                        <circle cx={pt.x} cy={pt.y} r="10" fill="transparent" />
+                        {/* Deep sunken contact cavity */}
+                        <rect
+                          x={pt.x - 3.4}
+                          y={pt.y - 3.4}
+                          width="6.8"
+                          height="6.8"
+                          rx="1.2"
+                          fill="#18181b"
+                        />
+                        {/* Subtle bronze clip glint inside hole */}
+                        <rect
+                          x={pt.x - 1.8}
+                          y={pt.y + 1}
+                          width="3.6"
+                          height="1.2"
+                          rx="0.5"
+                          fill="#78716c"
+                          opacity="0.7"
+                        />
+                        {/* Larger touch/click hit area */}
+                        <circle cx={pt.x} cy={pt.y} r="10.5" fill="transparent" />
                       </g>
                     );
                   })}
 
-                  {/* Jumper Wires */}
+                  {/* 3D Arched Jumper Wires (With Board Cast Shadow + Tubular Specular Shine) */}
                   {wires.map((w) => {
                     const p1 = getHoleCoords(w.from);
                     const p2 = getHoleCoords(w.to);
                     if (!p1 || !p2) return null;
                     const mx = (p1.x + p2.x) / 2;
-                    const arch = Math.min(48, Math.max(18, Math.hypot(p2.x - p1.x, p2.y - p1.y) * 0.22));
+                    const arch = Math.min(54, Math.max(22, Math.hypot(p2.x - p1.x, p2.y - p1.y) * 0.24));
                     const my = Math.min(p1.y, p2.y) - arch;
-                    const d = `M ${p1.x} ${p1.y} Q ${mx} ${my} ${p2.x} ${p2.y}`;
+                    const wirePath = `M ${p1.x} ${p1.y - 3} Q ${mx} ${my} ${p2.x} ${p2.y - 3}`;
+                    const shadowPath = `M ${p1.x} ${p1.y + 3} Q ${mx + 3} ${my + 16} ${p2.x} ${p2.y + 3}`;
                     const isSel = selectedId === w.id;
 
                     return (
@@ -987,22 +1312,46 @@ export default function CircuitPlayground() {
                           setTool("select");
                         }}
                       >
+                        {/* Ground shadow on breadboard */}
                         <path
-                          d={d}
+                          d={shadowPath}
                           fill="none"
-                          stroke="rgba(0,0,0,0.18)"
-                          strokeWidth="7"
+                          stroke="rgba(0,0,0,0.22)"
+                          strokeWidth="6"
                           strokeLinecap="round"
                         />
+                        {/* Selection glow outline */}
+                        {isSel && (
+                          <path
+                            d={wirePath}
+                            fill="none"
+                            stroke="#f59e0b"
+                            strokeWidth="8.5"
+                            strokeLinecap="round"
+                            opacity="0.85"
+                          />
+                        )}
+                        {/* Insulated cable body */}
                         <path
-                          d={d}
+                          d={wirePath}
                           fill="none"
-                          stroke={isSel ? "#f59e0b" : w.color}
-                          strokeWidth={isSel ? "5.5" : "4.2"}
+                          stroke={w.color}
+                          strokeWidth="5"
                           strokeLinecap="round"
                         />
-                        <circle cx={p1.x} cy={p1.y} r="3.8" fill={w.color} stroke="#fff" strokeWidth="1" />
-                        <circle cx={p2.x} cy={p2.y} r="3.8" fill={w.color} stroke="#fff" strokeWidth="1" />
+                        {/* 3D Cylindrical white highlight ridge */}
+                        <path
+                          d={wirePath}
+                          fill="none"
+                          stroke="rgba(255,255,255,0.38)"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                        />
+                        {/* DuPont insulation boots + metallic tinned pins entering sockets */}
+                        <line x1={p1.x} y1={p1.y} x2={p1.x} y2={p1.y - 4} stroke="#d4d4d8" strokeWidth="2.4" strokeLinecap="round" />
+                        <line x1={p2.x} y1={p2.y} x2={p2.x} y2={p2.y - 4} stroke="#d4d4d8" strokeWidth="2.4" strokeLinecap="round" />
+                        <circle cx={p1.x} cy={p1.y - 4} r="3.4" fill={w.color} stroke="#18181b" strokeWidth="0.9" />
+                        <circle cx={p2.x} cy={p2.y - 4} r="3.4" fill={w.color} stroke="#18181b" strokeWidth="0.9" />
                       </g>
                     );
                   })}
@@ -1019,14 +1368,14 @@ export default function CircuitPlayground() {
                         x2={p2.x}
                         y2={p2.y}
                         stroke={wireColor}
-                        strokeWidth="3"
+                        strokeWidth="3.5"
                         strokeDasharray="6 4"
                         pointerEvents="none"
                       />
                     );
                   })()}
 
-                  {/* Placed Components */}
+                  {/* Placed 2.5D Realistic Electronic Components */}
                   {components.map((comp) => {
                     const p1 = getHoleCoords(comp.pinA);
                     const p2 = getHoleCoords(comp.pinB);
@@ -1038,8 +1387,175 @@ export default function CircuitPlayground() {
                     const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
                     const isSel = selectedId === comp.id;
 
-                    // POWER SOURCE
+                    // 1. 3D 9V BATTERY / EXTERNAL DC POWER SUPPLY (Never covers breadboard holes!)
                     if (comp.type === "power") {
+                      const parsedA = parseHoleId(comp.pinA);
+                      const useLeftDock =
+                        parsedA.kind === "rail"
+                          ? parsedA.col <= 8
+                          : parsedA.col <= 6;
+
+                      if (useLeftDock) {
+                        const bx = 18;
+                        const by = 92;
+                        return (
+                          <g
+                            key={comp.id}
+                            className="cursor-pointer"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedId(comp.id);
+                              setTool("select");
+                            }}
+                          >
+                            {/* Arched Red (+) & Black (−) Battery Snap Wires */}
+                            <path
+                              d={`M ${bx + 36} ${by + 18} C ${bx + 36} 18, ${p1.x - 24} 16, ${p1.x} ${p1.y - 3}`}
+                              fill="none"
+                              stroke="rgba(0,0,0,0.22)"
+                              strokeWidth="5.5"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d={`M ${bx + 36} ${by + 16} C ${bx + 36} 16, ${p1.x - 24} 14, ${p1.x} ${p1.y - 3}`}
+                              fill="none"
+                              stroke="#ef4444"
+                              strokeWidth="4.2"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d={`M ${bx + 76} ${by + 18} C ${bx + 90} 26, ${p2.x - 26} 26, ${p2.x} ${p2.y - 3}`}
+                              fill="none"
+                              stroke="rgba(0,0,0,0.22)"
+                              strokeWidth="5.5"
+                              strokeLinecap="round"
+                            />
+                            <path
+                              d={`M ${bx + 76} ${by + 16} C ${bx + 90} 24, ${p2.x - 26} 24, ${p2.x} ${p2.y - 3}`}
+                              fill="none"
+                              stroke="#18181b"
+                              strokeWidth="4.2"
+                              strokeLinecap="round"
+                            />
+
+                            {/* 3D Standing 9V Battery Housing */}
+                            <g filter="url(#compShadow)">
+                              {/* Right 3D Side Bevel Face */}
+                              <rect
+                                x={bx + 96}
+                                y={by + 28}
+                                width="12"
+                                height="224"
+                                rx="4"
+                                fill="#09090b"
+                              />
+                              {/* Copper Top Collar */}
+                              <rect
+                                x={bx}
+                                y={by + 20}
+                                width="102"
+                                height="56"
+                                rx="8"
+                                fill="url(#batteryCopperGrad)"
+                                stroke={isSel ? "#f59e0b" : "#78350f"}
+                                strokeWidth={isSel ? "2.6" : "1.2"}
+                              />
+                              {/* Matte Black Lower Body */}
+                              <rect
+                                x={bx}
+                                y={by + 70}
+                                width="102"
+                                height="184"
+                                rx="8"
+                                fill="url(#batteryBlackGrad)"
+                                stroke={isSel ? "#f59e0b" : "#27272a"}
+                                strokeWidth={isSel ? "2.6" : "1.2"}
+                              />
+                              {/* Top Snap Header Plate */}
+                              <rect
+                                x={bx + 10}
+                                y={by + 12}
+                                width="82"
+                                height="12"
+                                rx="4"
+                                fill="#27272a"
+                              />
+                              {/* Positive (+) Male Snap & Negative (−) Female Snap */}
+                              <circle cx={bx + 34} cy={by + 14} r="9" fill="url(#metalLeadGrad)" stroke="#52525b" strokeWidth="1" />
+                              <circle cx={bx + 34} cy={by + 14} r="4.5" fill="#dc2626" />
+                              <polygon
+                                points={`${bx + 74},${by + 5} ${bx + 83},${by + 10} ${bx + 83},${by + 19} ${bx + 74},${by + 24} ${bx + 65},${by + 19} ${bx + 65},${by + 10}`}
+                                fill="url(#metalLeadGrad)"
+                                stroke="#52525b"
+                                strokeWidth="1"
+                              />
+                              {/* Polarity Icons on Copper Top */}
+                              <text x={bx + 24} y={by + 52} fill="#fff" fontSize="15" fontWeight="900" fontFamily="monospace">+</text>
+                              <text x={bx + 70} y={by + 52} fill="#18181b" fontSize="16" fontWeight="900" fontFamily="monospace">−</text>
+
+                              {/* Battery Voltage Badge */}
+                              <rect
+                                x={bx + 12}
+                                y={by + 112}
+                                width="78"
+                                height="62"
+                                rx="7"
+                                fill="#09090b"
+                                stroke="#3f3f46"
+                                strokeWidth="1.2"
+                              />
+                              <text
+                                x={bx + 51}
+                                y={by + 139}
+                                textAnchor="middle"
+                                fill={isSimulating ? "#34d399" : "#a1a1aa"}
+                                fontSize="20"
+                                fontWeight="900"
+                                fontFamily="monospace"
+                              >
+                                {comp.voltage ?? 9}V
+                              </text>
+                              <text
+                                x={bx + 51}
+                                y={by + 158}
+                                textAnchor="middle"
+                                fill="#d4d4d8"
+                                fontSize="9.5"
+                                fontWeight="700"
+                                fontFamily="monospace"
+                              >
+                                DC SUPPLY
+                              </text>
+
+                              {/* Active Power LED */}
+                              <circle
+                                cx={bx + 51}
+                                cy={by + 206}
+                                r="5"
+                                fill={isSimulating ? "#10b981" : "#52525b"}
+                              />
+                              <text
+                                x={bx + 51}
+                                y={by + 226}
+                                textAnchor="middle"
+                                fill="#a1a1aa"
+                                fontSize="8.5"
+                                fontWeight="700"
+                                fontFamily="monospace"
+                              >
+                                {isSimulating ? "POWER ON" : "STANDBY"}
+                              </text>
+                            </g>
+
+                            {/* Socket Pins */}
+                            <circle cx={p1.x} cy={p1.y - 3} r="4.2" fill="#ef4444" stroke="#fff" strokeWidth="1.1" />
+                            <circle cx={p2.x} cy={p2.y - 3} r="4.2" fill="#18181b" stroke="#fff" strokeWidth="1.1" />
+                          </g>
+                        );
+                      }
+
+                      // Fallback 3D Compact Floating Power Pod placed above holes so sockets stay visible
+                      const podY = Math.max(36, Math.min(p1.y, p2.y) - 42);
                       return (
                         <g
                           key={comp.id}
@@ -1050,39 +1566,68 @@ export default function CircuitPlayground() {
                             setTool("select");
                           }}
                         >
-                          <line x1={p1.x} y1={p1.y} x2={p1.x} y2={p1.y - 14} stroke="#ef4444" strokeWidth="3.5" strokeLinecap="round" />
-                          <line x1={p2.x} y1={p2.y} x2={p2.x} y2={p2.y - 14} stroke="#18181b" strokeWidth="3.5" strokeLinecap="round" />
-                          <rect
-                            x={cx - 30}
-                            y={cy - 22}
-                            width="60"
-                            height="22"
-                            rx="6"
-                            fill="#18181b"
-                            stroke={isSel ? "#f59e0b" : "#52525b"}
-                            strokeWidth={isSel ? "2.5" : "1.5"}
+                          <path
+                            d={`M ${p1.x} ${p1.y} Q ${p1.x} ${podY + 14} ${cx - 18} ${podY + 10}`}
+                            fill="none"
+                            stroke="#ef4444"
+                            strokeWidth="3.6"
+                            strokeLinecap="round"
                           />
-                          <text
-                            x={cx}
-                            y={cy - 8}
-                            textAnchor="middle"
-                            fill={isSimulating ? "#34d399" : "#a1a1aa"}
-                            fontSize="10"
-                            fontWeight="900"
-                            fontFamily="monospace"
-                          >
-                            +{comp.voltage ?? 9}V DC
-                          </text>
-                          <circle cx={p1.x} cy={p1.y} r="4.2" fill="#ef4444" stroke="#fff" strokeWidth="1" />
-                          <circle cx={p2.x} cy={p2.y} r="4.2" fill="#18181b" stroke="#fff" strokeWidth="1" />
+                          <path
+                            d={`M ${p2.x} ${p2.y} Q ${p2.x} ${podY + 14} ${cx + 18} ${podY + 10}`}
+                            fill="none"
+                            stroke="#18181b"
+                            strokeWidth="3.6"
+                            strokeLinecap="round"
+                          />
+                          <g filter="url(#compShadow)">
+                            <rect
+                              x={cx - 38}
+                              y={podY - 14}
+                              width="76"
+                              height="28"
+                              rx="7"
+                              fill="url(#batteryBlackGrad)"
+                              stroke={isSel ? "#f59e0b" : "#d97706"}
+                              strokeWidth={isSel ? "2.4" : "1.5"}
+                            />
+                            <rect x={cx - 38} y={podY - 14} width="14" height="28" rx="5" fill="url(#batteryCopperGrad)" />
+                            <text
+                              x={cx + 6}
+                              y={podY + 4}
+                              textAnchor="middle"
+                              fill={isSimulating ? "#34d399" : "#a1a1aa"}
+                              fontSize="11"
+                              fontWeight="900"
+                              fontFamily="monospace"
+                            >
+                              +{comp.voltage ?? 9}V DC
+                            </text>
+                          </g>
+                          <circle cx={p1.x} cy={p1.y} r="4" fill="#ef4444" stroke="#fff" strokeWidth="1" />
+                          <circle cx={p2.x} cy={p2.y} r="4" fill="#18181b" stroke="#fff" strokeWidth="1" />
                         </g>
                       );
                     }
 
-                    // RESISTOR (Dynamic 4-Band Color Code!)
+                    // 2. 3D CERAMIC PEANUT RESISTOR (Dynamic 4-Band Color Code + Cylindrical Specular!)
                     if (comp.type === "resistor") {
                       const bands = resistanceTo4Bands(comp.resistance ?? 330);
-                      const bodyLen = Math.min(56, Math.max(38, dist * 0.62));
+                      const bodyLen = Math.min(62, Math.max(46, dist * 0.64));
+                      const hb = bodyLen / 2;
+                      const peanutPath = `
+                        M ${-hb} -9.5
+                        C ${-hb + 9} -11.5, ${-hb * 0.45} -11.5, ${-hb * 0.3} -8.5
+                        L ${hb * 0.3} -8.5
+                        C ${hb * 0.45} -11.5, ${hb - 9} -11.5, ${hb} -9.5
+                        C ${hb + 3.5} -6, ${hb + 3.5} 6, ${hb} 9.5
+                        C ${hb - 9} 11.5, ${hb * 0.45} 11.5, ${hb * 0.3} 8.5
+                        L ${-hb * 0.3} 8.5
+                        C ${-hb * 0.45} 11.5, ${-hb + 9} 11.5, ${-hb} 9.5
+                        C ${-hb - 3.5} 6, ${-hb - 3.5} -6, ${-hb} -9.5 Z
+                      `;
+                      const clipId = `res-clip-${comp.id}`;
+
                       return (
                         <g
                           key={comp.id}
@@ -1093,52 +1638,98 @@ export default function CircuitPlayground() {
                             setTool("select");
                           }}
                         >
-                          <g transform={`translate(${cx}, ${cy}) rotate(${angleDeg})`}>
-                            {/* Leads */}
-                            <line
-                              x1={-dist / 2}
-                              y1="0"
-                              x2={dist / 2}
-                              y2="0"
-                              stroke="#71717a"
-                              strokeWidth="3"
+                          <defs>
+                            <clipPath id={clipId}>
+                              <path d={peanutPath} />
+                            </clipPath>
+                          </defs>
+
+                          {/* Bent 3D Chrome Leads descending into holes */}
+                          <path
+                            d={`M ${p1.x} ${p1.y} L ${p1.x} ${p1.y - 7} L ${p2.x} ${p2.y - 7} L ${p2.x} ${p2.y}`}
+                            fill="none"
+                            stroke="rgba(0,0,0,0.22)"
+                            strokeWidth="4.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            transform="translate(1, 3)"
+                          />
+                          <path
+                            d={`M ${p1.x} ${p1.y} L ${p1.x} ${p1.y - 7} L ${p2.x} ${p2.y - 7} L ${p2.x} ${p2.y}`}
+                            fill="none"
+                            stroke="url(#metalLeadGrad)"
+                            strokeWidth="3.4"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+
+                          {/* Peanut Ceramic Body Floating Above Board */}
+                          <g
+                            transform={`translate(${cx}, ${cy - 7}) rotate(${angleDeg})`}
+                            filter="url(#compShadow)"
+                          >
+                            <path
+                              d={peanutPath}
+                              fill="url(#resCeramicGrad)"
+                              stroke={isSel ? "#f59e0b" : "#78350f"}
+                              strokeWidth={isSel ? "2.4" : "1.1"}
                             />
-                            {/* Resistor Ceramic Body */}
-                            <rect
-                              x={-bodyLen / 2}
-                              y="-9"
-                              width={bodyLen}
-                              height="18"
-                              rx="6"
-                              fill="#e3bd87"
-                              stroke={isSel ? "#f59e0b" : "#92400e"}
-                              strokeWidth={isSel ? "2.4" : "1.2"}
-                            />
-                            {/* 4 Color Bands */}
-                            {[-0.3, -0.1, 0.1, 0.3].map((posRatio, bIdx) => (
-                              <rect
-                                key={bIdx}
-                                x={posRatio * bodyLen - 2.3}
-                                y="-8.2"
-                                width="4.6"
-                                height="16.4"
-                                rx="1"
-                                fill={COLOR_MAP[bands[bIdx]]?.hex || "#000"}
-                              />
-                            ))}
+                            {/* 4 Color Bands clipped cleanly to 3D ceramic silhouette */}
+                            <g clipPath={`url(#${clipId})`}>
+                              {[-0.31, -0.11, 0.09, 0.31].map((posRatio, bIdx) => (
+                                <rect
+                                  key={bIdx}
+                                  x={posRatio * bodyLen - 2.6}
+                                  y="-13"
+                                  width="5.2"
+                                  height="26"
+                                  fill={COLOR_MAP[bands[bIdx]]?.hex || "#000"}
+                                />
+                              ))}
+                              {/* Cylindrical Specular + Shadow Overlay over the bands */}
+                              <path d={peanutPath} fill="url(#resBandHighlight)" />
+                            </g>
                           </g>
-                          <circle cx={p1.x} cy={p1.y} r="3.5" fill="#71717a" />
-                          <circle cx={p2.x} cy={p2.y} r="3.5" fill="#71717a" />
+
+                          {/* Metallic socket contact rings */}
+                          <circle cx={p1.x} cy={p1.y} r="3.4" fill="#d4d4d8" stroke="#3f3f46" strokeWidth="1" />
+                          <circle cx={p2.x} cy={p2.y} r="3.4" fill="#d4d4d8" stroke="#3f3f46" strokeWidth="1" />
+
+                          {/* Floating Crisp Label Tag */}
+                          {(showLabels || isSel) && (
+                            <g transform={`translate(${cx}, ${cy - 26})`} pointerEvents="none">
+                              <rect
+                                x="-24"
+                                y="-9"
+                                width="48"
+                                height="15"
+                                rx="4"
+                                fill={isSel ? "#f59e0b" : "rgba(24,24,27,0.86)"}
+                              />
+                              <text
+                                x="0"
+                                y="1.5"
+                                textAnchor="middle"
+                                fill={isSel ? "#09090b" : "#fef3c7"}
+                                fontSize="8.5"
+                                fontWeight="800"
+                                fontFamily="monospace"
+                              >
+                                {formatOhmsShort(comp.resistance ?? 330)}
+                              </text>
+                            </g>
+                          )}
                         </g>
                       );
                     }
 
-                    // LED (With live glow & burnt warning!)
+                    // 3. 3D UPRIGHT BULLET-DOME LED (With Internal Anvil, Specular Gloss & Volumetric Glow!)
                     if (comp.type === "led") {
                       const ledStyle = LED_HEX[comp.ledColor || "red"];
                       const evalState = simResult.ledStates[comp.id];
                       const glowing = Boolean(evalState && evalState.brightness > 0 && isSimulating);
                       const burnt = Boolean(evalState?.isBurnt && isSimulating);
+                      const ledTopY = cy - 22;
 
                       return (
                         <g
@@ -1150,55 +1741,149 @@ export default function CircuitPlayground() {
                             setTool("select");
                           }}
                         >
-                          {/* Anode (+) & Cathode (-) leads */}
-                          <line x1={p1.x} y1={p1.y} x2={cx} y2={cy} stroke="#ef4444" strokeWidth="2.5" />
-                          <line x1={p2.x} y1={p2.y} x2={cx} y2={cy} stroke="#71717a" strokeWidth="2.5" />
-
-                          {/* Glow Halo when ON */}
-                          {glowing && (
-                            <circle
-                              cx={cx}
-                              cy={cy}
-                              r={16 + evalState.brightness * 14}
-                              fill={ledStyle.glow}
-                              opacity={0.45 + evalState.brightness * 0.4}
-                            />
-                          )}
-
-                          {/* LED Dome */}
-                          <circle
-                            cx={cx}
-                            cy={cy}
-                            r="11.5"
-                            fill={burnt ? "#27272a" : ledStyle.core}
-                            fillOpacity={burnt ? 1 : glowing ? 1 : 0.45}
-                            stroke={isSel ? "#f59e0b" : "#18181b"}
-                            strokeWidth={isSel ? "2.5" : "1.5"}
+                          {/* Anode (+) longer bent lead & Cathode (−) lead rising up to LED skirt */}
+                          <path
+                            d={`M ${p1.x} ${p1.y} L ${p1.x} ${p1.y - 6} Q ${p1.x} ${cy - 10} ${cx - 5} ${ledTopY + 12}`}
+                            fill="none"
+                            stroke="url(#metalLeadGrad)"
+                            strokeWidth="2.8"
+                            strokeLinecap="round"
                           />
-                          {/* Specular highlight */}
-                          {!burnt && (
-                            <circle cx={cx - 3.5} cy={cy - 3.5} r="3" fill="rgba(255,255,255,0.65)" />
+                          <path
+                            d={`M ${p2.x} ${p2.y} L ${p2.x} ${p2.y - 6} Q ${p2.x} ${cy - 10} ${cx + 5} ${ledTopY + 12}`}
+                            fill="none"
+                            stroke="url(#metalLeadGrad)"
+                            strokeWidth="2.8"
+                            strokeLinecap="round"
+                          />
+
+                          {/* Cast Oval Shadow on Breadboard */}
+                          <ellipse
+                            cx={cx + 2}
+                            cy={cy + 1}
+                            rx="14"
+                            ry="6.5"
+                            fill="rgba(0,0,0,0.28)"
+                          />
+
+                          {/* Volumetric Light Bloom when Lit */}
+                          {glowing && (
+                            <g filter="url(#ledBloom)" pointerEvents="none">
+                              <circle
+                                cx={cx}
+                                cy={ledTopY}
+                                r={20 + evalState.brightness * 18}
+                                fill={ledStyle.glow}
+                                opacity={0.48 + evalState.brightness * 0.4}
+                              />
+                            </g>
                           )}
-                          {/* Burnt warning icon */}
-                          {burnt && (
-                            <text
-                              x={cx}
-                              y={cy + 4}
-                              textAnchor="middle"
-                              fill="#ef4444"
-                              fontSize="13"
-                              fontWeight="900"
-                            >
-                              !
-                            </text>
+
+                          {/* 3D Upright Epoxy Bullet Dome */}
+                          <g filter="url(#compShadow)">
+                            {/* Bottom Epoxy Rim / Collar Skirt */}
+                            <ellipse
+                              cx={cx}
+                              cy={ledTopY + 12}
+                              rx="13.5"
+                              ry="5.2"
+                              fill={burnt ? "#18181b" : ledStyle.core}
+                              fillOpacity={burnt ? 0.95 : glowing ? 0.95 : 0.68}
+                              stroke={isSel ? "#f59e0b" : "#18181b"}
+                              strokeWidth={isSel ? "2.4" : "1.1"}
+                            />
+                            {/* Bullet Dome Body */}
+                            <path
+                              d={`M ${cx - 11.5} ${ledTopY + 11} L ${cx - 11.5} ${ledTopY - 3} A 11.5 13 0 0 1 ${cx + 11.5} ${ledTopY - 3} L ${cx + 11.5} ${ledTopY + 11} A 11.5 4.2 0 0 1 ${cx - 11.5} ${ledTopY + 11} Z`}
+                              fill={burnt ? "#27272a" : ledStyle.core}
+                              fillOpacity={burnt ? 0.94 : glowing ? 0.92 : 0.52}
+                              stroke={isSel ? "#f59e0b" : "#18181b"}
+                              strokeWidth={isSel ? "2.4" : "1.1"}
+                            />
+                            {/* Internal Anode/Cathode Metallic Lead Frame inside Translucent Dome */}
+                            {!burnt && (
+                              <g opacity={glowing ? 0.9 : 0.55}>
+                                <polygon
+                                  points={`${cx - 6},${ledTopY + 10} ${cx - 2},${ledTopY + 10} ${cx - 2},${ledTopY} ${cx - 7},${ledTopY - 3}`}
+                                  fill="#e4e4e7"
+                                />
+                                <polygon
+                                  points={`${cx + 2},${ledTopY + 10} ${cx + 6},${ledTopY + 10} ${cx + 7},${ledTopY - 4} ${cx + 1},${ledTopY - 1}`}
+                                  fill="#d4d4d8"
+                                />
+                              </g>
+                            )}
+                            {/* Bright Hotspot Core when Glowing */}
+                            {glowing && (
+                              <ellipse
+                                cx={cx}
+                                cy={ledTopY}
+                                rx="6"
+                                ry="7"
+                                fill="#ffffff"
+                                opacity={0.35 + evalState.brightness * 0.55}
+                              />
+                            )}
+                            {/* Curved Glass Specular Reflection */}
+                            {!burnt && (
+                              <path
+                                d={`M ${cx - 7.5} ${ledTopY + 6} L ${cx - 7.5} ${ledTopY - 2} A 7.5 8.5 0 0 1 ${cx - 1} ${ledTopY - 11}`}
+                                fill="none"
+                                stroke="rgba(255,255,255,0.75)"
+                                strokeWidth="2.4"
+                                strokeLinecap="round"
+                              />
+                            )}
+                            {/* Burnt Crack Warning */}
+                            {burnt && (
+                              <g>
+                                <path
+                                  d={`M ${cx - 5} ${ledTopY - 6} L ${cx + 1} ${ledTopY} L ${cx - 3} ${ledTopY + 5} L ${cx + 4} ${ledTopY + 8}`}
+                                  fill="none"
+                                  stroke="#ef4444"
+                                  strokeWidth="1.8"
+                                  strokeLinecap="round"
+                                />
+                                <text
+                                  x={cx}
+                                  y={ledTopY - 16}
+                                  textAnchor="middle"
+                                  fill="#ef4444"
+                                  fontSize="11"
+                                  fontWeight="900"
+                                  fontFamily="monospace"
+                                >
+                                  BURNT!
+                                </text>
+                              </g>
+                            )}
+                          </g>
+
+                          {/* Anode (+) / Cathode (−) Pin Rings */}
+                          <circle cx={p1.x} cy={p1.y} r="3.6" fill="#ef4444" stroke="#fff" strokeWidth="0.9" />
+                          <circle cx={p2.x} cy={p2.y} r="3.6" fill="#52525b" stroke="#fff" strokeWidth="0.9" />
+
+                          {(showLabels || isSel) && !burnt && (
+                            <g transform={`translate(${cx}, ${ledTopY - 22})`} pointerEvents="none">
+                              <rect x="-18" y="-8" width="36" height="14" rx="4" fill={isSel ? "#f59e0b" : "rgba(24,24,27,0.82)"} />
+                              <text
+                                x="0"
+                                y="1.5"
+                                textAnchor="middle"
+                                fill={isSel ? "#09090b" : "#fff"}
+                                fontSize="8"
+                                fontWeight="800"
+                                fontFamily="monospace"
+                              >
+                                LED{glowing ? " ★" : ""}
+                              </text>
+                            </g>
                           )}
-                          <circle cx={p1.x} cy={p1.y} r="3.6" fill="#ef4444" />
-                          <circle cx={p2.x} cy={p2.y} r="3.6" fill="#71717a" />
                         </g>
                       );
                     }
 
-                    // SWITCH (Click directly on board to toggle!)
+                    // 4. 3D MECHANICAL SLIDE SWITCH (Brushed Steel Casing + Raised Ribbed Slider Knob!)
                     if (comp.type === "switch") {
                       const closed = Boolean(comp.isClosed);
                       return (
@@ -1218,37 +1903,111 @@ export default function CircuitPlayground() {
                             );
                           }}
                         >
-                          <g transform={`translate(${cx}, ${cy}) rotate(${angleDeg})`}>
-                            <line
-                              x1={-dist / 2}
-                              y1="0"
-                              x2={dist / 2}
-                              y2="0"
-                              stroke="#71717a"
-                              strokeWidth="3"
-                            />
+                          {/* Bent Chrome Pins */}
+                          <path
+                            d={`M ${p1.x} ${p1.y} L ${p1.x} ${p1.y - 6} L ${p2.x} ${p2.y - 6} L ${p2.x} ${p2.y}`}
+                            fill="none"
+                            stroke="url(#metalLeadGrad)"
+                            strokeWidth="3.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+
+                          <g
+                            transform={`translate(${cx}, ${cy - 7}) rotate(${angleDeg})`}
+                            filter="url(#compShadow)"
+                          >
+                            {/* 3D Side Skirt under Steel Housing */}
                             <rect
-                              x="-20"
+                              x="-25"
                               y="-11"
-                              width="40"
-                              height="22"
+                              width="50"
+                              height="27"
                               rx="5"
-                              fill="#27272a"
-                              stroke={isSel ? "#f59e0b" : "#52525b"}
-                              strokeWidth={isSel ? "2.4" : "1.5"}
+                              fill="#52525b"
                             />
-                            {/* Sliding knob */}
+                            {/* Brushed Steel Top Plate */}
                             <rect
-                              x={closed ? "2" : "-14"}
-                              y="-7"
-                              width="12"
-                              height="14"
-                              rx="3"
-                              fill={closed ? "#10b981" : "#ef4444"}
+                              x="-25"
+                              y="-14"
+                              width="50"
+                              height="24"
+                              rx="4.5"
+                              fill="url(#steelCasingGrad)"
+                              stroke={isSel ? "#f59e0b" : "#3f3f46"}
+                              strokeWidth={isSel ? "2.4" : "1.2"}
                             />
+                            {/* 4 Tiny Corner Crimp Rivets */}
+                            {[
+                              [-20, -10],
+                              [20, -10],
+                              [-20, 6],
+                              [20, 6],
+                            ].map(([rx, ry], idx) => (
+                              <circle key={idx} cx={rx} cy={ry} r="1.4" fill="#52525b" />
+                            ))}
+                            {/* Recessed Black Track Slot */}
+                            <rect
+                              x="-17"
+                              y="-8"
+                              width="34"
+                              height="12"
+                              rx="2.5"
+                              fill="#09090b"
+                              stroke="#27272a"
+                              strokeWidth="1"
+                            />
+                            {/* Status LED/Track Strip inside Slot */}
+                            <rect
+                              x={closed ? "-14" : "3"}
+                              y="-4"
+                              width="11"
+                              height="4"
+                              rx="1.5"
+                              fill={closed ? "#10b981" : "#ef4444"}
+                              opacity="0.85"
+                            />
+                            {/* Raised 3D Ribbed Slider Knob */}
+                            <g transform={`translate(${closed ? 7 : -9}, -2)`}>
+                              {/* 3D Knob Base Wall */}
+                              <rect x="-8" y="-6" width="16" height="17" rx="2.5" fill="#18181b" />
+                              {/* Knob Top Cap */}
+                              <rect
+                                x="-8"
+                                y="-9"
+                                width="16"
+                                height="15"
+                                rx="2.5"
+                                fill={closed ? "#10b981" : "#e11d48"}
+                                stroke="#fff"
+                                strokeWidth="0.7"
+                              />
+                              {/* Grip Ridges */}
+                              <line x1="-3.5" y1="-6.5" x2="-3.5" y2="3.5" stroke="rgba(0,0,0,0.45)" strokeWidth="1.3" />
+                              <line x1="0" y1="-6.5" x2="0" y2="3.5" stroke="rgba(0,0,0,0.45)" strokeWidth="1.3" />
+                              <line x1="3.5" y1="-6.5" x2="3.5" y2="3.5" stroke="rgba(0,0,0,0.45)" strokeWidth="1.3" />
+                            </g>
                           </g>
-                          <circle cx={p1.x} cy={p1.y} r="3.5" fill="#71717a" />
-                          <circle cx={p2.x} cy={p2.y} r="3.5" fill="#71717a" />
+
+                          <circle cx={p1.x} cy={p1.y} r="3.4" fill="#d4d4d8" stroke="#3f3f46" strokeWidth="1" />
+                          <circle cx={p2.x} cy={p2.y} r="3.4" fill="#d4d4d8" stroke="#3f3f46" strokeWidth="1" />
+
+                          {(showLabels || isSel) && (
+                            <g transform={`translate(${cx}, ${cy - 30})`} pointerEvents="none">
+                              <rect x="-24" y="-8" width="48" height="14" rx="4" fill={isSel ? "#f59e0b" : "rgba(24,24,27,0.84)"} />
+                              <text
+                                x="0"
+                                y="1.5"
+                                textAnchor="middle"
+                                fill={isSel ? "#09090b" : closed ? "#34d399" : "#fca5a5"}
+                                fontSize="8"
+                                fontWeight="800"
+                                fontFamily="monospace"
+                              >
+                                {closed ? "SW: ON" : "SW: OFF"}
+                              </text>
+                            </g>
+                          )}
                         </g>
                       );
                     }
@@ -1256,16 +2015,36 @@ export default function CircuitPlayground() {
                     return null;
                   })}
 
-                  {/* Multimeter Red (+) & Black (−) Probes */}
+                  {/* 3D Multimeter Red (+) & Black (−) Test Probes with Trailing Silicone Leads */}
                   {probeRedHole && (() => {
                     const pt = getHoleCoords(probeRedHole);
                     if (!pt) return null;
                     return (
-                      <g pointerEvents="none">
-                        <circle cx={pt.x} cy={pt.y} r="7" fill="rgba(239,68,68,0.25)" stroke="#ef4444" strokeWidth="2" />
-                        <path d={`M ${pt.x} ${pt.y} L ${pt.x + 14} ${pt.y - 26} L ${pt.x + 18} ${pt.y - 24} L ${pt.x + 2} ${pt.y}`} fill="#dc2626" />
-                        <circle cx={pt.x + 16} cy={pt.y - 25} r="6.5" fill="#dc2626" stroke="#fff" strokeWidth="1.2" />
-                        <text x={pt.x + 16} y={pt.y - 22} textAnchor="middle" fill="#fff" fontSize="9" fontWeight="900">+</text>
+                      <g pointerEvents="none" filter="url(#compShadow)">
+                        {/* Contact Glow Ring */}
+                        <circle cx={pt.x} cy={pt.y} r="7" fill="rgba(239,68,68,0.28)" stroke="#ef4444" strokeWidth="1.8" />
+                        {/* Trailing Curved Silicone Cable going off to the right Meter */}
+                        <path
+                          d={`M ${pt.x + 28} ${pt.y - 46} Q ${pt.x + 85} ${pt.y - 78}, 1072 ${Math.max(40, pt.y - 25)}`}
+                          fill="none"
+                          stroke="#dc2626"
+                          strokeWidth="3.6"
+                          strokeLinecap="round"
+                          opacity="0.88"
+                        />
+                        {/* Tapered Chrome Needle Tip entering socket */}
+                        <line x1={pt.x} y1={pt.y} x2={pt.x + 11} y2={pt.y - 18} stroke="url(#metalLeadGrad)" strokeWidth="2.6" strokeLinecap="round" />
+                        {/* Guard Collar */}
+                        <circle cx={pt.x + 11} cy={pt.y - 18} r="4.2" fill="#991b1b" />
+                        {/* 3D Red Probe Handle */}
+                        <path
+                          d={`M ${pt.x + 9} ${pt.y - 21} L ${pt.x + 26} ${pt.y - 48} L ${pt.x + 33} ${pt.y - 44} L ${pt.x + 15} ${pt.y - 17} Z`}
+                          fill="url(#probeRedGrad)"
+                          stroke="#7f1d1d"
+                          strokeWidth="0.9"
+                        />
+                        <circle cx={pt.x + 29} cy={pt.y - 46} r="7.5" fill="#dc2626" stroke="#fff" strokeWidth="1.4" />
+                        <text x={pt.x + 29} y={pt.y - 43} textAnchor="middle" fill="#fff" fontSize="10" fontWeight="900">+</text>
                       </g>
                     );
                   })()}
@@ -1274,11 +2053,29 @@ export default function CircuitPlayground() {
                     const pt = getHoleCoords(probeBlackHole);
                     if (!pt) return null;
                     return (
-                      <g pointerEvents="none">
-                        <circle cx={pt.x} cy={pt.y} r="7" fill="rgba(24,24,27,0.25)" stroke="#18181b" strokeWidth="2" />
-                        <path d={`M ${pt.x} ${pt.y} L ${pt.x - 14} ${pt.y - 26} L ${pt.x - 18} ${pt.y - 24} L ${pt.x - 2} ${pt.y}`} fill="#18181b" />
-                        <circle cx={pt.x - 16} cy={pt.y - 25} r="6.5" fill="#18181b" stroke="#fff" strokeWidth="1.2" />
-                        <text x={pt.x - 16} y={pt.y - 22} textAnchor="middle" fill="#fff" fontSize="10" fontWeight="900">−</text>
+                      <g pointerEvents="none" filter="url(#compShadow)">
+                        <circle cx={pt.x} cy={pt.y} r="7" fill="rgba(24,24,27,0.28)" stroke="#27272a" strokeWidth="1.8" />
+                        {/* Trailing Curved Silicone Cable going off to the right Meter */}
+                        <path
+                          d={`M ${pt.x - 28} ${pt.y - 46} Q ${pt.x + 40} ${pt.y - 95}, 1072 ${Math.min(410, pt.y + 15)}`}
+                          fill="none"
+                          stroke="#18181b"
+                          strokeWidth="3.6"
+                          strokeLinecap="round"
+                          opacity="0.85"
+                        />
+                        {/* Tapered Chrome Needle Tip entering socket */}
+                        <line x1={pt.x} y1={pt.y} x2={pt.x - 11} y2={pt.y - 18} stroke="url(#metalLeadGrad)" strokeWidth="2.6" strokeLinecap="round" />
+                        <circle cx={pt.x - 11} cy={pt.y - 18} r="4.2" fill="#27272a" />
+                        {/* 3D Black Probe Handle */}
+                        <path
+                          d={`M ${pt.x - 9} ${pt.y - 21} L ${pt.x - 26} ${pt.y - 48} L ${pt.x - 33} ${pt.y - 44} L ${pt.x - 15} ${pt.y - 17} Z`}
+                          fill="url(#probeBlackGrad)"
+                          stroke="#09090b"
+                          strokeWidth="0.9"
+                        />
+                        <circle cx={pt.x - 29} cy={pt.y - 46} r="7.5" fill="#18181b" stroke="#fff" strokeWidth="1.4" />
+                        <text x={pt.x - 29} y={pt.y - 43} textAnchor="middle" fill="#fff" fontSize="10.5" fontWeight="900">−</text>
                       </g>
                     );
                   })()}
