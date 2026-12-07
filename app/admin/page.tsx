@@ -91,6 +91,19 @@ const COLORS = {
   LEARNER: "#10b981",  // emerald-500
 };
 
+const REFRESH_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: "0", label: "ปิด (Off)" },
+  { value: "5", label: "ทุก 5 วินาที" },
+  { value: "15", label: "ทุก 15 วินาที" },
+  { value: "30", label: "ทุก 30 วินาที" },
+  { value: "60", label: "ทุก 1 นาที" },
+  { value: "300", label: "ทุก 5 นาที" },
+];
+
+const REFRESH_LABELS: Record<string, string> = Object.fromEntries(
+  REFRESH_OPTIONS.map((opt) => [opt.value, opt.label])
+);
+
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -153,64 +166,88 @@ export default function AdminDashboardPage() {
       <div className="max-w-6xl mx-auto space-y-8">
 
         {/* Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20">
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 shrink-0">
                 <Activity className="size-6 text-indigo-400" />
               </div>
-              <div>
-                <h1 className="text-2xl font-black text-zinc-900 dark:text-zinc-100 tracking-tight">ภาพรวมระบบ (Admin Dashboard)</h1>
-                <p className="text-xs text-zinc-500 mt-0.5">สรุปข้อมูลสถิติทั้งหมดภายในแพลตฟอร์ม</p>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h1 className="text-2xl font-black text-zinc-900 dark:text-zinc-100 tracking-tight whitespace-nowrap">
+                    ภาพรวมระบบ
+                  </h1>
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 border border-indigo-500/20 whitespace-nowrap">
+                    Admin Dashboard
+                  </span>
+                </div>
+                <p className="text-xs text-zinc-500 mt-0.5">
+                  สรุปข้อมูลสถิติทั้งหมดภายในแพลตฟอร์ม
+                </p>
               </div>
             </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1.5 bg-white/50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800 rounded-lg px-2 py-1 h-9">
-              <span className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Auto-Refresh:</span>
-              <Select value={refreshInterval.toString()} onValueChange={(val) => setRefreshInterval(Number(val))}>
-                <SelectTrigger className="h-6 w-24 border-none bg-transparent shadow-none text-xs text-zinc-800 dark:text-zinc-200 focus:ring-0 p-0 pr-1">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 text-xs">
-                  <SelectItem value="0">ปิด (Off)</SelectItem>
-                  <SelectItem value="5">ทุก 5 วินาที</SelectItem>
-                  <SelectItem value="15">ทุก 15 วินาที</SelectItem>
-                  <SelectItem value="30">ทุก 30 วินาที</SelectItem>
-                  <SelectItem value="60">ทุก 1 นาที</SelectItem>
-                  <SelectItem value="300">ทุก 5 นาที</SelectItem>
-                </SelectContent>
-              </Select>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 bg-white/70 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-xl pl-3 pr-1.5 h-9 shadow-xs">
+                <span className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider whitespace-nowrap">
+                  Auto-Refresh
+                </span>
+                <span className="h-3.5 w-px bg-zinc-200 dark:bg-zinc-800 mx-0.5" />
+                <Select
+                  value={refreshInterval.toString()}
+                  onValueChange={(val) => setRefreshInterval(Number(val))}
+                >
+                  <SelectTrigger
+                    size="sm"
+                    className="!h-7 w-auto min-w-[96px] !border-0 !bg-transparent dark:!bg-transparent hover:!bg-transparent dark:hover:!bg-transparent shadow-none text-xs font-medium text-zinc-800 dark:text-zinc-200 focus-visible:ring-0 px-1.5 cursor-pointer"
+                  >
+                    <SelectValue>
+                      {REFRESH_LABELS[refreshInterval.toString()] ?? `${refreshInterval}s`}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent className="bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 text-xs">
+                    {REFRESH_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button
+                onClick={() => fetchStats(false)}
+                variant="outline"
+                size="icon"
+                className="border-zinc-200 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/70 text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer h-9 w-9 rounded-xl shadow-xs"
+                title="รีเฟรชข้อมูล"
+              >
+                <RefreshCw className="size-4" />
+              </Button>
             </div>
-            <Button
-              onClick={() => fetchStats(false)}
-              variant="ghost"
-              size="icon"
-              className="text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer h-9 w-9"
-              title="รีเฟรชข้อมูล"
-            >
-              <RefreshCw className="size-4" />
-            </Button>
+          </div>
+
+          {/* Quick Admin Navigation */}
+          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-zinc-200/70 dark:border-zinc-800/70">
             <Link href="/admin/logs">
-              <Button variant="outline" className="border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold text-xs px-4 h-9 rounded-lg cursor-pointer gap-2 transition-colors">
+              <Button variant="outline" className="bg-white/60 dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold text-xs px-3.5 h-9 rounded-xl cursor-pointer gap-2 transition-colors">
                 <ScrollText className="size-4 text-blue-400" />
                 บันทึกระบบ
               </Button>
             </Link>
             <Link href="/admin/security">
-              <Button variant="outline" className="border-red-500/20 text-red-400 hover:text-red-300 hover:bg-red-500/10 font-semibold text-xs px-4 h-9 rounded-lg cursor-pointer gap-2 transition-colors">
+              <Button variant="outline" className="bg-red-500/5 border-red-500/20 text-red-500 dark:text-red-400 hover:text-red-600 dark:hover:text-red-300 hover:bg-red-500/10 font-semibold text-xs px-3.5 h-9 rounded-xl cursor-pointer gap-2 transition-colors">
                 <ShieldAlert className="size-4 text-red-400" />
                 ความปลอดภัย (IP)
               </Button>
             </Link>
             <Link href="/admin/settings">
-              <Button variant="outline" className="border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold text-xs px-4 h-9 rounded-lg cursor-pointer gap-2 transition-colors">
+              <Button variant="outline" className="bg-white/60 dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold text-xs px-3.5 h-9 rounded-xl cursor-pointer gap-2 transition-colors">
                 <Settings className="size-4 text-orange-400" />
                 ตั้งค่าระบบ
               </Button>
             </Link>
             <Link href="/admin/users">
-              <Button className="bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 font-semibold text-xs px-4 h-9 rounded-lg cursor-pointer gap-2 transition-colors">
+              <Button variant="outline" className="bg-white/60 dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold text-xs px-3.5 h-9 rounded-xl cursor-pointer gap-2 transition-colors">
                 <Users className="size-4 text-emerald-400" />
                 จัดการผู้ใช้
               </Button>
