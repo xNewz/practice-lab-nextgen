@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef, useTransition } from "
 import { useRouter } from "next/navigation";
 import ResistorPreview from "@/components/ResistorPreview";
 import MultimeterPreview from "@/components/MultimeterPreview";
+import AnswerKeypad, { useIsMobileViewport } from "@/components/AnswerKeypad";
 import { generateMultimeterQuestion, parseMultimeterAnswer, MultimeterQuestion } from "@/lib/multimeter";
 import {
   digits, multipliers, tolerances,
@@ -114,6 +115,8 @@ export default function ExamQuiz({ assignment, userId }: ExamQuizProps) {
 
   const inputRef = useRef<HTMLInputElement>(null);
   const processingRef = useRef(false);
+  const isMobileViewport = useIsMobileViewport();
+  const [useNativeKeyboard, setUseNativeKeyboard] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Generate questions
@@ -523,7 +526,9 @@ export default function ExamQuiz({ assignment, userId }: ExamQuizProps) {
     // Give react time to render before resetting ref
     setTimeout(() => {
       processingRef.current = false;
-      inputRef.current?.focus();
+      if (typeof window !== "undefined" && window.innerWidth >= 1024) {
+        inputRef.current?.focus();
+      }
     }, 50);
   }, [questions, currentIndex, gameState, attempts, assignment, submitExam, violations]);
 
@@ -778,25 +783,36 @@ export default function ExamQuiz({ assignment, userId }: ExamQuizProps) {
                           })}
                         </div>
                       ) : (
-                        <div className="relative group">
-                          <Input
-                            ref={inputRef}
-                            id="answer"
-                            value={userAnswer}
-                            onChange={(e) => setUserAnswer(e.target.value)}
-                            onKeyDown={handleKeyDown}
-                            disabled={!isImageLoaded}
-                            placeholder="พิมพ์คำตอบ..."
-                            className="h-14 bg-zinc-50 dark:bg-zinc-950 border-2 border-zinc-200 dark:border-zinc-800 text-lg sm:text-xl font-bold px-4 transition-all group-hover:border-zinc-300 dark:group-hover:hover:border-zinc-700 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/20 text-zinc-900 dark:text-zinc-100 placeholder:font-normal placeholder:text-zinc-500 rounded-xl disabled:opacity-50 select-none"
-                            autoComplete="off"
-                          />
-                          <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 font-bold text-zinc-500 text-lg">
-                              <span className="font-serif italic">
-                                {assignment.assignmentType === "MULTIMETER" 
-                                  ? (currentQuestion.multimeterData?.range.type === "OHM" ? "Ω" : "V") 
-                                  : "Ω"}
-                              </span>
+                        <div className="space-y-2.5">
+                          <div className="relative group">
+                            <Input
+                              ref={inputRef}
+                              id="answer"
+                              value={userAnswer}
+                              inputMode={!isMobileViewport || useNativeKeyboard ? "text" : "none"}
+                              readOnly={isMobileViewport && !useNativeKeyboard}
+                              onChange={(e) => setUserAnswer(e.target.value)}
+                              onKeyDown={handleKeyDown}
+                              disabled={!isImageLoaded}
+                              placeholder="กดตัวเลขด้านล่าง..."
+                              className="h-12 sm:h-14 bg-zinc-50 dark:bg-zinc-950 border-2 border-zinc-200 dark:border-zinc-800 text-lg sm:text-xl font-mono font-bold px-4 pr-10 transition-all group-hover:border-zinc-300 dark:group-hover:hover:border-zinc-700 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/20 text-zinc-900 dark:text-zinc-100 placeholder:font-normal placeholder:text-zinc-500 rounded-xl disabled:opacity-50 select-none"
+                              autoComplete="off"
+                            />
+                            <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 font-bold text-zinc-500 text-lg">
+                                <span className="font-serif italic">
+                                  {assignment.assignmentType === "MULTIMETER" 
+                                    ? (currentQuestion.multimeterData?.range.type === "OHM" ? "Ω" : "V") 
+                                    : "Ω"}
+                                </span>
+                            </div>
                           </div>
+                          <AnswerKeypad
+                            value={userAnswer}
+                            onChange={setUserAnswer}
+                            disabled={!isImageLoaded}
+                            useNativeKeyboard={useNativeKeyboard}
+                            onToggleNativeKeyboard={() => setUseNativeKeyboard((v) => !v)}
+                          />
                         </div>
                       )}
                     </div>

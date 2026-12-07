@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import ResistorPreview from "@/components/ResistorPreview";
 import MultimeterPreview from "@/components/MultimeterPreview";
+import AnswerKeypad, { useIsMobileViewport } from "@/components/AnswerKeypad";
 import { generateMultimeterQuestion, parseMultimeterAnswer, MultimeterQuestion } from "@/lib/multimeter";
 import {
   digits,
@@ -130,6 +131,8 @@ export default function QuizPage() {
 
   const [score, setScore] = useState(0);
   const [highScore, setHighScore] = useState(0);
+  const [useNativeKeyboard, setUseNativeKeyboard] = useState(false);
+  const isMobileViewport = useIsMobileViewport();
 
   const inputRef = useRef<HTMLInputElement>(null);
   const processingRef = useRef(false);
@@ -142,12 +145,12 @@ export default function QuizPage() {
     }
   }, []);
 
-  // Autofocus input when index changes
+  // Autofocus input only on desktop so mobile OS keyboard doesn't pop up
   useEffect(() => {
-    if (gameState === "playing" && inputRef.current) {
+    if (gameState === "playing" && !isMobileViewport && inputRef.current) {
       inputRef.current.focus();
     }
-  }, [gameState, currentIndex]);
+  }, [gameState, currentIndex, isMobileViewport]);
 
   // Reset processing ref on index/state transitions
   useEffect(() => {
@@ -512,10 +515,10 @@ export default function QuizPage() {
 
               {/* Main Quiz Card */}
               <Card className="border-border">
-                <CardContent className="pt-6">
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+                <CardContent className="pt-4 sm:pt-6">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-8 items-center">
                     {/* Visual Preview (Left on Desktop) */}
-                    <div className="lg:col-span-7 py-2 min-h-[180px] flex flex-col justify-center relative">
+                    <div className="lg:col-span-7 py-1 sm:py-2 min-h-[115px] sm:min-h-[180px] flex flex-col justify-center relative">
                       <div className={isImageLoaded ? "block" : "hidden"}>
                         {currentQuestion.multimeterData ? (
                           <MultimeterPreview range={currentQuestion.multimeterData.range} pointerValue={currentQuestion.multimeterData.pointerValue} onLoad={handleImageLoad} />
@@ -543,15 +546,23 @@ export default function QuizPage() {
                           id="answer-input"
                           ref={inputRef}
                           type="text"
-                          placeholder={currentQuestion.multimeterData ? "พิมพ์ตัวเลข เช่น 1k, 50..." : "ตัวอย่าง: 150, 1.5k, 2.2M, 10"}
+                          inputMode={!isMobileViewport || useNativeKeyboard ? "text" : "none"}
+                          readOnly={isMobileViewport && !useNativeKeyboard}
+                          placeholder={currentQuestion.multimeterData ? "กดตัวเลขด้านล่าง เช่น 1k, 50..." : "กดตัวเลขด้านล่าง เช่น 150, 1.5k"}
                           value={userAnswer}
                           onChange={(e) => setUserAnswer(e.target.value)}
-                          className="h-11 text-base"
+                          className="h-11 text-base font-mono font-bold"
                           onKeyDown={(e) => {
                             if (e.key === "Enter") handleNext();
                           }}
                         />
-                        <p className="text-[11px] text-muted-foreground">
+                        <AnswerKeypad
+                          value={userAnswer}
+                          onChange={setUserAnswer}
+                          useNativeKeyboard={useNativeKeyboard}
+                          onToggleNativeKeyboard={() => setUseNativeKeyboard((v) => !v)}
+                        />
+                        <p className="hidden lg:block text-[11px] text-muted-foreground">
                           * พิมพ์ตัวย่อได้ เช่น k แทนพัน หรือ M แทนล้าน (เว้นว่างแล้วกดปุ่มเพื่อข้ามข้อได้)
                         </p>
                       </div>

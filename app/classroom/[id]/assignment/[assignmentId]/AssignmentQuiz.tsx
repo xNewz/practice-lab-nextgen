@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef, useTransition } from "
 import { useRouter } from "next/navigation";
 import ResistorPreview from "@/components/ResistorPreview";
 import MultimeterPreview from "@/components/MultimeterPreview";
+import AnswerKeypad, { useIsMobileViewport } from "@/components/AnswerKeypad";
 import { generateMultimeterQuestion, parseMultimeterAnswer, MultimeterQuestion } from "@/lib/multimeter";
 import {
   digits,
@@ -105,12 +106,15 @@ export default function AssignmentQuiz({ classroomId, userId, assignment }: Assi
     );
   }, [userId, assignment]);
 
-  // Autofocus input
+  const isMobileViewport = useIsMobileViewport();
+  const [useNativeKeyboard, setUseNativeKeyboard] = useState(false);
+
+  // Autofocus input only on desktop so mobile OS keyboard doesn't pop up
   useEffect(() => {
-    if (gameState === "playing" && inputRef.current) {
+    if (gameState === "playing" && !isMobileViewport && inputRef.current) {
       inputRef.current.focus();
     }
-  }, [gameState, currentIndex]);
+  }, [gameState, currentIndex, isMobileViewport]);
 
   const currentQuestion = questions[currentIndex];
 
@@ -377,18 +381,29 @@ export default function AssignmentQuiz({ classroomId, userId, assignment }: Assi
                           })}
                         </div>
                       ) : (
-                        <Input
-                          id="answer-input"
-                          ref={inputRef}
-                          type="text"
-                          placeholder="กรอกคำตอบที่นี่..."
-                          value={userAnswer}
-                          onChange={(e) => setUserAnswer(e.target.value)}
-                          onKeyDown={handleKeyDown}
-                          className="h-12 bg-zinc-50/70 dark:bg-zinc-950/70 border-zinc-200 dark:border-zinc-800 focus:ring-zinc-750/50 text-center font-mono text-lg font-bold text-zinc-900 dark:text-zinc-100 rounded-xl"
-                          disabled={isPending}
-                          autoComplete="off"
-                        />
+                        <div className="space-y-2.5">
+                          <Input
+                            id="answer-input"
+                            ref={inputRef}
+                            type="text"
+                            inputMode={!isMobileViewport || useNativeKeyboard ? "text" : "none"}
+                            readOnly={isMobileViewport && !useNativeKeyboard}
+                            placeholder="กรอกคำตอบที่นี่..."
+                            value={userAnswer}
+                            onChange={(e) => setUserAnswer(e.target.value)}
+                            onKeyDown={handleKeyDown}
+                            className="h-12 bg-zinc-50/70 dark:bg-zinc-950/70 border-zinc-200 dark:border-zinc-800 focus:ring-zinc-750/50 text-center font-mono text-lg font-bold text-zinc-900 dark:text-zinc-100 rounded-xl"
+                            disabled={isPending}
+                            autoComplete="off"
+                          />
+                          <AnswerKeypad
+                            value={userAnswer}
+                            onChange={setUserAnswer}
+                            disabled={isPending}
+                            useNativeKeyboard={useNativeKeyboard}
+                            onToggleNativeKeyboard={() => setUseNativeKeyboard((v) => !v)}
+                          />
+                        </div>
                       )}
                     </div>
 
