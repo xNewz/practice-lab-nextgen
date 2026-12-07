@@ -978,10 +978,6 @@ export default function CircuitPlayground() {
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3.5 space-y-3">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-400 text-xs font-mono font-bold">
-                <Cpu className="size-3.5" />
-                <span>CIRCUIT PLAYGROUND</span>
-              </div>
               <h1 className="text-base sm:text-lg font-black tracking-tight text-zinc-950 dark:text-zinc-50">
                 ห้องทดลองต่อวงจรบน Breadboard &amp; วัดค่าด้วยมัลติมิเตอร์
               </h1>
