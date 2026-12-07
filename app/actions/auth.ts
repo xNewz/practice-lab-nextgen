@@ -14,6 +14,7 @@ export type AuthState = {
   fieldErrors?: {
     email?: string;
     password?: string;
+    confirmPassword?: string;
     name?: string;
     role?: string;
   };
@@ -25,6 +26,7 @@ export async function registerAction(
 ): Promise<AuthState> {
   const email = (formData.get("email") as string)?.trim().toLowerCase();
   const password = formData.get("password") as string;
+  const confirmPassword = formData.get("confirmPassword") as string;
   const name = (formData.get("name") as string)?.trim();
   const roleInput = formData.get("role") as string;
   const acceptLegal =
@@ -52,6 +54,9 @@ export async function registerAction(
   }
   if (!password || password.length < 6) {
     errors.password = "รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร";
+  }
+  if (!confirmPassword || confirmPassword !== password) {
+    errors.confirmPassword = "รหัสผ่านไม่ตรงกัน กรุณากรอกใหม่อีกครั้ง";
   }
   if (!name || name.length < 2) {
     errors.name = "ชื่อต้องมีความยาวอย่างน้อย 2 ตัวอักษร";

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { submitTeacherRequestAction } from "@/app/actions/teacherRequest";
 import { Button } from "@/components/ui/button";
@@ -122,7 +123,7 @@ export function TeacherRequestModal({
     }
   }, [open, defaultName, defaultEmail, name, email]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
   const toggleFeature = (feat: string) => {
     setSelectedFeatures((prev) =>
@@ -183,7 +184,7 @@ export function TeacherRequestModal({
     });
   };
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/60 dark:bg-black/75 backdrop-blur-sm animate-in fade-in"
       role="dialog"
@@ -726,7 +727,8 @@ export function TeacherRequestModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

@@ -28,6 +28,7 @@ export default function RegisterPage() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // PDPA: must never be pre-checked
   const [acceptLegal, setAcceptLegal] = useState(false);
@@ -40,6 +41,16 @@ export default function RegisterPage() {
 
     const formData = new FormData(e.currentTarget);
     formData.set("role", "LEARNER");
+
+    const password = (formData.get("password") as string) || "";
+    const confirmPassword = (formData.get("confirmPassword") as string) || "";
+    if (password !== confirmPassword) {
+      setFieldErrors({
+        confirmPassword: "รหัสผ่านไม่ตรงกัน กรุณากรอกใหม่อีกครั้ง",
+      });
+      return;
+    }
+
     if (!acceptLegal) {
       setError(
         "กรุณายอมรับข้อกำหนดการใช้งานและรับทราบนโยบายความเป็นส่วนตัวก่อนสมัครสมาชิก"
@@ -71,32 +82,18 @@ export default function RegisterPage() {
     <AuthShell
       mode="register"
       title="สร้างบัญชีใหม่"
-      subtitle="บัญชีที่สมัครใหม่เริ่มต้นเป็น「นักเรียน」ใช้งานได้ทันทีฟรี"
+      subtitle="บัญชีที่สมัครใหม่เริ่มต้นเป็น นักเรียน ใช้งานได้ทันทีฟรี"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Compact Teacher Info Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/5 px-3.5 py-2.5 text-[11px] text-zinc-700 dark:text-zinc-300">
-          <span className="inline-flex items-center gap-1.5">
-            <GraduationCap className="size-3.5 text-amber-500 shrink-0" />
-            <span>เป็นอาจารย์ผู้สอน?</span>
-          </span>
-          <TeacherRequestTrigger
-            variant="link"
-            className="text-amber-600 dark:text-amber-400 font-bold hover:underline cursor-pointer"
-          >
-            ขอเปิดสิทธิ์ผู้สอน →
-          </TeacherRequestTrigger>
-        </div>
-
+      <form onSubmit={handleSubmit} className="space-y-3.5">
         {error && (
-          <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-600 dark:text-red-400 text-xs sm:text-sm flex items-start gap-2.5 animate-in fade-in slide-in-from-top-2">
+          <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/25 text-red-600 dark:text-red-400 text-xs sm:text-sm flex items-start gap-2.5 animate-in fade-in slide-in-from-top-2">
             <ShieldAlert className="size-4 shrink-0 mt-0.5" />
             <span className="font-medium leading-relaxed">{error}</span>
           </div>
         )}
 
         {successMsg && (
-          <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-400 text-xs sm:text-sm flex items-start gap-2.5 animate-in fade-in slide-in-from-top-2">
+          <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-400 text-xs sm:text-sm flex items-start gap-2.5 animate-in fade-in slide-in-from-top-2">
             <CheckCircle2 className="size-4 shrink-0 mt-0.5" />
             <span className="font-medium leading-relaxed">{successMsg}</span>
           </div>
@@ -105,7 +102,7 @@ export default function RegisterPage() {
         {/* Quick Google Sign-up */}
         <GoogleLoginButton mode="login" />
 
-        <div className="relative py-1">
+        <div className="relative py-0.5">
           <div className="absolute inset-0 flex items-center">
             <span className="w-full border-t border-zinc-200 dark:border-zinc-800" />
           </div>
@@ -116,99 +113,143 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        {/* Name */}
-        <div className="space-y-1.5">
-          <Label
-            htmlFor="name"
-            className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
-          >
-            ชื่อ-นามสกุล
-          </Label>
-          <div className="relative group">
-            <User className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400 group-focus-within:text-amber-500 transition-colors" />
-            <Input
-              id="name"
-              name="name"
-              type="text"
-              placeholder="เช่น นายเรียนดี ขยันยิ่ง"
-              className="pl-10 h-11 rounded-xl bg-zinc-50/70 dark:bg-zinc-950/60 border-zinc-200 dark:border-zinc-800 text-sm focus:border-amber-500/50 focus:ring-amber-500/20"
-              required
-            />
-          </div>
-          {fieldErrors.name && (
-            <span className="text-xs text-red-500 dark:text-red-400 font-medium">
-              {fieldErrors.name}
-            </span>
-          )}
-        </div>
-
-        {/* Email */}
-        <div className="space-y-1.5">
-          <Label
-            htmlFor="email"
-            className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
-          >
-            อีเมล
-          </Label>
-          <div className="relative group">
-            <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400 group-focus-within:text-amber-500 transition-colors" />
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              placeholder="student@school.ac.th"
-              className="pl-10 h-11 rounded-xl bg-zinc-50/70 dark:bg-zinc-950/60 border-zinc-200 dark:border-zinc-800 text-sm focus:border-amber-500/50 focus:ring-amber-500/20"
-              required
-            />
-          </div>
-          {fieldErrors.email && (
-            <span className="text-xs text-red-500 dark:text-red-400 font-medium">
-              {fieldErrors.email}
-            </span>
-          )}
-        </div>
-
-        {/* Password */}
-        <div className="space-y-1.5">
-          <Label
-            htmlFor="password"
-            className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
-          >
-            รหัสผ่าน
-          </Label>
-          <div className="relative group">
-            <Key className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-zinc-400 group-focus-within:text-amber-500 transition-colors" />
-            <Input
-              id="password"
-              name="password"
-              type={showPassword ? "text" : "password"}
-              placeholder="อย่างน้อย 6 ตัวอักษร"
-              className="pl-10 pr-10 h-11 rounded-xl bg-zinc-50/70 dark:bg-zinc-950/60 border-zinc-200 dark:border-zinc-800 text-sm focus:border-amber-500/50 focus:ring-amber-500/20"
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 p-1 cursor-pointer"
-              aria-label={showPassword ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
+        {/* Name & Email (2-col on tablet/desktop to keep card compact) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label
+              htmlFor="name"
+              className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
             >
-              {showPassword ? (
-                <EyeOff className="size-4" />
-              ) : (
-                <Eye className="size-4" />
-              )}
-            </button>
+              ชื่อ-นามสกุล
+            </Label>
+            <div className="relative group">
+              <User className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-zinc-400 group-focus-within:text-amber-500 transition-colors" />
+              <Input
+                id="name"
+                name="name"
+                type="text"
+                placeholder="นายเรียนดี ขยันยิ่ง"
+                className="pl-9 h-10 rounded-xl bg-zinc-50/70 dark:bg-zinc-950/60 border-zinc-200 dark:border-zinc-800 text-sm focus:border-amber-500/50 focus:ring-amber-500/20"
+                required
+              />
+            </div>
+            {fieldErrors.name && (
+              <span className="text-[11px] text-red-500 dark:text-red-400 font-medium">
+                {fieldErrors.name}
+              </span>
+            )}
           </div>
-          {fieldErrors.password && (
-            <span className="text-xs text-red-500 dark:text-red-400 font-medium">
-              {fieldErrors.password}
-            </span>
-          )}
+
+          <div className="space-y-1.5">
+            <Label
+              htmlFor="email"
+              className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+            >
+              อีเมล
+            </Label>
+            <div className="relative group">
+              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-zinc-400 group-focus-within:text-amber-500 transition-colors" />
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                placeholder="student@school.ac.th"
+                className="pl-9 h-10 rounded-xl bg-zinc-50/70 dark:bg-zinc-950/60 border-zinc-200 dark:border-zinc-800 text-sm focus:border-amber-500/50 focus:ring-amber-500/20"
+                required
+              />
+            </div>
+            {fieldErrors.email && (
+              <span className="text-[11px] text-red-500 dark:text-red-400 font-medium">
+                {fieldErrors.email}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Password & Confirm Password */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label
+              htmlFor="password"
+              className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+            >
+              รหัสผ่าน
+            </Label>
+            <div className="relative group">
+              <Key className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-zinc-400 group-focus-within:text-amber-500 transition-colors" />
+              <Input
+                id="password"
+                name="password"
+                type={showPassword ? "text" : "password"}
+                placeholder="อย่างน้อย 6 ตัวอักษร"
+                className="pl-9 pr-9 h-10 rounded-xl bg-zinc-50/70 dark:bg-zinc-950/60 border-zinc-200 dark:border-zinc-800 text-sm focus:border-amber-500/50 focus:ring-amber-500/20"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 p-1 cursor-pointer"
+                aria-label={showPassword ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
+              >
+                {showPassword ? (
+                  <EyeOff className="size-4" />
+                ) : (
+                  <Eye className="size-4" />
+                )}
+              </button>
+            </div>
+            {fieldErrors.password && (
+              <span className="text-[11px] text-red-500 dark:text-red-400 font-medium">
+                {fieldErrors.password}
+              </span>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label
+              htmlFor="confirmPassword"
+              className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+            >
+              ยืนยันรหัสผ่าน
+            </Label>
+            <div className="relative group">
+              <Key className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-zinc-400 group-focus-within:text-amber-500 transition-colors" />
+              <Input
+                id="confirmPassword"
+                name="confirmPassword"
+                type={showConfirmPassword ? "text" : "password"}
+                placeholder="กรอกรหัสผ่านอีกครั้ง"
+                className="pl-9 pr-9 h-10 rounded-xl bg-zinc-50/70 dark:bg-zinc-950/60 border-zinc-200 dark:border-zinc-800 text-sm focus:border-amber-500/50 focus:ring-amber-500/20"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword((v) => !v)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 p-1 cursor-pointer"
+                aria-label={
+                  showConfirmPassword
+                    ? "ซ่อนยืนยันรหัสผ่าน"
+                    : "แสดงยืนยันรหัสผ่าน"
+                }
+              >
+                {showConfirmPassword ? (
+                  <EyeOff className="size-4" />
+                ) : (
+                  <Eye className="size-4" />
+                )}
+              </button>
+            </div>
+            {fieldErrors.confirmPassword && (
+              <span className="text-[11px] text-red-500 dark:text-red-400 font-medium">
+                {fieldErrors.confirmPassword}
+              </span>
+            )}
+          </div>
         </div>
 
         {/* PDPA Consents (must NOT be pre-checked) */}
-        <div className="space-y-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 p-3 text-[11px] text-zinc-600 dark:text-zinc-300">
-          <label className="flex items-start gap-2.5 cursor-pointer select-none">
+        <div className="space-y-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 p-2.5 text-[11px] text-zinc-600 dark:text-zinc-300">
+          <label className="flex items-start gap-2 cursor-pointer select-none">
             <input
               type="checkbox"
               name="acceptLegal"
@@ -217,8 +258,8 @@ export default function RegisterPage() {
               required
               className="mt-0.5 size-4 accent-amber-500 rounded cursor-pointer shrink-0"
             />
-            <span className="leading-relaxed">
-              ข้าพเจ้าได้อ่านและยอมรับ{" "}
+            <span className="leading-snug">
+              ยอมรับ{" "}
               <Link
                 href="/terms"
                 target="_blank"
@@ -226,7 +267,7 @@ export default function RegisterPage() {
               >
                 ข้อกำหนดการใช้งาน
               </Link>{" "}
-              และรับทราบ{" "}
+              และ{" "}
               <Link
                 href="/privacy"
                 target="_blank"
@@ -238,7 +279,7 @@ export default function RegisterPage() {
             </span>
           </label>
 
-          <label className="flex items-start gap-2.5 cursor-pointer select-none pt-2 border-t border-zinc-200/70 dark:border-zinc-800/70">
+          <label className="flex items-start gap-2 cursor-pointer select-none pt-1.5 border-t border-zinc-200/70 dark:border-zinc-800/70">
             <input
               type="checkbox"
               name="emailConsent"
@@ -246,11 +287,11 @@ export default function RegisterPage() {
               onChange={(e) => setEmailConsent(e.target.checked)}
               className="mt-0.5 size-4 accent-amber-500 rounded cursor-pointer shrink-0"
             />
-            <span className="leading-relaxed text-zinc-500 dark:text-zinc-400">
+            <span className="leading-snug text-zinc-500 dark:text-zinc-400">
               <strong className="text-zinc-700 dark:text-zinc-300">
                 (ไม่บังคับ)
               </strong>{" "}
-              ยินยอมรับอีเมลแจ้งเตือนแบบฝึกหัด กำหนดส่งงาน และข่าวสารจากระบบ
+              รับอีเมลแจ้งเตือนแบบฝึกหัดและกำหนดส่งงาน
             </span>
           </label>
         </div>
@@ -272,17 +313,26 @@ export default function RegisterPage() {
             </>
           )}
         </Button>
+      </form>
 
-        <div className="text-center pt-1 text-xs text-zinc-500">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs text-zinc-500">
+        <span>
           มีบัญชีอยู่แล้ว?{" "}
           <Link
             href="/login"
             className="text-amber-600 dark:text-amber-400 font-bold hover:underline"
           >
-            เข้าสู่ระบบที่นี่
+            เข้าสู่ระบบ
           </Link>
-        </div>
-      </form>
+        </span>
+        <TeacherRequestTrigger
+          variant="link"
+          className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-semibold hover:underline cursor-pointer"
+        >
+          <GraduationCap className="size-3.5" />
+          <span>ขอสิทธิ์ผู้สอน</span>
+        </TeacherRequestTrigger>
+      </div>
     </AuthShell>
   );
 }
