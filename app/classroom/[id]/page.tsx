@@ -27,35 +27,34 @@ export default async function ClassroomDetailPage({ params }: ClassroomPageProps
 
   const supabaseAdmin = createSupabaseAdminClient();
 
-  const { data: classroomRow } = await supabaseAdmin
-    .from("classrooms")
-    .select("*, teacher:users!classrooms_teacher_id_fkey(name, image)")
-    .eq("id", id)
-    .maybeSingle();
+  const [classroomRes, enrollmentCheckRes] = await Promise.all([
+    supabaseAdmin
+      .from("classrooms")
+      .select("*, teacher:users!classrooms_teacher_id_fkey(name, image)")
+      .eq("id", id)
+      .maybeSingle(),
+    user.role === "LEARNER"
+      ? supabaseAdmin
+          .from("enrollments")
+          .select("id")
+          .eq("user_id", user.id)
+          .eq("classroom_id", id)
+          .maybeSingle()
+      : Promise.resolve({ data: { id: "authorized" } }),
+  ]);
 
+  const classroomRow = classroomRes.data;
   if (!classroomRow) {
     redirect("/classroom");
   }
 
   const classroom = mapClassroom(classroomRow)!;
 
-  if (user.role === "ADMIN") {
-    // Admin has access to all classrooms
-  } else if (user.role === "TEACHER") {
-    if (classroom.teacherId !== user.id) {
-      redirect("/classroom");
-    }
-  } else {
-    const { data: enrollment } = await supabaseAdmin
-      .from("enrollments")
-      .select("id")
-      .eq("user_id", user.id)
-      .eq("classroom_id", id)
-      .maybeSingle();
-
-    if (!enrollment) {
-      redirect("/classroom");
-    }
+  if (user.role === "TEACHER" && classroom.teacherId !== user.id) {
+    redirect("/classroom");
+  }
+  if (user.role === "LEARNER" && !enrollmentCheckRes.data) {
+    redirect("/classroom");
   }
 
   const [enrollmentsRes, assignmentsRes] = await Promise.all([

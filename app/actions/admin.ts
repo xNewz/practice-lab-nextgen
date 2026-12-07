@@ -2,7 +2,7 @@
 
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { mapSystemLog, mapSystemSetting, type UserRole } from "@/lib/mappers";
 
 async function checkAdmin() {
@@ -376,6 +376,7 @@ export async function updateSystemSettingsAction(formData: FormData) {
       user_id: adminUser.id,
     });
 
+    updateTag("system-settings");
     revalidatePath("/", "layout");
     return { success: true, settings: mapSystemSetting(data) };
   } catch (error: any) {

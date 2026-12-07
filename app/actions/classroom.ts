@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag, updateTag } from "next/cache";
 import { getSession } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { logSystemEvent } from "@/lib/logger";
@@ -76,6 +76,7 @@ export async function createClassroomAction(
       session.userId
     );
 
+    updateTag(`user-classrooms-${session.userId}`);
     revalidatePath("/classroom");
     return { success: true, data: mapClassroom(classroom) };
   } catch (error) {
@@ -148,6 +149,7 @@ export async function joinClassroomAction(
       session.userId
     );
 
+    updateTag(`user-classrooms-${session.userId}`);
     revalidatePath("/classroom");
     return { success: true, data: mapClassroom(classroom) };
   } catch (error) {
@@ -583,6 +585,7 @@ export async function updateClassroomAction(
 
     if (error) throw error;
 
+    revalidateTag("all-classrooms", "max");
     revalidatePath(`/classroom`);
     revalidatePath(`/classroom/${classroomId}`);
     return { success: true, data: mapClassroom(updated) };
@@ -628,6 +631,7 @@ export async function deleteClassroomAction(
 
     if (error) throw error;
 
+    revalidateTag("all-classrooms", "max");
     revalidatePath(`/classroom`);
     return { success: true };
   } catch (error) {

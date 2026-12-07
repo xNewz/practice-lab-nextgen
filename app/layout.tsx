@@ -24,8 +24,7 @@ export const metadata: Metadata = {
 };
 
 import AppLayout from "@/components/AppLayout";
-import { createSupabaseAdminClient } from "@/lib/supabase/server";
-import { mapSystemSetting } from "@/lib/mappers";
+import { getCachedSystemSettings, getCachedUserClassrooms } from "@/lib/cache";
 import { getSession } from "@/lib/auth";
 import { AlertTriangle, ShieldAlert, Info, CheckCircle2, XCircle } from "lucide-react";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -36,40 +35,13 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await getSession();
-  let settings = null;
-  let initialClassrooms: Array<{ id: string; name: string; code: string }> = [];
-  try {
-    const supabaseAdmin = createSupabaseAdminClient();
-    const { data } = await supabaseAdmin
-      .from("system_settings")
-      .select("*")
-      .eq("id", "global")
-      .maybeSingle();
-    settings = mapSystemSetting(data);
-
-    if (session) {
-      if (session.role === "TEACHER") {
-        const { data: cls } = await supabaseAdmin
-          .from("classrooms")
-          .select("id, name, code")
-          .eq("teacher_id", session.userId)
-          .order("created_at", { ascending: false });
-        initialClassrooms = (cls || []) as Array<{ id: string; name: string; code: string }>;
-      } else if (session.role === "LEARNER") {
-        const { data: enrs } = await supabaseAdmin
-          .from("enrollments")
-          .select("classroom:classrooms!enrollments_classroom_id_fkey(id, name, code)")
-          .eq("user_id", session.userId)
-          .order("created_at", { ascending: false });
-        initialClassrooms = (enrs || [])
-          .map((e: any) => e.classroom)
-          .filter(Boolean);
-      }
-    }
-  } catch {
-    settings = null;
-  }
+  const [session, settings] = await Promise.all([
+    getSession(),
+    getCachedSystemSettings(),
+  ]);
+  const initialClassrooms = session
+    ? await getCachedUserClassrooms(session.userId, session.role)
+    : [];
   
   const isMaintenanceMode = settings?.maintenanceMode;
   const isAnnouncement = settings?.announcementEnabled;

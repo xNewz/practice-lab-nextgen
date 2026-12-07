@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "./supabase/server";
 import type { UserRole } from "./mappers";
 
@@ -7,12 +8,14 @@ export interface SessionPayload {
   name: string;
   image?: string;
   role: UserRole;
+  createdAt?: Date;
 }
 
 /**
- * Gets the current authenticated user's session via verified JWT claims + public.users
+ * Gets the current authenticated user's session via verified JWT claims + public.users.
+ * Memoized per-request with React.cache() so RootLayout and pages share one lookup.
  */
-export async function getSession(): Promise<SessionPayload | null> {
+export const getSession = cache(async (): Promise<SessionPayload | null> => {
   try {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.auth.getClaims();
@@ -24,7 +27,7 @@ export async function getSession(): Promise<SessionPayload | null> {
     const supabaseAdmin = createSupabaseAdminClient();
     const { data: profile, error: profileError } = await supabaseAdmin
       .from("users")
-      .select("id, email, name, image, role")
+      .select("id, email, name, image, role, created_at")
       .eq("id", userId)
       .maybeSingle();
 
@@ -43,6 +46,7 @@ export async function getSession(): Promise<SessionPayload | null> {
           (userMeta.picture as string) ||
           undefined,
         role: "LEARNER",
+        createdAt: new Date(),
       };
     }
 
@@ -52,41 +56,29 @@ export async function getSession(): Promise<SessionPayload | null> {
       name: profile.name,
       image: profile.image || undefined,
       role: profile.role as UserRole,
+      createdAt: new Date(profile.created_at),
     };
   } catch {
     return null;
   }
-}
+});
 
 /**
- * Gets full user data from database based on current Supabase session
+ * Gets full user data from the already-cached per-request session (zero extra DB queries).
  */
-export async function getCurrentUser() {
+export const getCurrentUser = cache(async () => {
   const session = await getSession();
   if (!session) return null;
 
-  try {
-    const supabaseAdmin = createSupabaseAdminClient();
-    const { data: user, error } = await supabaseAdmin
-      .from("users")
-      .select("id, email, name, image, role, created_at")
-      .eq("id", session.userId)
-      .maybeSingle();
-
-    if (error || !user) return null;
-
-    return {
-      id: user.id as string,
-      email: user.email as string,
-      name: user.name as string,
-      image: (user.image ?? null) as string | null,
-      role: user.role as UserRole,
-      createdAt: new Date(user.created_at),
-    };
-  } catch {
-    return null;
-  }
-}
+  return {
+    id: session.userId,
+    email: session.email,
+    name: session.name,
+    image: session.image ?? null,
+    role: session.role,
+    createdAt: session.createdAt ?? new Date(),
+  };
+});
 
 /**
  * Signs out the current Supabase session
