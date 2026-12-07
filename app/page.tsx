@@ -48,10 +48,10 @@ export default function HomePage() {
           <div className="grid lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-12 items-center">
             {/* Left Editorial Column */}
             <div className="lg:col-span-6 space-y-5 sm:space-y-6">
-              <div className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-mono font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 px-2.5 sm:px-3 py-1 rounded-md">
+              {/* <div className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-mono font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 px-2.5 sm:px-3 py-1 rounded-md">
                 <span className="size-1.5 rounded-full bg-emerald-500 shrink-0" />
                 <span>IEC 60062 · Analog Meter · Classroom</span>
-              </div>
+              </div> */}
 
               <h1 className="text-[28px] sm:text-4xl lg:text-[44px] font-black tracking-tight leading-[1.2] sm:leading-[1.15] text-zinc-950 dark:text-zinc-50">
                 ฝึกอ่านค่าตัวต้านทาน
