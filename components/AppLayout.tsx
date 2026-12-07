@@ -1234,16 +1234,16 @@ export default function AppLayout({
                       disabled={savingConsent}
                       onClick={() => handleToggleEmailConsent(!emailConsent)}
                       className={cn(
-                        "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors cursor-pointer disabled:opacity-50",
+                        "relative inline-flex h-7 w-12 min-w-[48px] shrink-0 items-center rounded-full border p-[3px] transition-colors cursor-pointer disabled:opacity-50",
                         emailConsent
-                          ? "bg-amber-500 border-amber-500"
-                          : "bg-zinc-200 dark:bg-zinc-800 border-zinc-300 dark:border-zinc-700"
+                          ? "bg-amber-500 border-amber-400"
+                          : "bg-zinc-300 dark:bg-zinc-700 border-zinc-400/70 dark:border-zinc-500/80"
                       )}
                     >
                       <span
                         className={cn(
-                          "inline-block size-4.5 rounded-full bg-white shadow-xs transition-transform",
-                          emailConsent ? "translate-x-5.5" : "translate-x-0.5"
+                          "pointer-events-none block size-5 rounded-full bg-white shadow-sm transition-transform duration-200",
+                          emailConsent ? "translate-x-5" : "translate-x-0"
                         )}
                       />
                     </button>
