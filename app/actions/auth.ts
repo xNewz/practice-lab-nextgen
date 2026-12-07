@@ -27,6 +27,10 @@ export async function registerAction(
   const password = formData.get("password") as string;
   const name = (formData.get("name") as string)?.trim();
   const roleInput = formData.get("role") as string;
+  const acceptLegal =
+    formData.get("acceptLegal") === "on" || formData.get("acceptLegal") === "true";
+  const emailConsent =
+    formData.get("emailConsent") === "on" || formData.get("emailConsent") === "true";
 
   const reqHeaders = await headers();
   const ip = reqHeaders.get("x-forwarded-for") || reqHeaders.get("x-real-ip") || "unknown-ip";
@@ -56,6 +60,12 @@ export async function registerAction(
     return {
       success: false,
       error: "ระบบไม่อนุญาตให้ผู้เรียนสมัครสมาชิกเป็นผู้สอนเองได้ กรุณาติดต่อครูแอดมินผู้ดูแลระบบ",
+    };
+  }
+  if (!acceptLegal) {
+    return {
+      success: false,
+      error: "กรุณายอมรับข้อกำหนดการใช้งานและรับทราบนโยบายความเป็นส่วนตัวก่อนสมัครสมาชิก",
     };
   }
 
@@ -116,8 +126,9 @@ export async function registerAction(
       };
     }
 
-    // Ensure public.users has the exact name (trigger also handles this)
+    // Ensure public.users has the exact name & PDPA consent timestamps
     if (data.user) {
+      const nowIso = new Date().toISOString();
       await supabaseAdmin
         .from("users")
         .upsert(
@@ -127,9 +138,30 @@ export async function registerAction(
             name,
             role: "LEARNER",
             email_verified: data.user.email_confirmed_at || null,
+            terms_accepted_at: nowIso,
+            privacy_accepted_at: nowIso,
+            email_consent: emailConsent,
+            email_consent_updated_at: nowIso,
           },
           { onConflict: "id" }
         );
+
+      await supabaseAdmin.from("consent_logs").insert([
+        {
+          user_id: data.user.id,
+          consent_type: "TERMS_PRIVACY",
+          granted: true,
+          details: { source: "register_form" },
+          ip_address: ip,
+        },
+        {
+          user_id: data.user.id,
+          consent_type: "EMAIL_NOTIFICATIONS",
+          granted: emailConsent,
+          details: { source: "register_form" },
+          ip_address: ip,
+        },
+      ]);
     }
 
     clearAttempts(rateLimitKey);

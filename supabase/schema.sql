@@ -37,6 +37,10 @@ create table if not exists public.users (
   image text,
   email_verified timestamptz,
   role public.user_role not null default 'LEARNER',
+  terms_accepted_at timestamptz,
+  privacy_accepted_at timestamptz,
+  email_consent boolean not null default false,
+  email_consent_updated_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   last_active timestamptz not null default now()
@@ -136,6 +140,28 @@ create table if not exists public.banned_ips (
   banned_by_id uuid references public.users(id) on delete set null
 );
 
+create table if not exists public.consent_logs (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references public.users(id) on delete set null,
+  consent_type text not null,
+  granted boolean not null,
+  details jsonb not null default '{}'::jsonb,
+  ip_address text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.pdpa_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references public.users(id) on delete set null,
+  requester_email text not null,
+  requester_name text not null,
+  request_type text not null,
+  details text,
+  status text not null default 'PENDING',
+  resolved_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
 -- Seed default global system setting
 insert into public.system_settings (id)
 values ('global')
@@ -156,6 +182,9 @@ create index if not exists idx_system_logs_created_at on public.system_logs(crea
 create index if not exists idx_system_logs_status on public.system_logs(status);
 create index if not exists idx_system_logs_user_id on public.system_logs(user_id);
 create index if not exists idx_banned_ips_banned_by_id on public.banned_ips(banned_by_id);
+create index if not exists idx_consent_logs_user_created on public.consent_logs(user_id, created_at desc);
+create index if not exists idx_pdpa_requests_user_created on public.pdpa_requests(user_id, created_at desc);
+create index if not exists idx_pdpa_requests_status_created on public.pdpa_requests(status, created_at desc);
 
 -- 6. updated_at Triggers
 drop trigger if exists trg_users_updated_at on public.users;
@@ -307,6 +336,8 @@ alter table public.user_badges enable row level security;
 alter table public.system_logs enable row level security;
 alter table public.system_settings enable row level security;
 alter table public.banned_ips enable row level security;
+alter table public.consent_logs enable row level security;
+alter table public.pdpa_requests enable row level security;
 
 -- Policies: users (authenticated users read own row, admins read all)
 drop policy if exists "Users can view own profile" on public.users;
@@ -423,8 +454,20 @@ create policy "Admins view banned ips"
   to authenticated
   using (private.is_admin());
 
+drop policy if exists "Users view own consent logs and admins view all" on public.consent_logs;
+create policy "Users view own consent logs and admins view all"
+  on public.consent_logs for select
+  to authenticated
+  using (user_id = (select auth.uid()) or private.is_admin());
+
+drop policy if exists "Users view own pdpa requests and admins view all" on public.pdpa_requests;
+create policy "Users view own pdpa requests and admins view all"
+  on public.pdpa_requests for select
+  to authenticated
+  using (user_id = (select auth.uid()) or private.is_admin());
+
 -- Explicit Data API table grants (paired with RLS above)
-grant select on public.users, public.exam_violations, public.submissions to authenticated;
+grant select on public.users, public.exam_violations, public.submissions, public.consent_logs, public.pdpa_requests to authenticated;
 grant select on public.system_settings to anon, authenticated;
 
 -- 11. Enable Supabase Realtime for exam_violations and submissions

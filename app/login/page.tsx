@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Key, Mail, ShieldAlert, Loader2, Zap } from "lucide-react";
 import GoogleLoginButton from "@/components/GoogleLoginButton";
+import { CookieSettingsTrigger } from "@/components/CookieConsent";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -207,7 +208,7 @@ export default function LoginPage() {
                   สร้างบัญชีใหม่
                 </Link>
               </div>
-              <div className="text-center text-[11px] text-zinc-500 flex items-center justify-center gap-2">
+              <div className="text-center text-[11px] text-zinc-500 flex flex-wrap items-center justify-center gap-2">
                 <Link href="/privacy" className="hover:text-indigo-400 hover:underline">
                   นโยบายความเป็นส่วนตัว
                 </Link>
@@ -215,6 +216,8 @@ export default function LoginPage() {
                 <Link href="/terms" className="hover:text-indigo-400 hover:underline">
                   ข้อกำหนดการใช้งาน
                 </Link>
+                <span>•</span>
+                <CookieSettingsTrigger className="hover:text-indigo-400 hover:underline cursor-pointer" />
               </div>
             </form>
           </CardContent>

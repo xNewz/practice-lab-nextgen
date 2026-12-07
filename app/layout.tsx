@@ -29,6 +29,7 @@ import { mapSystemSetting } from "@/lib/mappers";
 import { getSession } from "@/lib/auth";
 import { AlertTriangle, ShieldAlert, Info, CheckCircle2, XCircle } from "lucide-react";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import CookieConsent from "@/components/CookieConsent";
 
 export default async function RootLayout({
   children,
@@ -134,6 +135,7 @@ export default async function RootLayout({
           >
             {children}
           </AppLayout>
+          <CookieConsent />
         </ThemeProvider>
       </body>
     </html>

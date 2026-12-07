@@ -270,10 +270,12 @@ export async function createAssignmentAction(
     try {
       const { data: enrollments } = await supabaseAdmin
         .from("enrollments")
-        .select("user:users!enrollments_user_id_fkey(email)")
+        .select("user:users!enrollments_user_id_fkey(email, email_consent)")
         .eq("classroom_id", classroomId);
 
+      // PDPA: only email students who explicitly opted in to email notifications
       const studentEmails = (enrollments || [])
+        .filter((e: any) => e.user?.email_consent === true)
         .map((e: any) => e.user?.email as string | undefined)
         .filter((email): email is string => Boolean(email));
 

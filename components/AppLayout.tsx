@@ -28,11 +28,18 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getSessionAction, logoutAction, updateProfileAction, pingAction } from "@/app/actions/auth";
+import {
+  getMyPdpaStatusAction,
+  updateEmailConsentAction,
+  exportMyDataAction,
+  deleteMyAccountAction,
+} from "@/app/actions/pdpa";
+import { openCookieSettings } from "@/components/CookieConsent";
 import { Button } from "./ui/button";
 import GoogleLoginButton from "@/components/GoogleLoginButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useTheme } from "next-themes";
-import { Moon, Sun, Laptop } from "lucide-react";
+import { Moon, Sun, Laptop, Download, Cookie, Trash2, ShieldCheck } from "lucide-react";
 
 interface UserSession {
   userId: string;
@@ -74,6 +81,15 @@ export default function AppLayout({
   const [profileSuccess, setProfileSuccess] = useState(false);
   const [updatingProfile, setUpdatingProfile] = useState(false);
 
+  // PDPA states in Profile Modal
+  const [emailConsent, setEmailConsent] = useState(false);
+  const [savingConsent, setSavingConsent] = useState(false);
+  const [exportingData, setExportingData] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [pdpaNotice, setPdpaNotice] = useState<string | null>(null);
+
   // States for custom dropdown menus
   const [desktopMenuOpen, setDesktopMenuOpen] = useState(false);
   const [mobileUserMenuOpen, setMobileUserMenuOpen] = useState(false);
@@ -103,8 +119,72 @@ export default function AppLayout({
       setNewPassword("");
       setProfileError(null);
       setProfileSuccess(false);
+      setPdpaNotice(null);
+      setShowDeleteConfirm(false);
+      setDeleteConfirmText("");
+      getMyPdpaStatusAction()
+        .then((res) => {
+          if (res.success && res.data) {
+            setEmailConsent(res.data.emailConsent);
+          }
+        })
+        .catch(() => {});
     }
-  }, [showProfileModal]);
+  }, [showProfileModal, user]);
+
+  const handleToggleEmailConsent = async (nextVal: boolean) => {
+    setSavingConsent(true);
+    setPdpaNotice(null);
+    const res = await updateEmailConsentAction(nextVal);
+    setSavingConsent(false);
+    if (res.success) {
+      setEmailConsent(nextVal);
+      setPdpaNotice(
+        nextVal
+          ? "บันทึกความยินยอมรับอีเมลแจ้งเตือนเรียบร้อยแล้ว"
+          : "ถอนความยินยอมรับอีเมลแจ้งเตือนเรียบร้อยแล้ว"
+      );
+    } else {
+      setProfileError(res.error || "ไม่สามารถบันทึกความยินยอมได้");
+    }
+  };
+
+  const handleExportMyData = async () => {
+    setExportingData(true);
+    setPdpaNotice(null);
+    const res = await exportMyDataAction();
+    setExportingData(false);
+    if (res.success && res.exportData) {
+      const blob = new Blob([JSON.stringify(res.exportData, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `practice-lab-pdpa-data-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setPdpaNotice("ดาวน์โหลดสำเนาข้อมูลส่วนบุคคลเรียบร้อยแล้ว");
+    } else {
+      setProfileError(res.error || "ไม่สามารถส่งออกข้อมูลได้");
+    }
+  };
+
+  const handleDeleteMyAccount = async () => {
+    setDeletingAccount(true);
+    setProfileError(null);
+    const res = await deleteMyAccountAction(deleteConfirmText);
+    setDeletingAccount(false);
+    if (res.success) {
+      setShowProfileModal(false);
+      setUser(null);
+      setClassrooms([]);
+      router.push("/");
+      router.refresh();
+    } else {
+      setProfileError(res.error || "ไม่สามารถลบบัญชีได้");
+    }
+  };
 
   const handleUpdateProfile = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -672,7 +752,7 @@ export default function AppLayout({
       {/* EDIT PROFILE MODAL */}
       {showProfileModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-white/80 dark:bg-black/80 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out]">
-          <div className="w-full max-w-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-2xl rounded-2xl overflow-hidden">
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-2xl rounded-2xl">
             <div className="p-6 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <UserCog className="size-5 text-indigo-400" />
@@ -799,6 +879,114 @@ export default function AppLayout({
                     router.refresh();
                   }}
                 />
+              </div>
+
+              {/* PDPA Privacy & Rights Management */}
+              <div className="mt-6 pt-6 border-t border-zinc-200 dark:border-zinc-800 space-y-3">
+                <h4 className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase flex items-center gap-1.5">
+                  <ShieldCheck className="size-3.5 text-indigo-400" />
+                  <span>ความเป็นส่วนตัวและสิทธิ PDPA</span>
+                </h4>
+
+                {pdpaNotice && (
+                  <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 text-xs">
+                    {pdpaNotice}
+                  </div>
+                )}
+
+                <label className="flex items-start justify-between gap-3 p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-950/60 cursor-pointer">
+                  <div className="space-y-0.5">
+                    <div className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                      ยินยอมรับอีเมลแจ้งเตือนแบบฝึกหัด
+                    </div>
+                    <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                      เปิด/ปิดเพื่อขอรับหรือถอนความยินยอมรับอีเมลแจ้งเตือนจากผู้สอน
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={emailConsent}
+                    disabled={savingConsent}
+                    onChange={(e) => handleToggleEmailConsent(e.target.checked)}
+                    className="mt-1 size-4 accent-indigo-600 rounded cursor-pointer shrink-0"
+                  />
+                </label>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={openCookieSettings}
+                    className="h-9 text-xs border-zinc-200 dark:border-zinc-800 gap-1.5 cursor-pointer"
+                  >
+                    <Cookie className="size-3.5 text-amber-400" />
+                    <span>ตั้งค่าคุกกี้</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleExportMyData}
+                    disabled={exportingData}
+                    className="h-9 text-xs border-zinc-200 dark:border-zinc-800 gap-1.5 cursor-pointer"
+                  >
+                    {exportingData ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Download className="size-3.5 text-sky-400" />
+                    )}
+                    <span>ส่งออกข้อมูล (JSON)</span>
+                  </Button>
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] pt-1">
+                  <Link
+                    href="/privacy#pdpa-request"
+                    onClick={() => setShowProfileModal(false)}
+                    className="text-indigo-500 hover:underline font-medium"
+                  >
+                    ยื่นคำร้องสิทธิ / แจ้งเหตุรั่วไหล →
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setShowDeleteConfirm(!showDeleteConfirm)}
+                    className="text-red-500 hover:underline font-medium flex items-center gap-1 cursor-pointer"
+                  >
+                    <Trash2 className="size-3" />
+                    <span>ลบบัญชีถาวร</span>
+                  </button>
+                </div>
+
+                {showDeleteConfirm && (
+                  <div className="p-3 rounded-xl bg-red-500/5 border border-red-500/20 space-y-2.5">
+                    <p className="text-[11px] text-red-400 leading-relaxed">
+                      การลบบัญชีจะลบข้อมูลส่วนตัว คะแนน และประวัติการเรียนทั้งหมดอย่างถาวร พิมพ์ <strong>DELETE</strong> เพื่อยืนยัน:
+                    </p>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={deleteConfirmText}
+                        onChange={(e) => setDeleteConfirmText(e.target.value)}
+                        placeholder="พิมพ์ DELETE"
+                        className="flex-1 px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-zinc-950 border border-red-500/30 text-zinc-900 dark:text-zinc-100"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={deletingAccount || deleteConfirmText.trim() !== "DELETE"}
+                        onClick={handleDeleteMyAccount}
+                        className="h-8 px-3 bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
+                      >
+                        {deletingAccount ? (
+                          <Loader2 className="size-3.5 animate-spin" />
+                        ) : (
+                          "ยืนยันลบ"
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>

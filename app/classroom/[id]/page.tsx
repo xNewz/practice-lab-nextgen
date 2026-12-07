@@ -72,13 +72,20 @@ export default async function ClassroomDetailPage({ params }: ClassroomPageProps
       .order("created_at", { ascending: false }),
   ]);
 
+  const canViewAllStudentDetails =
+    user.role === "TEACHER" || user.role === "ADMIN";
+
   const enrollments = (enrollmentsRes.data || [])
     .map((e: any) => ({
       ...mapEnrollment(e)!,
       user: {
         id: e.user?.id as string,
         name: (e.user?.name ?? "") as string,
-        email: (e.user?.email ?? "") as string,
+        // PDPA Data Minimization: do not expose classmates' email addresses to other learners
+        email:
+          canViewAllStudentDetails || e.user?.id === user.id
+            ? ((e.user?.email ?? "") as string)
+            : "",
         image: (e.user?.image ?? null) as string | null,
         badges: (e.user?.badges || []).map((b: any) => ({
           badgeId: b.badge_id as string,
@@ -92,12 +99,18 @@ export default async function ClassroomDetailPage({ params }: ClassroomPageProps
 
   let submissions: any[] = [];
   if (assignmentIds.length > 0) {
-    const { data: submissionsRes } = await supabaseAdmin
+    let subQuery = supabaseAdmin
       .from("submissions")
       .select("*")
       .in("assignment_id", assignmentIds)
       .order("created_at", { ascending: false });
 
+    // PDPA Data Minimization: learners only receive their own submissions, not peers' answers/scores
+    if (!canViewAllStudentDetails) {
+      subQuery = subQuery.eq("student_id", user.id);
+    }
+
+    const { data: submissionsRes } = await subQuery;
     submissions = (submissionsRes || []).map((s: any) => mapSubmission(s)!);
   }
 

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Key, Mail, User, ShieldAlert, Loader2, Zap } from "lucide-react";
 import GoogleLoginButton from "@/components/GoogleLoginButton";
+import { CookieSettingsTrigger } from "@/components/CookieConsent";
 import { cn } from "@/lib/utils";
 
 export default function RegisterPage() {
@@ -18,6 +19,9 @@ export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  // PDPA: must never be pre-checked
+  const [acceptLegal, setAcceptLegal] = useState(false);
+  const [emailConsent, setEmailConsent] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -26,11 +30,17 @@ export default function RegisterPage() {
 
     const formData = new FormData(e.currentTarget);
     formData.set("role", "LEARNER");
+    if (!acceptLegal) {
+      setError("กรุณายอมรับข้อกำหนดการใช้งานและรับทราบนโยบายความเป็นส่วนตัวก่อนสมัครสมาชิก");
+      return;
+    }
 
     startTransition(async () => {
       const result = await registerAction(null, formData);
       if (result.success) {
         setSuccessMsg("สมัครสมาชิกสำเร็จ! กรุณาตรวจสอบกล่องจดหมายในอีเมลของคุณเพื่อยืนยันบัญชี");
+        setAcceptLegal(false);
+        setEmailConsent(false);
         (e.target as HTMLFormElement).reset();
       } else {
         if (result.error) {
@@ -144,6 +154,45 @@ export default function RegisterPage() {
                 )}
               </div>
 
+              {/* PDPA Consents (must NOT be pre-checked) */}
+              <div className="space-y-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/50 p-3.5 text-xs text-zinc-600 dark:text-zinc-300">
+                <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    name="acceptLegal"
+                    checked={acceptLegal}
+                    onChange={(e) => setAcceptLegal(e.target.checked)}
+                    required
+                    className="mt-0.5 size-4 accent-indigo-600 rounded cursor-pointer shrink-0"
+                  />
+                  <span className="leading-relaxed">
+                    ข้าพเจ้าได้อ่านและยอมรับ{" "}
+                    <Link href="/terms" target="_blank" className="text-indigo-500 hover:underline font-semibold">
+                      ข้อกำหนดการใช้งาน
+                    </Link>{" "}
+                    และรับทราบ{" "}
+                    <Link href="/privacy" target="_blank" className="text-indigo-500 hover:underline font-semibold">
+                      นโยบายความเป็นส่วนตัว (PDPA)
+                    </Link>{" "}
+                    <span className="text-red-400">*</span>
+                  </span>
+                </label>
+
+                <label className="flex items-start gap-2.5 cursor-pointer select-none pt-2 border-t border-zinc-200/70 dark:border-zinc-800/70">
+                  <input
+                    type="checkbox"
+                    name="emailConsent"
+                    checked={emailConsent}
+                    onChange={(e) => setEmailConsent(e.target.checked)}
+                    className="mt-0.5 size-4 accent-indigo-600 rounded cursor-pointer shrink-0"
+                  />
+                  <span className="leading-relaxed text-zinc-500 dark:text-zinc-400">
+                    <strong className="text-zinc-700 dark:text-zinc-300">(ไม่บังคับ)</strong>{" "}
+                    ยินยอมรับอีเมลแจ้งเตือนแบบฝึกหัด กำหนดส่งงาน และข่าวสารจากระบบ (สามารถถอนความยินยอมได้ภายหลังในหน้าข้อมูลส่วนตัว)
+                  </span>
+                </label>
+              </div>
+
               <Button
                 type="submit"
                 disabled={isPending}
@@ -176,7 +225,7 @@ export default function RegisterPage() {
                   เข้าสู่ระบบที่นี่
                 </Link>
               </div>
-              <div className="text-center text-[11px] text-zinc-500 flex items-center justify-center gap-2">
+              <div className="text-center text-[11px] text-zinc-500 flex flex-wrap items-center justify-center gap-2">
                 <Link href="/privacy" className="hover:text-indigo-400 hover:underline">
                   นโยบายความเป็นส่วนตัว
                 </Link>
@@ -184,6 +233,8 @@ export default function RegisterPage() {
                 <Link href="/terms" className="hover:text-indigo-400 hover:underline">
                   ข้อกำหนดการใช้งาน
                 </Link>
+                <span>•</span>
+                <CookieSettingsTrigger className="hover:text-indigo-400 hover:underline cursor-pointer" />
               </div>
             </form>
           </CardContent>
