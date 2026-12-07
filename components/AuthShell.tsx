@@ -168,9 +168,9 @@ export default function AuthShell({
                     className="relative z-0 block w-full h-auto pointer-events-none select-none"
                   />
 
-                  {/* Calibrated Needle */}
+                  {/* Calibrated Single Red Needle */}
                   <div
-                    className="absolute w-[2px] bg-red-500 origin-bottom z-10 transition-transform duration-1000 ease-out shadow-[0_0_2px_rgba(0,0,0,0.5)]"
+                    className="absolute w-[2px] bg-red-600 origin-bottom z-10 transition-transform duration-1000 ease-out shadow-[0_0_2px_rgba(0,0,0,0.35)]"
                     style={{
                       left: `${MULTIMETER_DIAL_GEOMETRY.pivotLeftPct}%`,
                       bottom: `${MULTIMETER_DIAL_GEOMETRY.pivotBottomPct}%`,
@@ -179,7 +179,7 @@ export default function AuthShell({
                     }}
                   >
                     <div
-                      className="absolute -top-1 -left-[1px] w-[4px] h-3.5 bg-red-600"
+                      className="absolute -top-0.5 -left-[0.5px] w-[3px] h-3.5 bg-red-600"
                       style={{
                         clipPath: "polygon(50% 0%, 100% 100%, 0% 100%)",
                       }}
