@@ -278,7 +278,13 @@ export async function loginAction(
 }
 
 export async function logoutAction() {
-  await logout();
+  try {
+    await logout();
+    return { success: true };
+  } catch (error) {
+    console.error("Logout action error:", error);
+    return { success: false };
+  }
 }
 
 export async function getSessionAction() {

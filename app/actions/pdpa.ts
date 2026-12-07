@@ -46,15 +46,36 @@ export async function getMyPdpaStatusAction() {
 
   try {
     const supabaseAdmin = createSupabaseAdminClient();
-    const { data, error } = await supabaseAdmin
-      .from("users")
-      .select(
-        "email_consent, email_consent_updated_at, terms_accepted_at, privacy_accepted_at"
-      )
-      .eq("id", session.userId)
-      .maybeSingle();
+    const [{ data, error }, { data: authData }] = await Promise.all([
+      supabaseAdmin
+        .from("users")
+        .select(
+          "email_consent, email_consent_updated_at, terms_accepted_at, privacy_accepted_at"
+        )
+        .eq("id", session.userId)
+        .maybeSingle(),
+      supabaseAdmin.auth.admin.getUserById(session.userId),
+    ]);
 
     if (error) throw error;
+
+    const identities = authData?.user?.identities ?? [];
+    const identityProviders = identities.map((id) => id.provider);
+    const metaProviders = Array.isArray(authData?.user?.app_metadata?.providers)
+      ? (authData.user.app_metadata.providers as string[])
+      : [];
+    const primaryProvider = authData?.user?.app_metadata?.provider as
+      | string
+      | undefined;
+
+    const hasGoogleLinked =
+      identityProviders.includes("google") ||
+      metaProviders.includes("google") ||
+      primaryProvider === "google";
+    const hasEmailPassword =
+      identityProviders.includes("email") ||
+      metaProviders.includes("email") ||
+      primaryProvider === "email";
 
     return {
       success: true,
@@ -63,6 +84,8 @@ export async function getMyPdpaStatusAction() {
         emailConsentUpdatedAt: data?.email_consent_updated_at ?? null,
         termsAcceptedAt: data?.terms_accepted_at ?? null,
         privacyAcceptedAt: data?.privacy_accepted_at ?? null,
+        hasGoogleLinked,
+        hasEmailPassword,
       },
     };
   } catch {
