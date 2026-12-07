@@ -808,6 +808,19 @@ export default function CircuitPlayground() {
 
   const hoveredBus = hoveredHole ? getBreadboardBus(hoveredHole) : null;
 
+  const burntLeds = useMemo(
+    () =>
+      isSimulating
+        ? components
+            .filter((c) => c.type === "led" && simResult.ledStates[c.id]?.isBurnt)
+            .map((c) => ({
+              id: c.id,
+              currentMa: simResult.ledStates[c.id].currentMa,
+            }))
+        : [],
+    [components, simResult.ledStates, isSimulating]
+  );
+
   const handleHoleClick = (holeId: string) => {
     setStatusNotice(null);
 
@@ -1151,7 +1164,20 @@ export default function CircuitPlayground() {
           </div>
         )}
 
-        {statusNotice && !simResult.shortCircuitAlert && (
+        {burntLeds.length > 0 && !simResult.shortCircuitAlert && (
+          <div className="rounded-xl border border-orange-500/50 bg-linear-to-r from-red-500/15 via-orange-500/15 to-amber-500/10 p-3.5 text-xs sm:text-sm text-red-700 dark:text-orange-200 flex items-center gap-2.5 font-semibold shadow-xs">
+            <Flame className="size-5 shrink-0 text-orange-500 animate-pulse" />
+            <span>
+              หลอด LED ไหม้ / ขาด! กระแสไหล{" "}
+              <strong className="font-mono text-red-600 dark:text-red-300">
+                {burntLeds[0].currentMa.toFixed(1)} mA
+              </strong>{" "}
+              (เกินพิกัดสูงสุด 30 mA) — เพิ่มค่าตัวต้านทานอนุกรม (เช่น 220Ω–470Ω) หรือปรับแรงดันลง
+            </span>
+          </div>
+        )}
+
+        {statusNotice && !simResult.shortCircuitAlert && burntLeds.length === 0 && (
           <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 px-3.5 py-2.5 text-xs text-zinc-600 dark:text-zinc-300 flex items-center justify-between gap-2">
             <span>{statusNotice}</span>
             {wireStartHole && (
@@ -2146,27 +2172,66 @@ export default function CircuitPlayground() {
                                 strokeLinecap="round"
                               />
                             )}
-                            {/* Burnt Crack Warning */}
+                            {/* Dramatic Tinkercad-style Explosion Starburst, Smoke Puffs & High-Contrast Burn Badge */}
                             {burnt && (
-                              <g>
-                                <path
-                                  d={`M ${cx - 5} ${ledTopY - 6} L ${cx + 1} ${ledTopY} L ${cx - 3} ${ledTopY + 5} L ${cx + 4} ${ledTopY + 8}`}
-                                  fill="none"
+                              <g pointerEvents="none">
+                                {/* Hot fiery overload glow */}
+                                <circle
+                                  cx={cx}
+                                  cy={ledTopY}
+                                  r="24"
+                                  fill="rgba(239, 68, 68, 0.35)"
+                                  className="animate-pulse"
+                                />
+                                {/* Rising Smoke Clouds */}
+                                <circle cx={cx - 8} cy={ledTopY - 19} r="6.5" fill="#52525b" opacity="0.65" />
+                                <circle cx={cx + 5} cy={ledTopY - 23} r="8" fill="#3f3f46" opacity="0.6" />
+                                <circle cx={cx - 1} cy={ledTopY - 30} r="6" fill="#71717a" opacity="0.45" />
+
+                                {/* Jagged Orange-Red Explosion Starburst */}
+                                <polygon
+                                  points={`${cx},${ledTopY - 18} ${cx + 5},${ledTopY - 7} ${cx + 16},${ledTopY - 11} ${cx + 9},${ledTopY} ${cx + 18},${ledTopY + 8} ${cx + 5},${ledTopY + 6} ${cx + 1},${ledTopY + 15} ${cx - 5},${ledTopY + 6} ${cx - 17},${ledTopY + 9} ${cx - 9},${ledTopY} ${cx - 16},${ledTopY - 11} ${cx - 5},${ledTopY - 7}`}
+                                  fill="#f97316"
                                   stroke="#ef4444"
-                                  strokeWidth="1.8"
+                                  strokeWidth="1.2"
+                                />
+                                {/* Inner Yellow Spark Flash */}
+                                <polygon
+                                  points={`${cx},${ledTopY - 11} ${cx + 3},${ledTopY - 4} ${cx + 10},${ledTopY - 6} ${cx + 5},${ledTopY} ${cx + 10},${ledTopY + 5} ${cx + 3},${ledTopY + 3} ${cx},${ledTopY + 9} ${cx - 3},${ledTopY + 3} ${cx - 10},${ledTopY + 5} ${cx - 5},${ledTopY} ${cx - 10},${ledTopY - 6} ${cx - 3},${ledTopY - 4}`}
+                                  fill="#fde047"
+                                />
+                                {/* Charred Dome Cracks */}
+                                <path
+                                  d={`M ${cx - 6} ${ledTopY - 7} L ${cx + 1} ${ledTopY - 1} L ${cx - 3} ${ledTopY + 4} L ${cx + 5} ${ledTopY + 9}`}
+                                  fill="none"
+                                  stroke="#18181b"
+                                  strokeWidth="2.2"
                                   strokeLinecap="round"
                                 />
-                                <text
-                                  x={cx}
-                                  y={ledTopY - 16}
-                                  textAnchor="middle"
-                                  fill="#ef4444"
-                                  fontSize="11"
-                                  fontWeight="900"
-                                  fontFamily="monospace"
-                                >
-                                  BURNT!
-                                </text>
+                                {/* Bold Red BURN! + Current Pill Badge */}
+                                <g transform={`translate(${cx}, ${ledTopY - 36})`}>
+                                  <rect
+                                    x="-44"
+                                    y="-10"
+                                    width="88"
+                                    height="18"
+                                    rx="6"
+                                    fill="#dc2626"
+                                    stroke="#fef08a"
+                                    strokeWidth="1.5"
+                                  />
+                                  <text
+                                    x="0"
+                                    y="2.2"
+                                    textAnchor="middle"
+                                    fill="#ffffff"
+                                    fontSize="9.5"
+                                    fontWeight="900"
+                                    fontFamily="monospace"
+                                  >
+                                    BURN! {evalState.currentMa.toFixed(0)}mA
+                                  </text>
+                                </g>
                               </g>
                             )}
                           </g>
