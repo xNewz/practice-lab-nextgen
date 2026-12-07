@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Cpu,
@@ -157,6 +157,29 @@ function getHoleCoords(holeId: string): { x: number; y: number } | null {
     return { x: xForCol(col), y: 236 + rIdx * 20 };
   }
   return null;
+}
+
+const ROW_TRACKS: { y: number; makeId: (col: number) => string }[] = [
+  { y: 48, makeId: (c) => `TR+-${c}` },
+  { y: 70, makeId: (c) => `TR--${c}` },
+  ...TOP_ROWS.map((r, i) => ({ y: 112 + i * 20, makeId: (c: number) => `T-${c}-${r}` })),
+  ...BOT_ROWS.map((r, i) => ({ y: 236 + i * 20, makeId: (c: number) => `B-${c}-${r}` })),
+  { y: 342, makeId: (c) => `BR+-${c}` },
+  { y: 364, makeId: (c) => `BR--${c}` },
+];
+
+function findNearestHole(svgX: number, svgY: number): string {
+  const col = Math.max(1, Math.min(30, Math.round((svgX - 196) / 28) + 1));
+  let bestTrack = ROW_TRACKS[2];
+  let bestDist = Infinity;
+  for (const track of ROW_TRACKS) {
+    const d = Math.abs(svgY - track.y);
+    if (d < bestDist) {
+      bestDist = d;
+      bestTrack = track;
+    }
+  }
+  return bestTrack.makeId(col);
 }
 
 function parseHoleId(holeId: string) {
@@ -514,6 +537,240 @@ export default function CircuitPlayground() {
   const [selectedId, setSelectedId] = useState<string | null>("res-1");
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [showLabels, setShowLabels] = useState<boolean>(true);
+  const [activeDrag, setActiveDrag] = useState<{
+    kind: string;
+    targetId?: string;
+    snapHoles: string[];
+  } | null>(null);
+
+  type DragSession =
+    | {
+        kind: "comp-body";
+        compId: string;
+        compType: PlacedComponent["type"];
+        startClientX: number;
+        startClientY: number;
+        startSvgX: number;
+        startSvgY: number;
+        origAx: number;
+        origAy: number;
+        origBx: number;
+        origBy: number;
+        hasMoved: boolean;
+      }
+    | {
+        kind: "comp-pin";
+        compId: string;
+        pinKey: "pinA" | "pinB";
+        otherPinHole: string;
+        startClientX: number;
+        startClientY: number;
+        hasMoved: boolean;
+      }
+    | {
+        kind: "wire-end";
+        wireId: string;
+        endKey: "from" | "to";
+        otherHole: string;
+        startClientX: number;
+        startClientY: number;
+        hasMoved: boolean;
+      }
+    | {
+        kind: "probe";
+        probe: "red" | "black";
+        startClientX: number;
+        startClientY: number;
+        hasMoved: boolean;
+      };
+
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const dragRef = useRef<DragSession | null>(null);
+
+  const clientToSvg = useCallback((clientX: number, clientY: number) => {
+    const svg = svgRef.current;
+    if (!svg) return null;
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return null;
+    const pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    const mapped = pt.matrixTransform(ctm.inverse());
+    return { x: mapped.x, y: mapped.y };
+  }, []);
+
+  useEffect(() => {
+    if (!activeDrag) return;
+
+    const handlePointerMove = (e: PointerEvent) => {
+      const s = dragRef.current;
+      if (!s) return;
+      const distMoved = Math.hypot(e.clientX - s.startClientX, e.clientY - s.startClientY);
+      if (!s.hasMoved && distMoved < 5) return;
+      s.hasMoved = true;
+
+      const svgPt = clientToSvg(e.clientX, e.clientY);
+      if (!svgPt) return;
+
+      if (s.kind === "comp-body") {
+        const dx = svgPt.x - s.startSvgX;
+        const dy = svgPt.y - s.startSvgY;
+        const nextA = findNearestHole(s.origAx + dx, s.origAy + dy);
+        const pA = getHoleCoords(nextA);
+        if (!pA) return;
+        const deltaX = pA.x - s.origAx;
+        const deltaY = pA.y - s.origAy;
+        const nextB = findNearestHole(s.origBx + deltaX, s.origBy + deltaY);
+        if (nextA === nextB) return;
+
+        setComponents((prev) =>
+          prev.map((c) =>
+            c.id === s.compId ? { ...c, pinA: nextA, pinB: nextB } : c
+          )
+        );
+        setActiveDrag({ kind: s.kind, targetId: s.compId, snapHoles: [nextA, nextB] });
+        setStatusNotice(`ย้ายตำแหน่งไปที่ ${nextA} ↔ ${nextB}`);
+      } else if (s.kind === "comp-pin") {
+        const nextHole = findNearestHole(svgPt.x, svgPt.y);
+        if (nextHole === s.otherPinHole) return;
+        setComponents((prev) =>
+          prev.map((c) =>
+            c.id === s.compId ? { ...c, [s.pinKey]: nextHole } : c
+          )
+        );
+        setActiveDrag({ kind: s.kind, targetId: s.compId, snapHoles: [nextHole] });
+        setStatusNotice(`ย้ายขาอุปกรณ์ไปที่ ${nextHole}`);
+      } else if (s.kind === "wire-end") {
+        const nextHole = findNearestHole(svgPt.x, svgPt.y);
+        if (nextHole === s.otherHole) return;
+        setWires((prev) =>
+          prev.map((w) =>
+            w.id === s.wireId ? { ...w, [s.endKey]: nextHole } : w
+          )
+        );
+        setActiveDrag({ kind: s.kind, targetId: s.wireId, snapHoles: [nextHole] });
+        setStatusNotice(`ย้ายปลายสายไฟไปที่ ${nextHole}`);
+      } else if (s.kind === "probe") {
+        const nextHole = findNearestHole(svgPt.x, svgPt.y);
+        if (s.probe === "red") {
+          setProbeRedHole(nextHole);
+          setStatusNotice(`สายวัดสีแดง (+) ที่จุด ${nextHole}`);
+        } else {
+          setProbeBlackHole(nextHole);
+          setStatusNotice(`สายวัดสีดำ (−) ที่จุด ${nextHole}`);
+        }
+        setActiveDrag({ kind: s.kind, snapHoles: [nextHole] });
+      }
+    };
+
+    const handlePointerUp = () => {
+      const s = dragRef.current;
+      dragRef.current = null;
+      setActiveDrag(null);
+      if (!s) return;
+
+      if (!s.hasMoved && s.kind === "comp-body" && s.compType === "switch") {
+        setComponents((prev) =>
+          prev.map((item) =>
+            item.id === s.compId ? { ...item, isClosed: !item.isClosed } : item
+          )
+        );
+      }
+    };
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerUp);
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerUp);
+    };
+  }, [activeDrag !== null, clientToSvg]);
+
+  const startCompBodyDrag = (
+    e: React.PointerEvent,
+    comp: PlacedComponent
+  ) => {
+    e.stopPropagation();
+    setSelectedId(comp.id);
+    setTool("select");
+    const p1 = getHoleCoords(comp.pinA);
+    const p2 = getHoleCoords(comp.pinB);
+    const svgPt = clientToSvg(e.clientX, e.clientY);
+    if (!p1 || !p2 || !svgPt) return;
+
+    dragRef.current = {
+      kind: "comp-body",
+      compId: comp.id,
+      compType: comp.type,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startSvgX: svgPt.x,
+      startSvgY: svgPt.y,
+      origAx: p1.x,
+      origAy: p1.y,
+      origBx: p2.x,
+      origBy: p2.y,
+      hasMoved: false,
+    };
+    setActiveDrag({ kind: "comp-body", targetId: comp.id, snapHoles: [comp.pinA, comp.pinB] });
+  };
+
+  const startCompPinDrag = (
+    e: React.PointerEvent,
+    comp: PlacedComponent,
+    pinKey: "pinA" | "pinB"
+  ) => {
+    e.stopPropagation();
+    setSelectedId(comp.id);
+    setTool("select");
+    const otherPinHole = pinKey === "pinA" ? comp.pinB : comp.pinA;
+    dragRef.current = {
+      kind: "comp-pin",
+      compId: comp.id,
+      pinKey,
+      otherPinHole,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      hasMoved: false,
+    };
+    setActiveDrag({ kind: "comp-pin", targetId: comp.id, snapHoles: [comp[pinKey]] });
+  };
+
+  const startWireDrag = (
+    e: React.PointerEvent,
+    wire: JumperWire,
+    endKey: "from" | "to"
+  ) => {
+    e.stopPropagation();
+    setSelectedId(wire.id);
+    setTool("select");
+    dragRef.current = {
+      kind: "wire-end",
+      wireId: wire.id,
+      endKey,
+      otherHole: endKey === "from" ? wire.to : wire.from,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      hasMoved: false,
+    };
+    setActiveDrag({ kind: "wire-end", targetId: wire.id, snapHoles: [wire[endKey]] });
+  };
+
+  const startProbeDrag = (e: React.PointerEvent, probe: "red" | "black") => {
+    e.stopPropagation();
+    setTool("select");
+    const curHole = probe === "red" ? probeRedHole : probeBlackHole;
+    dragRef.current = {
+      kind: "probe",
+      probe,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      hasMoved: false,
+    };
+    setActiveDrag({ kind: "probe", snapHoles: curHole ? [curHole] : [] });
+  };
 
   const loadPreset = (key: PresetKey) => {
     const p = PRESETS[key];
@@ -929,7 +1186,7 @@ export default function CircuitPlayground() {
                   ? "โหมดสายวัดดำ (−): แตะรูบน Breadboard ที่ต้องการอ้างอิง"
                   : tool.startsWith("place-")
                   ? "โหมดวางอุปกรณ์: แตะรูบน Breadboard เพื่อวางอุปกรณ์ (กดปุ่มแนววางเพื่อสลับ แนวนอน/แนวตั้ง)"
-                  : "ชี้เมาส์ที่รูบน Breadboard เพื่อดูเส้นทางเชื่อมต่อภายใน · คลิกตัวอุปกรณ์เพื่อปรับค่า หรือคลิกสวิตช์เพื่อเปิด/ปิด"}
+                  : "ลากตัวอุปกรณ์ ขาอุปกรณ์ ปลายสายไฟ หรือหัวโพรบมิเตอร์เพื่อย้ายตำแหน่งได้ทันที · คลิกสวิตช์เพื่อเปิด/ปิด"}
               </span>
               <div className="flex items-center gap-1.5 ml-auto">
                 <button
@@ -955,8 +1212,10 @@ export default function CircuitPlayground() {
             <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-[radial-gradient(ellipse_at_top,#e5e7eb_0%,#d4d4d8_100%)] dark:bg-[radial-gradient(ellipse_at_top,#1e293b_0%,#09090b_100%)] p-2 sm:p-5 shadow-inner overflow-x-auto">
               <div className="min-w-[880px]">
                 <svg
+                  ref={svgRef}
                   viewBox="0 0 1070 440"
                   className="w-full h-auto select-none overflow-visible"
+                  style={{ touchAction: activeDrag ? "none" : "pan-x pan-y" }}
                   xmlns="http://www.w3.org/2000/svg"
                 >
                   <defs>
@@ -1290,6 +1549,7 @@ export default function CircuitPlayground() {
                     );
                   })}
 
+                  <g pointerEvents={tool === "select" ? "auto" : "none"}>
                   {/* 3D Arched Jumper Wires (With Board Cast Shadow + Tubular Specular Shine) */}
                   {wires.map((w) => {
                     const p1 = getHoleCoords(w.from);
@@ -1347,11 +1607,29 @@ export default function CircuitPlayground() {
                           strokeWidth="1.5"
                           strokeLinecap="round"
                         />
-                        {/* DuPont insulation boots + metallic tinned pins entering sockets */}
+                        {/* DuPont insulation boots + metallic tinned pins entering sockets (Draggable endpoints!) */}
                         <line x1={p1.x} y1={p1.y} x2={p1.x} y2={p1.y - 4} stroke="#d4d4d8" strokeWidth="2.4" strokeLinecap="round" />
                         <line x1={p2.x} y1={p2.y} x2={p2.x} y2={p2.y - 4} stroke="#d4d4d8" strokeWidth="2.4" strokeLinecap="round" />
-                        <circle cx={p1.x} cy={p1.y - 4} r="3.4" fill={w.color} stroke="#18181b" strokeWidth="0.9" />
-                        <circle cx={p2.x} cy={p2.y - 4} r="3.4" fill={w.color} stroke="#18181b" strokeWidth="0.9" />
+                        <circle
+                          cx={p1.x}
+                          cy={p1.y - 4}
+                          r={isSel ? 6 : 4}
+                          fill={w.color}
+                          stroke={isSel ? "#f59e0b" : "#fff"}
+                          strokeWidth={isSel ? "2" : "1"}
+                          className="cursor-grab active:cursor-grabbing"
+                          onPointerDown={(e) => startWireDrag(e, w, "from")}
+                        />
+                        <circle
+                          cx={p2.x}
+                          cy={p2.y - 4}
+                          r={isSel ? 6 : 4}
+                          fill={w.color}
+                          stroke={isSel ? "#f59e0b" : "#fff"}
+                          strokeWidth={isSel ? "2" : "1"}
+                          className="cursor-grab active:cursor-grabbing"
+                          onPointerDown={(e) => startWireDrag(e, w, "to")}
+                        />
                       </g>
                     );
                   })}
@@ -1401,12 +1679,8 @@ export default function CircuitPlayground() {
                         return (
                           <g
                             key={comp.id}
-                            className="cursor-pointer"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedId(comp.id);
-                              setTool("select");
-                            }}
+                            className="cursor-grab active:cursor-grabbing"
+                            onPointerDown={(e) => startCompBodyDrag(e, comp)}
                           >
                             {/* Arched Red (+) & Black (−) Battery Snap Wires */}
                             <path
@@ -1547,9 +1821,27 @@ export default function CircuitPlayground() {
                               </text>
                             </g>
 
-                            {/* Socket Pins */}
-                            <circle cx={p1.x} cy={p1.y - 3} r="4.2" fill="#ef4444" stroke="#fff" strokeWidth="1.1" />
-                            <circle cx={p2.x} cy={p2.y - 3} r="4.2" fill="#18181b" stroke="#fff" strokeWidth="1.1" />
+                            {/* Socket Pins (Draggable) */}
+                            <circle
+                              cx={p1.x}
+                              cy={p1.y - 3}
+                              r={isSel ? 6 : 4.5}
+                              fill="#ef4444"
+                              stroke={isSel ? "#f59e0b" : "#fff"}
+                              strokeWidth={isSel ? "2" : "1.1"}
+                              className="cursor-grab active:cursor-grabbing"
+                              onPointerDown={(e) => startCompPinDrag(e, comp, "pinA")}
+                            />
+                            <circle
+                              cx={p2.x}
+                              cy={p2.y - 3}
+                              r={isSel ? 6 : 4.5}
+                              fill="#18181b"
+                              stroke={isSel ? "#f59e0b" : "#fff"}
+                              strokeWidth={isSel ? "2" : "1.1"}
+                              className="cursor-grab active:cursor-grabbing"
+                              onPointerDown={(e) => startCompPinDrag(e, comp, "pinB")}
+                            />
                           </g>
                         );
                       }
@@ -1559,12 +1851,8 @@ export default function CircuitPlayground() {
                       return (
                         <g
                           key={comp.id}
-                          className="cursor-pointer"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedId(comp.id);
-                            setTool("select");
-                          }}
+                          className="cursor-grab active:cursor-grabbing"
+                          onPointerDown={(e) => startCompBodyDrag(e, comp)}
                         >
                           <path
                             d={`M ${p1.x} ${p1.y} Q ${p1.x} ${podY + 14} ${cx - 18} ${podY + 10}`}
@@ -1604,8 +1892,26 @@ export default function CircuitPlayground() {
                               +{comp.voltage ?? 9}V DC
                             </text>
                           </g>
-                          <circle cx={p1.x} cy={p1.y} r="4" fill="#ef4444" stroke="#fff" strokeWidth="1" />
-                          <circle cx={p2.x} cy={p2.y} r="4" fill="#18181b" stroke="#fff" strokeWidth="1" />
+                          <circle
+                            cx={p1.x}
+                            cy={p1.y}
+                            r={isSel ? 6 : 4.2}
+                            fill="#ef4444"
+                            stroke={isSel ? "#f59e0b" : "#fff"}
+                            strokeWidth={isSel ? "2" : "1"}
+                            className="cursor-grab active:cursor-grabbing"
+                            onPointerDown={(e) => startCompPinDrag(e, comp, "pinA")}
+                          />
+                          <circle
+                            cx={p2.x}
+                            cy={p2.y}
+                            r={isSel ? 6 : 4.2}
+                            fill="#18181b"
+                            stroke={isSel ? "#f59e0b" : "#fff"}
+                            strokeWidth={isSel ? "2" : "1"}
+                            className="cursor-grab active:cursor-grabbing"
+                            onPointerDown={(e) => startCompPinDrag(e, comp, "pinB")}
+                          />
                         </g>
                       );
                     }
@@ -1631,12 +1937,8 @@ export default function CircuitPlayground() {
                       return (
                         <g
                           key={comp.id}
-                          className="cursor-pointer"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedId(comp.id);
-                            setTool("select");
-                          }}
+                          className="cursor-grab active:cursor-grabbing"
+                          onPointerDown={(e) => startCompBodyDrag(e, comp)}
                         >
                           <defs>
                             <clipPath id={clipId}>
@@ -1691,9 +1993,27 @@ export default function CircuitPlayground() {
                             </g>
                           </g>
 
-                          {/* Metallic socket contact rings */}
-                          <circle cx={p1.x} cy={p1.y} r="3.4" fill="#d4d4d8" stroke="#3f3f46" strokeWidth="1" />
-                          <circle cx={p2.x} cy={p2.y} r="3.4" fill="#d4d4d8" stroke="#3f3f46" strokeWidth="1" />
+                          {/* Metallic socket contact rings (Draggable resistor legs!) */}
+                          <circle
+                            cx={p1.x}
+                            cy={p1.y}
+                            r={isSel ? 6 : 4}
+                            fill="#d4d4d8"
+                            stroke={isSel ? "#f59e0b" : "#3f3f46"}
+                            strokeWidth={isSel ? "2" : "1"}
+                            className="cursor-grab active:cursor-grabbing"
+                            onPointerDown={(e) => startCompPinDrag(e, comp, "pinA")}
+                          />
+                          <circle
+                            cx={p2.x}
+                            cy={p2.y}
+                            r={isSel ? 6 : 4}
+                            fill="#d4d4d8"
+                            stroke={isSel ? "#f59e0b" : "#3f3f46"}
+                            strokeWidth={isSel ? "2" : "1"}
+                            className="cursor-grab active:cursor-grabbing"
+                            onPointerDown={(e) => startCompPinDrag(e, comp, "pinB")}
+                          />
 
                           {/* Floating Crisp Label Tag */}
                           {(showLabels || isSel) && (
@@ -1734,12 +2054,8 @@ export default function CircuitPlayground() {
                       return (
                         <g
                           key={comp.id}
-                          className="cursor-pointer"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedId(comp.id);
-                            setTool("select");
-                          }}
+                          className="cursor-grab active:cursor-grabbing"
+                          onPointerDown={(e) => startCompBodyDrag(e, comp)}
                         >
                           {/* Anode (+) longer bent lead & Cathode (−) lead rising up to LED skirt */}
                           <path
@@ -1859,9 +2175,27 @@ export default function CircuitPlayground() {
                             )}
                           </g>
 
-                          {/* Anode (+) / Cathode (−) Pin Rings */}
-                          <circle cx={p1.x} cy={p1.y} r="3.6" fill="#ef4444" stroke="#fff" strokeWidth="0.9" />
-                          <circle cx={p2.x} cy={p2.y} r="3.6" fill="#52525b" stroke="#fff" strokeWidth="0.9" />
+                          {/* Anode (+) / Cathode (−) Pin Rings (Draggable individual legs) */}
+                          <circle
+                            cx={p1.x}
+                            cy={p1.y}
+                            r={isSel ? 6 : 4}
+                            fill="#ef4444"
+                            stroke={isSel ? "#f59e0b" : "#fff"}
+                            strokeWidth={isSel ? "2" : "0.9"}
+                            className="cursor-grab active:cursor-grabbing"
+                            onPointerDown={(e) => startCompPinDrag(e, comp, "pinA")}
+                          />
+                          <circle
+                            cx={p2.x}
+                            cy={p2.y}
+                            r={isSel ? 6 : 4}
+                            fill="#52525b"
+                            stroke={isSel ? "#f59e0b" : "#fff"}
+                            strokeWidth={isSel ? "2" : "0.9"}
+                            className="cursor-grab active:cursor-grabbing"
+                            onPointerDown={(e) => startCompPinDrag(e, comp, "pinB")}
+                          />
 
                           {(showLabels || isSel) && !burnt && (
                             <g transform={`translate(${cx}, ${ledTopY - 22})`} pointerEvents="none">
@@ -1883,25 +2217,14 @@ export default function CircuitPlayground() {
                       );
                     }
 
-                    // 4. 3D MECHANICAL SLIDE SWITCH (Brushed Steel Casing + Raised Ribbed Slider Knob!)
+                    // 4. 3D MECHANICAL SLIDE SWITCH (Click to toggle ON/OFF, or Drag to move!)
                     if (comp.type === "switch") {
                       const closed = Boolean(comp.isClosed);
                       return (
                         <g
                           key={comp.id}
-                          className="cursor-pointer"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedId(comp.id);
-                            setTool("select");
-                            setComponents((prev) =>
-                              prev.map((item) =>
-                                item.id === comp.id
-                                  ? { ...item, isClosed: !item.isClosed }
-                                  : item
-                              )
-                            );
-                          }}
+                          className="cursor-grab active:cursor-grabbing"
+                          onPointerDown={(e) => startCompBodyDrag(e, comp)}
                         >
                           {/* Bent Chrome Pins */}
                           <path
@@ -1989,8 +2312,26 @@ export default function CircuitPlayground() {
                             </g>
                           </g>
 
-                          <circle cx={p1.x} cy={p1.y} r="3.4" fill="#d4d4d8" stroke="#3f3f46" strokeWidth="1" />
-                          <circle cx={p2.x} cy={p2.y} r="3.4" fill="#d4d4d8" stroke="#3f3f46" strokeWidth="1" />
+                          <circle
+                            cx={p1.x}
+                            cy={p1.y}
+                            r={isSel ? 6 : 4}
+                            fill="#d4d4d8"
+                            stroke={isSel ? "#f59e0b" : "#3f3f46"}
+                            strokeWidth={isSel ? "2" : "1"}
+                            className="cursor-grab active:cursor-grabbing"
+                            onPointerDown={(e) => startCompPinDrag(e, comp, "pinA")}
+                          />
+                          <circle
+                            cx={p2.x}
+                            cy={p2.y}
+                            r={isSel ? 6 : 4}
+                            fill="#d4d4d8"
+                            stroke={isSel ? "#f59e0b" : "#3f3f46"}
+                            strokeWidth={isSel ? "2" : "1"}
+                            className="cursor-grab active:cursor-grabbing"
+                            onPointerDown={(e) => startCompPinDrag(e, comp, "pinB")}
+                          />
 
                           {(showLabels || isSel) && (
                             <g transform={`translate(${cx}, ${cy - 30})`} pointerEvents="none">
@@ -2015,12 +2356,35 @@ export default function CircuitPlayground() {
                     return null;
                   })}
 
-                  {/* 3D Multimeter Red (+) & Black (−) Test Probes with Trailing Silicone Leads */}
+                  {/* Active Drag Snap Highlight Rings */}
+                  {activeDrag?.snapHoles.map((holeId, idx) => {
+                    const sp = getHoleCoords(holeId);
+                    if (!sp) return null;
+                    return (
+                      <circle
+                        key={`snap-${holeId}-${idx}`}
+                        cx={sp.x}
+                        cy={sp.y}
+                        r="11"
+                        fill="rgba(245, 158, 11, 0.25)"
+                        stroke="#f59e0b"
+                        strokeWidth="2.2"
+                        pointerEvents="none"
+                      />
+                    );
+                  })}
+
+                  {/* Draggable Multimeter Red (+) & Black (−) Test Probes with Trailing Silicone Leads */}
                   {probeRedHole && (() => {
                     const pt = getHoleCoords(probeRedHole);
                     if (!pt) return null;
                     return (
-                      <g pointerEvents="none" filter="url(#compShadow)">
+                      <g
+                        filter="url(#compShadow)"
+                        className="cursor-grab active:cursor-grabbing"
+                        onPointerDown={(e) => startProbeDrag(e, "red")}
+                      >
+                        <circle cx={pt.x + 18} cy={pt.y - 26} r="22" fill="transparent" />
                         {/* Contact Glow Ring */}
                         <circle cx={pt.x} cy={pt.y} r="7" fill="rgba(239,68,68,0.28)" stroke="#ef4444" strokeWidth="1.8" />
                         {/* Trailing Curved Silicone Cable going off to the right Meter */}
@@ -2031,6 +2395,7 @@ export default function CircuitPlayground() {
                           strokeWidth="3.6"
                           strokeLinecap="round"
                           opacity="0.88"
+                          pointerEvents="none"
                         />
                         {/* Tapered Chrome Needle Tip entering socket */}
                         <line x1={pt.x} y1={pt.y} x2={pt.x + 11} y2={pt.y - 18} stroke="url(#metalLeadGrad)" strokeWidth="2.6" strokeLinecap="round" />
@@ -2053,7 +2418,12 @@ export default function CircuitPlayground() {
                     const pt = getHoleCoords(probeBlackHole);
                     if (!pt) return null;
                     return (
-                      <g pointerEvents="none" filter="url(#compShadow)">
+                      <g
+                        filter="url(#compShadow)"
+                        className="cursor-grab active:cursor-grabbing"
+                        onPointerDown={(e) => startProbeDrag(e, "black")}
+                      >
+                        <circle cx={pt.x - 18} cy={pt.y - 26} r="22" fill="transparent" />
                         <circle cx={pt.x} cy={pt.y} r="7" fill="rgba(24,24,27,0.28)" stroke="#27272a" strokeWidth="1.8" />
                         {/* Trailing Curved Silicone Cable going off to the right Meter */}
                         <path
@@ -2063,6 +2433,7 @@ export default function CircuitPlayground() {
                           strokeWidth="3.6"
                           strokeLinecap="round"
                           opacity="0.85"
+                          pointerEvents="none"
                         />
                         {/* Tapered Chrome Needle Tip entering socket */}
                         <line x1={pt.x} y1={pt.y} x2={pt.x - 11} y2={pt.y - 18} stroke="url(#metalLeadGrad)" strokeWidth="2.6" strokeLinecap="round" />
@@ -2079,6 +2450,7 @@ export default function CircuitPlayground() {
                       </g>
                     );
                   })()}
+                  </g>
                 </svg>
               </div>
             </div>
