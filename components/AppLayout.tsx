@@ -2,11 +2,11 @@
 
 import React, { useState, useEffect, useRef, startTransition } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Calculator,
   Award,
-  Zap,
   LogOut,
   GraduationCap,
   Presentation,
@@ -337,9 +337,14 @@ export default function AppLayout({
             <div className="flex h-14 sm:h-16 items-center justify-between gap-2 sm:gap-4">
               {/* Brand */}
               <Link href="/" className="flex items-center gap-2 group cursor-pointer shrink-0">
-                <div className="p-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 group-hover:border-amber-500/50 transition-colors">
-                  <Zap className="size-4 text-amber-500" />
-                </div>
+                <Image
+                  src="/icon.svg"
+                  alt="Practice-Lab"
+                  width={32}
+                  height={32}
+                  unoptimized
+                  className="size-7 sm:size-8 rounded-lg shrink-0 transition-transform group-hover:scale-105"
+                />
                 <span className="font-black text-sm sm:text-base tracking-tight text-zinc-950 dark:text-zinc-50">
                   Practice-Lab
                 </span>
@@ -393,10 +398,15 @@ export default function AppLayout({
         {/* Top brand & navigation */}
         <div className="p-4 space-y-6 overflow-y-auto flex-1">
           {/* Logo */}
-          <Link href="/classroom" className="flex items-center gap-2 group px-2">
-            <div className="p-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/20 group-hover:border-indigo-500/40 transition-colors">
-              <Zap className="size-5 text-indigo-400 animate-pulse" />
-            </div>
+          <Link href="/classroom" className="flex items-center gap-2.5 group px-2">
+            <Image
+              src="/icon.svg"
+              alt="Practice-Lab"
+              width={28}
+              height={28}
+              unoptimized
+              className="size-7 rounded-lg shrink-0 transition-transform group-hover:scale-105"
+            />
             <span className="font-black text-base bg-gradient-to-r from-zinc-900 via-zinc-700 to-zinc-500 dark:from-zinc-100 dark:via-zinc-200 dark:to-zinc-400 text-transparent bg-clip-text font-heading uppercase tracking-wider">
               Practice-Lab
             </span>
@@ -555,8 +565,15 @@ export default function AppLayout({
             <Menu className="size-5" />
           </Button>
 
-          <Link href="/classroom" className="flex items-center gap-1.5">
-            <Zap className="size-4 text-indigo-400" />
+          <Link href="/classroom" className="flex items-center gap-2">
+            <Image
+              src="/icon.svg"
+              alt="Practice-Lab"
+              width={24}
+              height={24}
+              unoptimized
+              className="size-6 rounded-md shrink-0"
+            />
             <span className="font-extrabold text-sm uppercase tracking-wider text-zinc-800 dark:text-zinc-200">
               Practice-Lab
             </span>
@@ -588,8 +605,15 @@ export default function AppLayout({
             <div className="space-y-6">
               {/* Header inside drawer */}
               <div className="flex items-center justify-between pb-2 border-b border-zinc-200 dark:border-zinc-900">
-                <div className="flex items-center gap-1.5">
-                  <Zap className="size-4 text-indigo-400" />
+                <div className="flex items-center gap-2">
+                  <Image
+                    src="/icon.svg"
+                    alt="Practice-Lab"
+                    width={24}
+                    height={24}
+                    unoptimized
+                    className="size-6 rounded-md shrink-0"
+                  />
                   <span className="font-extrabold text-xs uppercase tracking-wider text-zinc-800 dark:text-zinc-200">Menu</span>
                 </div>
                 <Button
