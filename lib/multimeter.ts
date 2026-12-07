@@ -122,3 +122,26 @@ export function generateMultimeterChoices(correctFormatted: string, correctRange
   }
   return Array.from(set).sort(() => Math.random() - 0.5);
 }
+
+/** Calibrated pixel-accurate dial geometry for public/multimeter_bg.jpg (600x335). */
+export const MULTIMETER_DIAL_GEOMETRY = {
+  pivotLeftPct: 50.92,
+  pivotBottomPct: -32.54,
+  needleHeightPct: 124,
+  minAngleDeg: -40.35,
+  maxAngleDeg: 38.46,
+  cOhm: 20,
+} as const;
+
+export function computeMultimeterNeedleAngle(
+  range: Pick<MultimeterRange, "type" | "maxScale">,
+  pointerValue: number
+): number {
+  const { minAngleDeg, maxAngleDeg, cOhm } = MULTIMETER_DIAL_GEOMETRY;
+  const rawPct =
+    range.type === "OHM"
+      ? 1 - pointerValue / (pointerValue + cOhm)
+      : pointerValue / range.maxScale;
+  const pct = Math.max(0, Math.min(1, rawPct));
+  return Number((minAngleDeg + pct * (maxAngleDeg - minAngleDeg)).toFixed(2));
+}

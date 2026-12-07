@@ -10,7 +10,12 @@ import {
   GraduationCap,
   ShieldCheck,
 } from "lucide-react";
-import { formatMultimeterValue, type MultimeterRange } from "@/lib/multimeter";
+import {
+  MULTIMETER_DIAL_GEOMETRY,
+  computeMultimeterNeedleAngle,
+  formatMultimeterValue,
+  type MultimeterRange,
+} from "@/lib/multimeter";
 
 const METER_DEMOS: {
   id: string;
@@ -43,18 +48,6 @@ const METER_DEMOS: {
     accentClass: "text-emerald-600 dark:text-emerald-400",
   },
 ];
-
-function computeRealNeedleAngle(range: MultimeterRange, pointerValue: number) {
-  const minA = -53;
-  const maxA = 53;
-  const cOhm = 20;
-  const rawPct =
-    range.type === "OHM"
-      ? 1 - pointerValue / (pointerValue + cOhm)
-      : pointerValue / range.maxScale;
-  const pct = Math.max(0, Math.min(1, rawPct));
-  return Number((minA + pct * (maxA - minA)).toFixed(2));
-}
 
 interface AuthShellProps {
   mode: "login" | "register";
@@ -93,7 +86,7 @@ export default function AuthShell({
     readingValue,
     activeMeter.range.type
   );
-  const needleAngle = computeRealNeedleAngle(
+  const needleAngle = computeMultimeterNeedleAngle(
     activeMeter.range,
     activeMeter.pointerValue
   );
@@ -165,22 +158,23 @@ export default function AuthShell({
 
               {/* Real Analog Multimeter Face & Needle */}
               <div className="space-y-2">
-                <div className="relative w-full aspect-[1.8] bg-white rounded-t-2xl rounded-b-xl border border-zinc-200 dark:border-zinc-700 shadow-inner overflow-hidden flex justify-center">
+                <div
+                  className="relative w-full bg-white rounded-t-2xl rounded-b-xl border border-zinc-200 dark:border-zinc-700 shadow-inner overflow-hidden"
+                  style={{ aspectRatio: "600 / 335" }}
+                >
                   <img
                     src="/multimeter_bg.jpg"
                     alt="หน้าปัดมัลติมิเตอร์จริง Practice-Lab"
-                    className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                    className="relative z-0 block w-full h-auto pointer-events-none select-none"
                   />
 
-                  {/* Needle pivot */}
-                  <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-8 h-8 bg-white dark:bg-zinc-900 rounded-full shadow-md z-10 flex items-center justify-center border border-zinc-200 dark:border-zinc-700">
-                    <div className="w-2 h-2 bg-zinc-400 rounded-full" />
-                  </div>
-
-                  {/* Needle */}
+                  {/* Calibrated Needle */}
                   <div
-                    className="absolute bottom-1 left-1/2 w-[2px] h-[105%] bg-red-500 origin-bottom z-0 transition-transform duration-1000 ease-out shadow-[0_0_2px_rgba(0,0,0,0.5)]"
+                    className="absolute w-[2px] bg-red-500 origin-bottom z-10 transition-transform duration-1000 ease-out shadow-[0_0_2px_rgba(0,0,0,0.5)]"
                     style={{
+                      left: `${MULTIMETER_DIAL_GEOMETRY.pivotLeftPct}%`,
+                      bottom: `${MULTIMETER_DIAL_GEOMETRY.pivotBottomPct}%`,
+                      height: `${MULTIMETER_DIAL_GEOMETRY.needleHeightPct}%`,
                       transform: `translateX(-50%) rotate(${needleAngle}deg)`,
                     }}
                   >
