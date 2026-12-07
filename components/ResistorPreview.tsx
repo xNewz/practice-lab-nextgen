@@ -59,7 +59,6 @@ export default function ResistorPreview({ colors, onLoad }: { colors: string[], 
           style={{ 
             backgroundImage: `url(${bgImage})`, 
             backgroundSize: "contain",
-            filter: is5Band ? "hue-rotate(190deg) saturate(1.2) brightness(0.85)" : "none"
           }}
         />
         {colors.map((color, index) => {
