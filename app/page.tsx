@@ -11,6 +11,7 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  Cpu,
   Gauge,
   GraduationCap,
   Layers,
@@ -107,6 +108,13 @@ export default function HomePage() {
                 >
                   <Gauge className="size-3.5 text-emerald-500" />
                   <span>บทเรียนมัลติมิเตอร์</span>
+                </Link>
+                <Link
+                  href="/playground"
+                  className="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 font-semibold transition-colors"
+                >
+                  <Cpu className="size-3.5" />
+                  <span>ห้องต่อวงจร Playground</span>
                 </Link>
                 <Link
                   href="/login"

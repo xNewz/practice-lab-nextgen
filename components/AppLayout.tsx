@@ -24,7 +24,8 @@ import {
   Activity,
   BarChart,
   ScrollText,
-  Settings
+  Settings,
+  Cpu
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getSessionAction, logoutAction, updateProfileAction, pingAction } from "@/app/actions/auth";
@@ -263,6 +264,11 @@ export default function AppLayout({
           label: "บทเรียน",
           icon: BookOpen,
         }] : []),
+        {
+          href: "/playground",
+          label: "ต่อวงจร (Playground)",
+          icon: Cpu,
+        },
         ...(user ? [{
           href: "/quiz",
           label: "เกมตอบคำถาม (Quiz)",
@@ -341,6 +347,13 @@ export default function AppLayout({
 
               {/* Right Actions */}
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <Link
+                  href="/playground"
+                  className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 transition-colors"
+                >
+                  <Cpu className="size-3.5" />
+                  <span>Playground</span>
+                </Link>
                 <ThemeToggle />
                 <span className="h-4 w-px bg-zinc-200 dark:bg-zinc-800 mx-0.5" />
                 <Link href="/login">
