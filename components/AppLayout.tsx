@@ -254,15 +254,6 @@ export default function AppLayout({
     });
   };
 
-  const mainNavItems: { href: string; label: string; icon: any; description: string }[] = [
-    // {
-    //   href: "/",
-    //   label: "เครื่องคำนวณ",
-    //   icon: Calculator,
-    //   description: "ตัวคำนวณแถบสีตัวต้านทาน"
-    // },
-  ];
-
   const dashboardNavGroups = [
     {
       label: "การเรียนรู้ (Learning)",
@@ -333,59 +324,39 @@ export default function AppLayout({
   // 1. LANDING PAGE LAYOUT (Logged out users)
   if (!user) {
     return (
-      <div className="min-h-screen bg-white dark:bg-black text-zinc-900 dark:text-zinc-100 flex flex-col">
-        {/* Transparent top navbar */}
-        <header className="sticky top-0 z-50 w-full border-b border-zinc-200 dark:border-zinc-900 bg-zinc-50/80 dark:bg-zinc-950/80 backdrop-blur-md">
-          <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <div className="flex h-16 items-center justify-between">
-
-              <Link href="/" className="flex items-center gap-2 group cursor-pointer">
-                <div className="p-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/20 group-hover:border-indigo-500/40 transition-colors">
-                  <Zap className="size-5 text-indigo-400" />
+      <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex flex-col">
+        {/* Precision top navbar */}
+        <header className="sticky top-0 z-50 w-full border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/85 dark:bg-zinc-950/85 backdrop-blur-xl">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="flex h-16 items-center justify-between gap-4">
+              {/* Brand */}
+              <Link href="/" className="flex items-center gap-2.5 group cursor-pointer shrink-0">
+                <div className="p-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 group-hover:border-amber-500/50 transition-colors">
+                  <Zap className="size-4 text-amber-500" />
                 </div>
-                <span className="font-extrabold text-lg bg-gradient-to-r from-zinc-400 to-zinc-100 dark:from-zinc-100 dark:to-zinc-400 text-transparent bg-clip-text">
+                <span className="font-black text-base tracking-tight text-zinc-950 dark:text-zinc-50">
                   Practice-Lab
                 </span>
               </Link>
 
-              {/* Navigation links */}
-              <div className="hidden sm:flex items-center gap-2">
-                {mainNavItems.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = pathname === item.href;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={cn(
-                        "flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold border border-transparent transition-all",
-                        isActive
-                          ? "bg-indigo-500/10 border-indigo-500/20 text-indigo-400 shadow-md"
-                          : "text-zinc-500 dark:text-zinc-450 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-white/40 dark:hover:bg-zinc-900/40"
-                      )}
-                    >
-                      <Icon className="size-4" />
-                      <span>{item.label}</span>
-                    </Link>
-                  );
-                })}
-              </div>
-
-              {/* Right Login/Register CTA */}
-              <div className="flex items-center gap-2">
+              {/* Right Actions */}
+              <div className="flex items-center gap-2 shrink-0">
                 <ThemeToggle />
+                <span className="h-4 w-px bg-zinc-200 dark:bg-zinc-800 mx-0.5" />
                 <Link href="/login">
-                  <Button variant="ghost" className="h-9 px-3.5 text-xs text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-white/50 dark:hover:bg-zinc-900/50 cursor-pointer">
+                  <Button
+                    variant="ghost"
+                    className="h-9 px-3.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-zinc-50 hover:bg-zinc-100 dark:hover:bg-zinc-900 cursor-pointer rounded-lg"
+                  >
                     เข้าสู่ระบบ
                   </Button>
                 </Link>
                 <Link href="/register">
-                  <Button className="h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs cursor-pointer rounded-lg shadow-md">
-                    สมัครสมาชิก
+                  <Button className="h-9 px-4 bg-zinc-950 hover:bg-zinc-800 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-zinc-950 font-bold text-xs cursor-pointer rounded-lg shadow-xs">
+                    สมัครสมาชิกฟรี
                   </Button>
                 </Link>
               </div>
-
             </div>
           </div>
         </header>

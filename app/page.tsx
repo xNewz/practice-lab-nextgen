@@ -1,432 +1,584 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { CookieSettingsTrigger } from "@/components/CookieConsent";
+import ResistorPreview from "@/components/ResistorPreview";
 import {
-  Zap,
-  BookOpen,
-  Trophy,
-  Users,
+  Activity,
+  AlertTriangle,
   ArrowRight,
+  Award,
+  BookOpen,
   CheckCircle2,
-  Layers,
-  Brain,
+  Clock,
+  Gauge,
   GraduationCap,
+  Layers,
+  Lock,
+  Radio,
+  ShieldCheck,
+  Users,
+  Zap,
 } from "lucide-react";
 
-const BAND_COLORS = [
-  { name: "ดำ", hex: "#000000" },
-  { name: "น้ำตาล", hex: "#795548" },
-  { name: "แดง", hex: "#F44336" },
-  { name: "ส้ม", hex: "#FF9800" },
-  { name: "เหลือง", hex: "#FFEB3B" },
-  { name: "เขียว", hex: "#4CAF50" },
-  { name: "น้ำเงิน", hex: "#2196F3" },
-  { name: "ม่วง", hex: "#9C27B0" },
-  { name: "เทา", hex: "#9E9E9E" },
-  { name: "ขาว", hex: "#FFFFFF" },
-  { name: "ทอง", hex: "#FFD700" },
-  { name: "เงิน", hex: "#C0C0C0" },
-];
-
-const FEATURES = [
+const WORKFLOW_STEPS = [
   {
-    icon: <Brain className="size-5 text-indigo-400" />,
-    title: "เรียนรู้รหัสสีตัวต้านทาน",
-    desc: "ฝึกอ่านค่าความต้านทานจากแถบสี ทั้งแบบ 4 แถบ และ 5 แถบ อย่างเป็นระบบ",
+    step: "01",
+    tag: "Learn & Practice",
+    title: "ปูพื้นฐานและฝึกอ่านค่า",
+    desc: "ศึกษาหลักการอ่านแถบสีตัวต้านทาน 4–5 แถบ และสเกลมัลติมิเตอร์แบบเข็มทั้งย่าน V, mA และ Ω พร้อมฝึกซ้อมไม่จำกัดรอบ",
   },
   {
-    icon: <Zap className="size-5 text-sky-400" />,
-    title: "ฝึกอ่านสเกลมัลติมิเตอร์",
-    desc: "แบบจำลองหน้าปัดมัลติมิเตอร์แบบเข็ม อ่านค่าแรงดันและความต้านทานได้เสมือนจริง",
+    step: "02",
+    tag: "Classroom & Quiz",
+    title: "เข้าห้องเรียนด้วยรหัส 6 หลัก",
+    desc: "ผู้เรียนเข้าร่วมห้องเรียนเพื่อทำแบบฝึกหัดที่ระบบสุ่มโจทย์เฉพาะบุคคล พร้อมตรวจคำตอบและบันทึก EXP อัตโนมัติ",
   },
   {
-    icon: <Trophy className="size-5 text-amber-400" />,
-    title: "ทดสอบผ่านเกม Quiz",
-    desc: "ฝึกทักษะด้วยแบบทดสอบแบบ interactive ที่สนุกและท้าทาย วัดความเข้าใจของคุณได้ทันที",
-  },
-  {
-    icon: <GraduationCap className="size-5 text-emerald-400" />,
-    title: "ระบบห้องเรียนออนไลน์",
-    desc: "ผู้สอนสามารถสร้างห้องเรียน มอบหมายแบบฝึกหัด และติดตามสถิติคะแนนได้",
+    step: "03",
+    tag: "Exam & Analytics",
+    title: "คุมสอบสดและส่งออกคะแนน",
+    desc: "เปิด Exam Mode บังคับเต็มจอและติดตามการสอบแบบ Real-time ผ่าน Live Monitor พร้อมส่งออกผลคะแนนเป็น Excel / CSV",
   },
 ];
-
-function TypewriterText({ texts, speed = 60, delay = 3000 }: { texts: string[]; speed?: number; delay?: number }) {
-  const [displayText, setDisplayText] = useState("");
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [currentIndex, setCurrentIndex] = useState(0);
-
-  const currentText = texts[currentIndex] || "";
-
-  useEffect(() => {
-    let timer: NodeJS.Timeout;
-
-    if (isDeleting) {
-      timer = setTimeout(() => {
-        setDisplayText((prev) => prev.slice(0, -1));
-      }, speed / 2);
-    } else {
-      timer = setTimeout(() => {
-        setDisplayText((prev) => currentText.slice(0, prev.length + 1));
-      }, speed);
-    }
-
-    if (!isDeleting && displayText === currentText) {
-      clearTimeout(timer);
-      timer = setTimeout(() => setIsDeleting(true), delay);
-    } else if (isDeleting && displayText === "") {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        setCurrentIndex((prev) => (prev + 1) % texts.length);
-        setIsDeleting(false);
-      }, 500);
-    }
-
-    return () => clearTimeout(timer);
-  }, [displayText, isDeleting, currentText, speed, delay, texts.length]);
-
-  return (
-    <span className="font-mono">
-      {displayText}
-      <span className="inline-block w-[1.5px] h-3 bg-indigo-400 animate-pulse ml-0.5" />
-    </span>
-  );
-}
 
 export default function HomePage() {
+  const [showcaseTab, setShowcaseTab] = useState<"teacher" | "student">("teacher");
+
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 overflow-x-hidden">
-
-      {/* ───── Hero Section ───── */}
-      <section className="relative isolate flex flex-col items-center text-center px-4 pt-24 pb-20 overflow-hidden">
-        {/* Background glow */}
-        <div className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute left-1/2 top-0 -translate-x-1/2 w-[800px] h-[400px] bg-indigo-600/10 rounded-full blur-[120px]" />
-          <div className="absolute left-1/4 bottom-0 w-[300px] h-[200px] bg-purple-600/10 rounded-full blur-[80px]" />
-        </div>
-
-        {/* Badge */}
-        <div className="mb-6 inline-flex items-center gap-2 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold px-4 py-1.5 rounded-full min-h-[30px]">
-          <Zap className="size-3.5 fill-indigo-400 shrink-0" />
-          <TypewriterText texts={[
-            "Learning Resistors and Multimeters Made Easy",
-            "Instructional for Improvement Resistor and Multimeter Reading Skills",
-            "Perfect for Electronics Classrooms & Learners"
-          ]} />
-        </div>
-
-        {/* Headline */}
-        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight max-w-3xl">
-          เรียนรู้
-          <span className="bg-gradient-to-r from-indigo-400 via-purple-400 to-sky-400 bg-clip-text text-transparent">
-            {" "}ตัวต้านทานและมัลติมิเตอร์
-          </span>
-          <br />
-          ได้ง่ายกว่าเดิม
-        </h1>
-        <p className="mt-5 text-zinc-500 dark:text-zinc-400 text-base sm:text-lg max-w-xl mx-auto leading-relaxed">
-          Practice-Lab คือแพลตฟอร์มฝึกทักษะการอ่านรหัสสีตัวต้านทานและการอ่านสเกลมัลติมิเตอร์แบบเข็ม
-          ผ่านระบบห้องเรียนออนไลน์และเกมทดสอบที่สนุก
-        </p>
-
-        <div className="mt-8 flex flex-col sm:flex-row gap-3 items-center justify-center">
-          <Link href="/register">
-            <Button className="h-11 px-7 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl gap-2 cursor-pointer shadow-lg shadow-indigo-900/40">
-              เริ่มใช้งานฟรี
-              <ArrowRight className="size-4" />
-            </Button>
-          </Link>
-          <Link href="/quiz">
-            <Button variant="outline" className="h-11 px-7 border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/60 dark:hover:bg-zinc-800/60 text-sm rounded-xl cursor-pointer">
-              ลองทำแบบฝึกหัด
-            </Button>
-          </Link>
-          <Link href="/learn/multimeter">
-            <Button variant="outline" className="h-11 px-7 border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/60 dark:hover:bg-zinc-800/60 text-sm rounded-xl cursor-pointer">
-              บทเรียนมัลติมิเตอร์
-            </Button>
-          </Link>
-        </div>
-
-        {/* Color band decorative strip */}
-        <div className="mt-16 flex justify-center gap-1.5 flex-wrap max-w-lg mx-auto">
-          {BAND_COLORS.map((c) => (
-            <div
-              key={c.name}
-              title={c.name}
-              className="relative group"
-            >
-              <div
-                className="w-7 h-14 rounded-lg shadow-md border border-white/10 transition-transform group-hover:scale-110 group-hover:-translate-y-1 cursor-default"
-                style={{ backgroundColor: c.hex }}
-              />
-              <div className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-[8px] text-zinc-500 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
-                {c.name}
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
+      {/* ───── Hero Section with Product Showcase ───── */}
+      <section className="relative border-b border-zinc-200 dark:border-zinc-800/80 bg-[linear-gradient(to_right,rgba(113,113,122,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(113,113,122,0.08)_1px,transparent_1px)] bg-[size:32px_32px]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 lg:py-20">
+          <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Left Editorial Column */}
+            <div className="lg:col-span-6 space-y-6">
+              <div className="inline-flex items-center gap-2 text-[11px] font-mono font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 px-3 py-1 rounded-md">
+                <span className="size-1.5 rounded-full bg-emerald-500" />
+                <span>IEC 60062 · Analog Meter · Classroom</span>
               </div>
-            </div>
-          ))}
-        </div>
-        <p className="mt-8 text-[10px] text-zinc-600 uppercase tracking-widest">แถบสีมาตรฐาน IEC 60062</p>
-      </section>
 
-      {/* ───── What is a Resistor? ───── */}
-      <section className="py-20 px-4 bg-white/30 dark:bg-zinc-900/30 border-t border-zinc-200/60 dark:border-zinc-800/60">
-        <div className="max-w-4xl mx-auto">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div className="space-y-5">
-              <div className="inline-flex items-center gap-2 bg-zinc-100/60 dark:bg-zinc-800/60 text-zinc-500 dark:text-zinc-400 text-xs font-semibold px-3 py-1.5 rounded-full border border-zinc-300 dark:border-zinc-700">
-                <Layers className="size-3.5" />
-                ทำความรู้จักตัวต้านทาน
-              </div>
-              <h2 className="text-3xl font-black text-zinc-900 dark:text-zinc-100 leading-tight">
-                ตัวต้านทานคืออะไร?
-              </h2>
-              <p className="text-zinc-500 dark:text-zinc-400 text-sm leading-relaxed">
-                <strong className="text-zinc-800 dark:text-zinc-200">ตัวต้านทาน (Resistor)</strong> เป็นอุปกรณ์อิเล็กทรอนิกส์พื้นฐานที่ทำหน้าที่ต้านการไหลของกระแสไฟฟ้า
-                มีหน่วยเป็น <strong className="text-indigo-400">โอห์ม (Ω)</strong>
+              <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-black tracking-tight leading-[1.15] text-zinc-950 dark:text-zinc-50">
+                ฝึกอ่านค่าตัวต้านทาน
+                <br />
+                และมัลติมิเตอร์แบบเข็ม
+                <span className="block text-amber-600 dark:text-amber-400 mt-1.5">
+                  พร้อมห้องเรียนคุมสอบสด
+                </span>
+              </h1>
+
+              <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-xl">
+                แพลตฟอร์มฝึกปฏิบัติงานอิเล็กทรอนิกส์พื้นฐานสำหรับนักเรียนและผู้สอน
+                ครอบคลุมการถอดรหัสสี 4–5 แถบ การอ่านสเกล DCV/ACV/DCmA/Ω
+                การตรวจให้คะแนนอัตโนมัติ และระบบติดตามการสอบแบบ Real-time
               </p>
-              <p className="text-zinc-500 dark:text-zinc-400 text-sm leading-relaxed">
-                ค่าความต้านทานจะถูกแสดงด้วย <strong className="text-zinc-800 dark:text-zinc-200">แถบสี</strong> ที่พิมพ์บนตัวชิ้นงาน
-                ซึ่งแต่ละสีแทนตัวเลขตามมาตรฐาน — ทักษะการอ่านค่าเหล่านี้จำเป็นอย่างยิ่งในงานอิเล็กทรอนิกส์
-              </p>
-              <div className="space-y-2">
-                {["แถบ 4 สี: ตัวเลข × ตัวเลข × คูณ × ค่าความผิดพลาด", "แถบ 5 สี: ตัวเลข × ตัวเลข × ตัวเลข × คูณ × ค่าความผิดพลาด"].map((t) => (
-                  <div key={t} className="flex items-start gap-2 text-sm text-zinc-700 dark:text-zinc-300">
-                    <CheckCircle2 className="size-4 text-indigo-400 shrink-0 mt-0.5" />
-                    <span>{t}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
 
-            {/* Visual resistor diagram */}
-            <div className="relative bg-white/60 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-8 flex flex-col items-center gap-6">
-              <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">ตัวอย่างตัวต้านทาน 4 แถบสี</p>
-              <div className="flex items-center gap-0 w-full">
-                {/* left lead */}
-                <div className="h-[3px] flex-1 bg-zinc-600 rounded-l" />
-                {/* body */}
-                <div className="relative h-10 w-[200px] bg-[#d4a96a] rounded-[10px] flex items-center justify-center gap-3 shadow-lg shadow-amber-900/20 border border-amber-700/30">
-                  {[
-                    { hex: "#F44336" }, // red - 2
-                    { hex: "#FF9800" }, // orange - 3
-                    { hex: "#000000" }, // black - x1
-                    { hex: "#FFD700" }, // gold - ±5%
-                  ].map((b, i) => (
-                    <div
-                      key={i}
-                      className="w-3.5 h-full rounded-sm border border-white/10 shadow-sm"
-                      style={{ backgroundColor: b.hex, marginLeft: i === 3 ? "auto" : undefined }}
-                    />
-                  ))}
-                </div>
-                {/* right lead */}
-                <div className="h-[3px] flex-1 bg-zinc-600 rounded-r" />
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-black text-indigo-400">23 Ω <span className="text-amber-400 text-base">±5%</span></div>
-                <p className="text-[11px] text-zinc-500 mt-1">แดง-ส้ม-ดำ-ทอง = 23 โอห์ม ±5%</p>
-              </div>
-              <div className="w-full border-t border-zinc-200 dark:border-zinc-800 pt-4 grid grid-cols-4 gap-2 text-center">
-                {["แดง = 2", "ส้ม = 3", "ดำ = ×1", "ทอง = ±5%"].map((t) => (
-                  <div key={t} className="text-[10px] text-zinc-500">{t}</div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ───── What is a Multimeter? ───── */}
-      <section className="py-20 px-4 border-t border-zinc-200/60 dark:border-zinc-800/60 bg-zinc-50 dark:bg-zinc-950">
-        <div className="max-w-4xl mx-auto">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            
-            {/* Visual Multimeter Diagram */}
-            <div className="relative bg-white/60 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 flex flex-col items-center gap-6 order-2 md:order-1">
-              <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">จำลองหน้าปัดและย่านวัด</p>
-              
-              <div className="w-full max-w-[280px] bg-zinc-850 rounded-xl p-3 border border-zinc-300/50 dark:border-zinc-700/50 shadow-lg flex flex-col gap-4">
-                {/* Dial screen */}
-                <div className="relative w-full aspect-[1.8] bg-zinc-100 rounded-t-xl rounded-b border border-zinc-300 overflow-hidden flex justify-center shadow-inner">
-                  {/* Stylized arc scale */}
-                  <div className="absolute top-4 w-48 h-48 border-4 border-zinc-400 border-dashed rounded-full opacity-40" />
-                  <div className="absolute top-7 w-40 h-40 border-2 border-indigo-500/20 rounded-full" />
-                  
-                  {/* Needle */}
-                  <div className="absolute bottom-0 left-1/2 w-[2px] h-[85%] bg-red-500 origin-bottom -translate-x-1/2 rotate-[15deg]" />
-                  
-                  {/* Pivot */}
-                  <div className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 w-6 h-6 bg-white dark:bg-zinc-900 rounded-full border-2 border-zinc-650" />
-                  
-                  {/* Numbers */}
-                  <span className="absolute left-4 bottom-2 text-[9px] font-bold text-zinc-600">0</span>
-                  <span className="absolute right-4 bottom-2 text-[9px] font-bold text-zinc-600">∞</span>
-                  <span className="absolute top-2 left-1/2 -translate-x-1/2 text-[9px] font-black text-indigo-500">Ω / V</span>
-                </div>
-
-                {/* Knob */}
-                <div className="flex justify-center items-center gap-4">
-                  <div className="w-14 h-14 rounded-full bg-zinc-100 dark:bg-zinc-800 border-4 border-zinc-300 dark:border-zinc-700 flex items-center justify-center shadow-md relative">
-                    {/* Dial mark */}
-                    <div className="absolute top-1 w-1.5 h-3 bg-red-500 rounded-full" />
-                    <div className="text-[7px] text-zinc-500 dark:text-zinc-400 font-bold uppercase mt-2">OHM</div>
-                  </div>
-                  <div className="text-left text-xs space-y-1">
-                    <div className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">ย่านวัดที่เลือก</div>
-                    <div className="text-indigo-400 font-bold font-mono">Ω x10</div>
-                    <div className="text-zinc-500 dark:text-zinc-400 text-[10px]">บิดเพื่อคูณค่าจากเข็มชี้</div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="text-center">
-                <div className="text-2xl font-black text-indigo-400">150 Ω</div>
-                <p className="text-[11px] text-zinc-500 mt-1">เข็มชี้ที่เลข 15 × ย่านวัด x10 = 150 โอห์ม</p>
-              </div>
-            </div>
-
-            {/* Description */}
-            <div className="space-y-5 order-1 md:order-2">
-              <div className="inline-flex items-center gap-2 bg-zinc-100/60 dark:bg-zinc-800/60 text-zinc-500 dark:text-zinc-400 text-xs font-semibold px-3 py-1.5 rounded-full border border-zinc-300 dark:border-zinc-700">
-                <Layers className="size-3.5" />
-                ทำความรู้จักมัลติมิเตอร์
-              </div>
-              <h2 className="text-3xl font-black text-zinc-900 dark:text-zinc-100 leading-tight">
-                มัลติมิเตอร์คืออะไร?
-              </h2>
-              <p className="text-zinc-500 dark:text-zinc-400 text-sm leading-relaxed">
-                <strong className="text-zinc-800 dark:text-zinc-200">มัลติมิเตอร์ (Multimeter)</strong> เป็นอุปกรณ์วัดปริมาณทางไฟฟ้าอเนกประสงค์ สามารถวัดได้ทั้งกระแสตรง/สลับ, แรงดันไฟ และความต้านทานไฟฟ้า
-              </p>
-              <p className="text-zinc-500 dark:text-zinc-400 text-sm leading-relaxed">
-                การฝึกอ่านค่ามัลติมิเตอร์แบบอนาล็อก (แบบเข็ม) เป็นทักษะพื้นฐานหลักในการวิเคราะห์และตรวจซ่อมวงจรอิเล็กทรอนิกส์
-              </p>
-              <div className="space-y-2">
-                {[
-                  "ย่านความต้านทาน (Ω): อ่านตัวเลขแถวบนสุดจากขวาไปซ้าย แล้วคูณด้วยย่านวัด",
-                  "ย่านแรงดัน (DCV/ACV): อ่านสเกลเชิงเส้นจากซ้ายไปขวาตามแถบย่านวัดที่ถูกต้อง",
-                ].map((t) => (
-                  <div key={t} className="flex items-start gap-2 text-sm text-zinc-700 dark:text-zinc-300">
-                    <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
-                    <span>{t}</span>
-                  </div>
-                ))}
-              </div>
-              
-              {/* <div className="pt-2">
-                <Link href="/learn/multimeter">
-                  <Button variant="outline" className="h-10 px-5 border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/60 dark:hover:bg-zinc-800/60 text-xs rounded-xl cursor-pointer">
-                    ศึกษาบทเรียนมัลติมิเตอร์
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link href="/register">
+                  <Button className="h-11 px-6 bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 font-bold text-sm rounded-xl gap-2 cursor-pointer">
+                    <span>เริ่มต้นใช้งานฟรี</span>
+                    <ArrowRight className="size-4" />
                   </Button>
                 </Link>
-              </div> */}
+                <Link href="/quiz">
+                  <Button
+                    variant="outline"
+                    className="h-11 px-5 bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold text-sm rounded-xl cursor-pointer"
+                  >
+                    ลองทำแบบฝึกหัดทันที
+                  </Button>
+                </Link>
+              </div>
+
+              {/* Direct Quick Links */}
+              <div className="pt-4 border-t border-zinc-200/80 dark:border-zinc-800/80 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-zinc-500 dark:text-zinc-400">
+                <Link
+                  href="/learn"
+                  className="inline-flex items-center gap-1.5 hover:text-zinc-900 dark:hover:text-zinc-100 font-medium transition-colors"
+                >
+                  <BookOpen className="size-3.5 text-amber-500" />
+                  <span>บทเรียนตัวต้านทาน</span>
+                </Link>
+                <Link
+                  href="/learn/multimeter"
+                  className="inline-flex items-center gap-1.5 hover:text-zinc-900 dark:hover:text-zinc-100 font-medium transition-colors"
+                >
+                  <Gauge className="size-3.5 text-emerald-500" />
+                  <span>บทเรียนมัลติมิเตอร์</span>
+                </Link>
+                <Link
+                  href="/login"
+                  className="inline-flex items-center gap-1.5 hover:text-zinc-900 dark:hover:text-zinc-100 font-medium transition-colors"
+                >
+                  <GraduationCap className="size-3.5 text-zinc-400" />
+                  <span>เข้าสู่ห้องเรียน</span>
+                </Link>
+              </div>
             </div>
 
-          </div>
-        </div>
-      </section>
+            {/* Right Product Showcase Mockup: Classroom & Live Exam Monitor */}
+            <div className="lg:col-span-6">
+              <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xl overflow-hidden">
+                {/* Browser / App Window Header */}
+                <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-100/80 dark:bg-zinc-950/70">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="size-2.5 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+                      <span className="size-2.5 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+                      <span className="size-2.5 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+                    </div>
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[11px] font-mono text-zinc-500 truncate">
+                      <Lock className="size-2.5 text-emerald-500 shrink-0" />
+                      <span className="truncate">
+                        {showcaseTab === "teacher"
+                          ? "classroom/exam/monitor"
+                          : "classroom/assignment/quiz"}
+                      </span>
+                    </div>
+                  </div>
 
-      {/* ───── Features ───── */}
-      <section className="py-20 px-4">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-black text-zinc-900 dark:text-zinc-100">ระบบที่ครบครัน</h2>
-            <p className="text-zinc-500 text-sm mt-2">ทุกสิ่งที่ต้องการสำหรับการเรียนรู้รหัสสีตัวต้านทาน</p>
-          </div>
-          <div className="grid sm:grid-cols-2 gap-5">
-            {FEATURES.map((f) => (
-              <div
-                key={f.title}
-                className="bg-white/50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all hover:bg-white/80 dark:hover:bg-zinc-900/80 group"
-              >
-                <div className="p-2.5 bg-zinc-100/60 dark:bg-zinc-800/60 border border-zinc-300/60 dark:border-zinc-700/60 rounded-xl w-fit group-hover:scale-110 transition-transform">
-                  {f.icon}
+                  {/* Role View Switcher */}
+                  <div className="inline-flex rounded-lg bg-zinc-200/80 dark:bg-zinc-900 p-0.5 border border-zinc-300/60 dark:border-zinc-800">
+                    <button
+                      type="button"
+                      onClick={() => setShowcaseTab("teacher")}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                        showcaseTab === "teacher"
+                          ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-xs"
+                          : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+                      }`}
+                    >
+                      Live Exam Monitor
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowcaseTab("student")}
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                        showcaseTab === "student"
+                          ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-xs"
+                          : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+                      }`}
+                    >
+                      มุมมองห้องเรียน
+                    </button>
+                  </div>
                 </div>
-                <h3 className="mt-4 font-bold text-zinc-900 dark:text-zinc-100 text-base">{f.title}</h3>
-                <p className="mt-1.5 text-zinc-500 text-sm leading-relaxed">{f.desc}</p>
+
+                {showcaseTab === "teacher" ? (
+                  <div className="p-5 space-y-4">
+                    {/* Monitor Header */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950/60 p-3.5">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2 text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                          <Activity className="size-4 text-red-500" />
+                          <span>สอบย่อย: การอ่านค่าแถบสี 4 แถบ</span>
+                        </div>
+                        <div className="text-[11px] text-zinc-500 flex items-center gap-3">
+                          <span className="inline-flex items-center gap-1">
+                            <Users className="size-3" /> ห้อง ELEC-101
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="size-3" /> เหลือเวลา 18:40 น.
+                          </span>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                        <Radio className="size-3 animate-pulse" />
+                        Realtime Active
+                      </span>
+                    </div>
+
+                    {/* KPI Mini Row */}
+                    <div className="grid grid-cols-3 gap-2.5">
+                      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 bg-zinc-50/40 dark:bg-zinc-950/40">
+                        <div className="text-[10px] text-zinc-500 font-semibold">
+                          ส่งคำตอบแล้ว
+                        </div>
+                        <div className="text-lg font-black font-mono text-zinc-900 dark:text-zinc-100 mt-0.5">
+                          24 <span className="text-xs font-normal text-zinc-500">/ 28</span>
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 bg-zinc-50/40 dark:bg-zinc-950/40">
+                        <div className="text-[10px] text-zinc-500 font-semibold">
+                          คะแนนเฉลี่ย
+                        </div>
+                        <div className="text-lg font-black font-mono text-emerald-500 mt-0.5">
+                          8.6 <span className="text-xs font-normal text-zinc-500">/ 10</span>
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 bg-zinc-50/40 dark:bg-zinc-950/40">
+                        <div className="text-[10px] text-zinc-500 font-semibold">
+                          แจ้งเตือนสลับจอ
+                        </div>
+                        <div className="text-lg font-black font-mono text-amber-500 mt-0.5">
+                          1
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Live Activity Feed */}
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3.5 space-y-2.5">
+                        <div className="text-[11px] font-bold text-zinc-700 dark:text-zinc-300 flex items-center justify-between">
+                          <span>บันทึกพฤติกรรมการสอบ</span>
+                          <span className="text-[10px] font-mono text-zinc-400">LIVE</span>
+                        </div>
+                        <div className="rounded-lg border border-red-500/20 bg-red-500/5 p-2.5 space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
+                              <AlertTriangle className="size-3.5 text-red-500" />
+                              นร. กฤติน ว.
+                            </span>
+                            <span className="text-[10px] font-mono text-zinc-500">14:08:12</span>
+                          </div>
+                          <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                            ตรวจพบการสลับแท็บ (TAB_SWITCH)
+                          </div>
+                          <div className="pt-0.5">
+                            <span className="inline-block text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25">
+                              ส่งคำเตือนทันที
+                            </span>
+                          </div>
+                        </div>
+                        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-2.5 flex items-center justify-between text-[11px] text-zinc-500">
+                          <span>ผู้เข้าสอบคนอื่น</span>
+                          <span className="text-emerald-500 font-semibold">ปกติ</span>
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3.5 space-y-2.5">
+                        <div className="text-[11px] font-bold text-zinc-700 dark:text-zinc-300 flex items-center justify-between">
+                          <span>การส่งล่าสุด (Auto-Graded)</span>
+                          <CheckCircle2 className="size-3.5 text-emerald-500" />
+                        </div>
+                        {[
+                          { name: "ธนากร พ.", score: "10/10", time: "14:08:25" },
+                          { name: "พิมพ์ชนก ส.", score: "9/10", time: "14:07:54" },
+                          { name: "วรภพ จ.", score: "8/10", time: "14:07:10" },
+                        ].map((s) => (
+                          <div
+                            key={s.name}
+                            className="flex items-center justify-between rounded-lg border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/50 dark:bg-zinc-950/40 px-2.5 py-1.5 text-xs"
+                          >
+                            <div>
+                              <div className="font-semibold text-zinc-800 dark:text-zinc-200">
+                                {s.name}
+                              </div>
+                              <div className="text-[10px] font-mono text-zinc-500">
+                                {s.time}
+                              </div>
+                            </div>
+                            <span className="font-mono font-bold text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                              {s.score}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-5 space-y-4">
+                    {/* Student Classroom Header */}
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950/60 p-3.5">
+                      <div>
+                        <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+                          Classroom · รหัส K9M4PX
+                        </div>
+                        <div className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                          งานที่ 3: อ่านค่าความต้านทาน 4 แถบสี (ข้อ 4 / 10)
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 shrink-0">
+                        <Award className="size-3.5" />
+                        +100 EXP
+                      </span>
+                    </div>
+
+                    {/* Real Resistor Question Preview */}
+                    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-4 space-y-3 bg-zinc-50/40 dark:bg-zinc-950/40">
+                      <ResistorPreview colors={["red", "purple", "orange", "gold"]} />
+                      <div className="grid grid-cols-2 gap-2 pt-1">
+                        {["2.7 kΩ ±5%", "27 kΩ ±5%", "270 kΩ ±5%", "27 kΩ ±10%"].map(
+                          (choice, idx) => (
+                            <div
+                              key={choice}
+                              className={`px-3 py-2 rounded-lg border text-xs font-mono font-semibold flex items-center justify-between ${
+                                idx === 1
+                                  ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                                  : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400"
+                              }`}
+                            >
+                              <span>{choice}</span>
+                              {idx === 1 && <CheckCircle2 className="size-3.5 shrink-0" />}
+                            </div>
+                          )
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Classroom Progress Strip */}
+                    <div className="flex items-center justify-between text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 px-3.5 py-2.5 bg-zinc-50/50 dark:bg-zinc-950/50">
+                      <span className="text-zinc-500">
+                        สุ่มโจทย์เฉพาะบุคคล · ตรวจให้คะแนนอัตโนมัติ
+                      </span>
+                      <span className="font-mono font-bold text-emerald-500 shrink-0 ml-2">
+                        Verified
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ───── 3-Step Workflow Strip ───── */}
+      <section className="border-b border-zinc-200 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/40 py-12 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto space-y-6">
+          <div>
+            <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
+              Workflow · From Practice to Assessment
+            </div>
+            <h2 className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-zinc-100 mt-0.5">
+              ขั้นตอนการใช้งานตั้งแต่ฝึกฝนจนถึงการประเมินผล
+            </h2>
+          </div>
+
+          <div className="grid md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-zinc-200 dark:divide-zinc-800 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 overflow-hidden">
+            {WORKFLOW_STEPS.map((item) => (
+              <div key={item.step} className="p-6 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                    STEP {item.step}
+                  </span>
+                  <span className="text-[11px] font-mono text-zinc-400">
+                    {item.tag}
+                  </span>
+                </div>
+                <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100 pt-1">
+                  {item.title}
+                </h3>
+                <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  {item.desc}
+                </p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ───── CTA Banner ───── */}
-      <section className="py-24 px-4 relative overflow-hidden">
-        {/* Background decorative glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[250px] bg-indigo-500/10 rounded-full blur-[100px] pointer-events-none -z-10" />
-
-        <div className="max-w-3xl mx-auto relative bg-gradient-to-b from-white/90 to-zinc-100/90 dark:from-zinc-900/60 dark:to-zinc-950/80 border border-zinc-200/80 dark:border-zinc-800/80 rounded-3xl p-8 sm:p-12 shadow-2xl overflow-hidden text-center">
-          {/* Inner glows */}
-          <div className="absolute -right-20 -top-20 w-40 h-40 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -left-20 -bottom-20 w-40 h-40 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="inline-flex items-center gap-2 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold px-3 py-1 rounded-full mb-6 mx-auto">
-            <GraduationCap className="size-3.5" />
-            <span>เริ่มต้นพัฒนาการเรียนรู้วันนี้</span>
+      {/* ───── Two Purpose-Built Tracks: Learner & Classroom ───── */}
+      <section className="py-16 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto space-y-10">
+          <div className="max-w-2xl">
+            <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
+              Built for Engineering Education
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-zinc-900 dark:text-zinc-100 mt-1">
+              ออกแบบมาสำหรับทั้งการฝึกฝนด้วยตนเอง และการจัดการเรียนการสอนจริง
+            </h2>
           </div>
 
-          <h2 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-zinc-100 tracking-tight leading-snug">
-            ยกระดับทักษะการวัดและการอ่านค่าอิเล็กทรอนิกส์
-          </h2>
-          <p className="text-zinc-500 dark:text-zinc-400 text-xs sm:text-sm mt-4 max-w-xl mx-auto leading-relaxed">
-            เข้าร่วมแพลตฟอร์มการเรียนรู้รูปแบบ Interactive ฟรี เรียนรู้รหัสสีตัวต้านทานและเครื่องมือวัดมัลติมิเตอร์อย่างเป็นขั้นตอน เหมาะสำหรับการเรียนการสอนในชั้นเรียนและการศึกษาด้วยตนเอง
-          </p>
-
-          <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center items-center">
-            <Link href="/register" className="w-full sm:w-auto">
-              <Button className="h-11 px-8 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl gap-2 cursor-pointer w-full sm:w-auto transition-all shadow-lg shadow-indigo-900/35">
-                เริ่มต้นใช้งานบัญชีฟรี
-                <ArrowRight className="size-4" />
-              </Button>
-            </Link>
-            <Link href="/login" className="w-full sm:w-auto">
-              <Button variant="outline" className="h-11 px-8 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100/60 dark:hover:bg-zinc-800/60 hover:text-zinc-900 dark:hover:text-white text-sm rounded-xl cursor-pointer w-full sm:w-auto transition-all">
-                เข้าสู่ระบบผู้ใช้งาน
-              </Button>
-            </Link>
-          </div>
-
-          {/* Core highlights row */}
-          <div className="mt-12 pt-8 border-t border-zinc-200 dark:border-zinc-800/60 grid grid-cols-3 gap-2 sm:gap-4 text-center">
-            {[
-              { label: "Interactive Tools", val: "เครื่องมือแบบโต้ตอบ" },
-              { label: "Classroom Support", val: "รองรับระบบห้องเรียน" },
-              { label: "100% Free to Use", val: "ใช้งานฟรีไม่มีค่าใช้จ่าย" }
-            ].map((item) => (
-              <div key={item.label} className="space-y-1">
-                <div className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">{item.label}</div>
-                <div className="text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">{item.val}</div>
+          <div className="grid md:grid-cols-2 gap-6">
+            {/* Track 1: Learners */}
+            <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 p-6 sm:p-8 flex flex-col justify-between gap-6">
+              <div className="space-y-4">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-bold">
+                  <Layers className="size-3.5" />
+                  <span>โหมดเรียนรู้และฝึกซ้อม</span>
+                </div>
+                <h3 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">
+                  ฝึกอ่านค่าและทดสอบความเข้าใจแบบ Interactive
+                </h3>
+                <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  รองรับตั้งแต่ผู้เริ่มต้นจนถึงระดับปวช./ปวส./วิศวกรรมศาสตร์
+                  พร้อมเครื่องคำนวณและแบบฝึกหัดสุ่มโจทย์ไม่ซ้ำกัน
+                </p>
+                <ul className="space-y-2.5 pt-1 text-sm text-zinc-700 dark:text-zinc-300">
+                  {[
+                    "ตัวต้านทาน 4 แถบสี และ 5 แถบสี พร้อมคำนวณช่วงค่าความคลาดเคลื่อน",
+                    "หน้าปัดมัลติมิเตอร์แบบเข็ม ครบทั้งย่าน DCV, ACV, DCmA และ Ω",
+                    "โหมด Quiz จับเวลา + ระบบสะสม EXP และ Badges ในห้องเรียน",
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <CheckCircle2 className="size-4 text-emerald-500 shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            ))}
+
+              <div className="flex flex-wrap gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+                <Link href="/learn">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-9 px-4 rounded-lg text-xs font-semibold cursor-pointer"
+                  >
+                    เปิดบทเรียนตัวต้านทาน
+                  </Button>
+                </Link>
+                <Link href="/learn/multimeter">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-9 px-4 rounded-lg text-xs font-semibold cursor-pointer"
+                  >
+                    เปิดบทเรียนมัลติมิเตอร์
+                  </Button>
+                </Link>
+              </div>
+            </div>
+
+            {/* Track 2: Classroom & Exam */}
+            <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 p-6 sm:p-8 flex flex-col justify-between gap-6">
+              <div className="space-y-4">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-bold">
+                  <ShieldCheck className="size-3.5" />
+                  <span>ระบบห้องเรียนและโหมดคุมสอบ</span>
+                </div>
+                <h3 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">
+                  มอบหมายงาน ตรวจคะแนนอัตโนมัติ และคุมสอบแบบ Real-time
+                </h3>
+                <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  ผู้สอนสามารถสร้างห้องเรียนด้วยรหัส 6 หลัก กำหนดเวลาส่ง
+                  ตรวจคำตอบอัตโนมัติ และเฝ้าดูการสอบได้ทันที
+                </p>
+                <ul className="space-y-2.5 pt-1 text-sm text-zinc-700 dark:text-zinc-300">
+                  {[
+                    "สุ่มโจทย์เฉพาะบุคคลด้วย Seeded Generator ป้องกันการลอกคำตอบ",
+                    "Exam Mode บังคับ Fullscreen, ตรวจจับการสลับแท็บ และส่งคำเตือนสด",
+                    "ส่งออกรายงานคะแนนเป็น Excel / CSV และแจ้งเตือนงานใหม่ทางอีเมล",
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <CheckCircle2 className="size-4 text-emerald-500 shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="flex flex-wrap gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+                <Link href="/register">
+                  <Button
+                    size="sm"
+                    className="h-9 px-4 rounded-lg text-xs font-bold bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 cursor-pointer"
+                  >
+                    สร้างบัญชีผู้เรียน
+                  </Button>
+                </Link>
+                <Link href="/login">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-9 px-4 rounded-lg text-xs font-semibold cursor-pointer"
+                  >
+                    เข้าสู่ระบบห้องเรียน
+                  </Button>
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-zinc-200/60 dark:border-zinc-800/60 py-8 text-center text-xs text-zinc-600 dark:text-zinc-400 space-y-2">
-        <div className="flex items-center justify-center gap-2">
-          <div className="p-1 rounded bg-indigo-500/10 border border-indigo-500/20">
-            <Zap className="size-3 text-indigo-400" />
+      {/* ───── Instrument Ready CTA Panel ───── */}
+      <section className="px-4 sm:px-6 lg:px-8 pb-16">
+        <div className="max-w-6xl mx-auto rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 overflow-hidden shadow-lg dark:shadow-2xl">
+          {/* Tactile Resistor Color-Band Top Trim */}
+          <div className="grid grid-cols-5 h-1.5 w-full">
+            <div className="bg-[#7B3F00]" />
+            <div className="bg-[#D32F2F]" />
+            <div className="bg-[#EF6C00]" />
+            <div className="bg-[#2E7D32]" />
+            <div className="bg-[#D4AF37]" />
           </div>
-          <span className="font-bold text-zinc-600 dark:text-zinc-300">Practice-Lab</span>
+
+          <div className="relative bg-[linear-gradient(to_right,rgba(113,113,122,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(113,113,122,0.08)_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:28px_28px] p-6 sm:p-10 lg:p-12">
+            <div className="grid lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-7 space-y-4">
+                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
+                  <span className="size-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse" />
+                  <span>LAB STATUS: ONLINE · FREE FOR CLASSROOMS</span>
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-zinc-950 dark:text-white leading-snug">
+                  พร้อมเริ่มฝึกอ่านค่าหรือเปิดห้องเรียนแล้วหรือยัง?
+                </h2>
+                <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-xl">
+                  เข้าถึงบทเรียนรหัสสีตัวต้านทาน มัลติมิเตอร์แบบเข็ม และระบบห้องเรียนคุมสอบสดได้ทันที
+                  รองรับทั้งการสมัครด้วยอีเมลและบัญชี Google
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <Link href="/register">
+                    <Button className="h-11 px-6 bg-zinc-950 hover:bg-zinc-800 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-zinc-950 font-bold text-sm rounded-xl gap-2 cursor-pointer">
+                      <span>สมัครสมาชิกฟรี</span>
+                      <ArrowRight className="size-4" />
+                    </Button>
+                  </Link>
+                  <Link href="/quiz">
+                    <Button
+                      variant="outline"
+                      className="h-11 px-5 bg-white dark:bg-zinc-900/80 border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-sm font-semibold rounded-xl cursor-pointer"
+                    >
+                      ทดลองทำ Quiz
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+
+              {/* Spec Summary Panel */}
+              <div className="lg:col-span-5">
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/90 dark:bg-zinc-900/90 divide-y divide-zinc-200 dark:divide-zinc-800 font-mono text-xs">
+                  <div className="px-4 py-3 flex items-center justify-between gap-3">
+                    <span className="text-zinc-500 dark:text-zinc-400">RESISTOR MODES</span>
+                    <span className="font-bold text-amber-600 dark:text-amber-400">4-BAND / 5-BAND</span>
+                  </div>
+                  <div className="px-4 py-3 flex items-center justify-between gap-3">
+                    <span className="text-zinc-500 dark:text-zinc-400">METER SCALES</span>
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400">DCV · ACV · DCmA · Ω</span>
+                  </div>
+                  <div className="px-4 py-3 flex items-center justify-between gap-3">
+                    <span className="text-zinc-500 dark:text-zinc-400">ACCESS & AUTH</span>
+                    <span className="font-bold text-zinc-900 dark:text-zinc-100">GOOGLE / EMAIL · FREE</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-        <p>ระบบฝึกทักษะการอ่านค่าตัวต้านทานและมัลติมิเตอร์ | Resistor & Multimeter Learning Platform</p>
-        <div className="flex flex-wrap items-center justify-center gap-4 pt-1 text-[11px]">
-          <Link href="/privacy" className="hover:text-indigo-400 hover:underline transition-colors">
-            นโยบายความเป็นส่วนตัว (Privacy Policy)
-          </Link>
-          <span className="text-zinc-400 dark:text-zinc-700">•</span>
-          <Link href="/terms" className="hover:text-indigo-400 hover:underline transition-colors">
-            ข้อกำหนดการใช้งาน (Terms of Use)
-          </Link>
-          <span className="text-zinc-400 dark:text-zinc-700">•</span>
-          <CookieSettingsTrigger className="hover:text-indigo-400 hover:underline transition-colors cursor-pointer" />
+      </section>
+
+      {/* ───── Footer ───── */}
+      <footer className="border-t border-zinc-200 dark:border-zinc-800/80 py-8 px-4 sm:px-6 lg:px-8 text-xs text-zinc-500 dark:text-zinc-400">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <div className="p-1 rounded bg-amber-500/10 border border-amber-500/20">
+              <Zap className="size-3.5 text-amber-500" />
+            </div>
+            <span className="font-bold text-zinc-800 dark:text-zinc-200">
+              Practice-Lab
+            </span>
+            <span className="hidden sm:inline text-zinc-400 dark:text-zinc-600">
+              · Resistor & Multimeter Learning Platform
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-4 text-[11px]">
+            <Link href="/privacy" className="hover:text-zinc-900 dark:hover:text-zinc-100 hover:underline transition-colors">
+              นโยบายความเป็นส่วนตัว (PDPA)
+            </Link>
+            <span className="text-zinc-300 dark:text-zinc-700">•</span>
+            <Link href="/terms" className="hover:text-zinc-900 dark:hover:text-zinc-100 hover:underline transition-colors">
+              ข้อกำหนดการใช้งาน
+            </Link>
+            <span className="text-zinc-300 dark:text-zinc-700">•</span>
+            <CookieSettingsTrigger className="hover:text-zinc-900 dark:hover:text-zinc-100 hover:underline transition-colors cursor-pointer" />
+          </div>
         </div>
       </footer>
-
     </div>
   );
 }
