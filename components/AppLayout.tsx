@@ -28,7 +28,6 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getSessionAction, logoutAction, updateProfileAction, pingAction } from "@/app/actions/auth";
-import { getUserClassroomsAction } from "@/app/actions/classroom";
 import { Button } from "./ui/button";
 import GoogleLoginButton from "@/components/GoogleLoginButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -49,13 +48,21 @@ interface ClassroomShort {
   code: string;
 }
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export default function AppLayout({
+  children,
+  initialSession = null,
+  initialClassrooms = [],
+}: {
+  children: React.ReactNode;
+  initialSession?: UserSession | null;
+  initialClassrooms?: ClassroomShort[];
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const { theme, setTheme } = useTheme();
-  const [user, setUser] = useState<UserSession | null>(null);
-  const [classrooms, setClassrooms] = useState<ClassroomShort[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<UserSession | null>(initialSession);
+  const [classrooms, setClassrooms] = useState<ClassroomShort[]>(initialClassrooms);
+  const [loading, setLoading] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showClassesDropdown, setShowClassesDropdown] = useState(true);
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -135,35 +142,23 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    async function loadLayoutData() {
-      try {
-        const session = await getSessionAction();
-        setUser(session);
-        if (session) {
-          const classes = await getUserClassroomsAction();
-          setClassrooms(classes);
-        } else {
-          setClassrooms([]);
-        }
-      } catch (err) {
-        console.error("Failed to load layout data:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadLayoutData();
-  }, [pathname]); // Reload when pathname changes to ensure correct state
+    setUser(initialSession);
+    setClassrooms(initialClassrooms);
+    setLoading(false);
+  }, [initialSession, initialClassrooms]);
 
-  // Keep-alive ping to update online status
+  // Keep-alive ping to update online status (skip immediate ping on mount to avoid redundant POST)
   useEffect(() => {
     if (!user) return;
 
-    const ping = () => {
-      pingAction().catch(console.error);
+    const ping = async () => {
+      try {
+        await pingAction();
+      } catch {
+        // Ignore transient network/HMR errors during background keep-alive
+      }
     };
 
-    // Ping right away, then every 60 seconds
-    ping();
     const interval = setInterval(ping, 60000);
     return () => clearInterval(interval);
   }, [user]);

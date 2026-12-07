@@ -37,6 +37,7 @@ export default async function RootLayout({
 }>) {
   const session = await getSession();
   let settings = null;
+  let initialClassrooms: Array<{ id: string; name: string; code: string }> = [];
   try {
     const supabaseAdmin = createSupabaseAdminClient();
     const { data } = await supabaseAdmin
@@ -45,6 +46,26 @@ export default async function RootLayout({
       .eq("id", "global")
       .maybeSingle();
     settings = mapSystemSetting(data);
+
+    if (session) {
+      if (session.role === "TEACHER") {
+        const { data: cls } = await supabaseAdmin
+          .from("classrooms")
+          .select("id, name, code")
+          .eq("teacher_id", session.userId)
+          .order("created_at", { ascending: false });
+        initialClassrooms = (cls || []) as Array<{ id: string; name: string; code: string }>;
+      } else if (session.role === "LEARNER") {
+        const { data: enrs } = await supabaseAdmin
+          .from("enrollments")
+          .select("classroom:classrooms!enrollments_classroom_id_fkey(id, name, code)")
+          .eq("user_id", session.userId)
+          .order("created_at", { ascending: false });
+        initialClassrooms = (enrs || [])
+          .map((e: any) => e.classroom)
+          .filter(Boolean);
+      }
+    }
   } catch {
     settings = null;
   }
@@ -107,7 +128,12 @@ export default async function RootLayout({
               <span>{settings.announcementText}</span>
             </div>
           )}
-          <AppLayout>{children}</AppLayout>
+          <AppLayout
+            initialSession={session}
+            initialClassrooms={initialClassrooms}
+          >
+            {children}
+          </AppLayout>
         </ThemeProvider>
       </body>
     </html>
