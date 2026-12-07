@@ -193,7 +193,18 @@ export async function submitTeacherRequestAction(formData: FormData) {
       };
     }
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const forwardedHost =
+      reqHeaders.get("x-forwarded-host") || reqHeaders.get("host") || "";
+    const isLocalHost =
+      !forwardedHost ||
+      forwardedHost.includes("localhost") ||
+      forwardedHost.includes("127.0.0.1");
+    const envUrl = process.env.NEXT_PUBLIC_APP_URL || "";
+    const baseUrl = !isLocalHost
+      ? `https://${forwardedHost}`
+      : envUrl && !envUrl.includes("localhost")
+      ? envUrl
+      : "https://ptl.pargorn.com";
     const adminUsersLink = `${baseUrl}/admin/users?search=${encodeURIComponent(
       email
     )}`;
@@ -324,7 +335,10 @@ export async function submitTeacherRequestAction(formData: FormData) {
               </a>
             </div>
             <p style="margin:12px 0 0 0;font-size:12px;color:#6b7280;text-align:center;">
-              คุณสามารถกด Reply เพื่อตอบกลับอีเมลไปยัง <strong>${escapeHtml(email)}</strong> ได้โดยตรง
+              ตอบกลับผู้ขอสิทธิ์ได้ที่อีเมล{" "}
+              <a href="mailto:${escapeHtml(email)}" style="color:#4f46e5;font-weight:600;text-decoration:none;">
+                ${escapeHtml(email)}
+              </a>
             </p>
           </div>
         </div>
@@ -332,10 +346,38 @@ export async function submitTeacherRequestAction(formData: FormData) {
       </html>
     `;
 
+    const plainText = [
+      `คำขอเปิดสิทธิ์ผู้สอน Practice-Lab`,
+      ``,
+      `1. ข้อมูลผู้ขอสิทธิ์`,
+      `- ชื่อ-นามสกุล: ${name}`,
+      `- ตำแหน่ง / บทบาท: ${position}`,
+      `- อีเมลบัญชี: ${email}`,
+      `- สถานะบัญชี: ${existingUser ? "พบในระบบแล้ว (ปัจจุบัน: นักเรียน)" : "ยังไม่มีบัญชี (ต้องสมัครก่อนอัปเกรด)"}`,
+      `- เบอร์โทรศัพท์: ${phone}`,
+      lineId ? `- LINE ID: ${lineId}` : null,
+      verifiedUrl ? `- ลิงก์ยืนยันตัวตน: ${verifiedUrl}` : null,
+      ``,
+      `2. ข้อมูลสถานศึกษาและการสอน`,
+      `- สถานศึกษา/หน่วยงาน: ${institution}`,
+      `- แผนก/คณะ/กลุ่มสาระ: ${department}`,
+      `- ระดับชั้นที่สอน: ${educationLevel}`,
+      `- รายวิชาที่ใช้สอน: ${subjectName}`,
+      `- จำนวนผู้เรียน: ${studentCount}`,
+      `- ช่วงเวลาที่เริ่มใช้: ${startTimeline}`,
+      `- ฟีเจอร์ที่สนใจ: ${features.length > 0 ? features.join(", ") : "ไม่ได้ระบุ"}`,
+      details ? `- รายละเอียดเพิ่มเติม: ${details}` : null,
+      `- เวลาที่ส่งคำขอ: ${submittedAt} น.`,
+      ``,
+      `จัดการสิทธิ์ผู้ใช้: ${adminUsersLink}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
     const sent = await sendEmail({
       to: ownerEmail,
-      replyTo: email,
-      subject: `[Practice-Lab] คำขอสิทธิ์ผู้สอน: ${name} (${institution} · ${subjectName})`,
+      subject: `คำขอเปิดสิทธิ์ผู้สอน Practice-Lab: ${name} (${institution})`,
+      text: plainText,
       html,
     });
 

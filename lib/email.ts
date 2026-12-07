@@ -16,18 +16,38 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+function htmlToPlainText(html: string): string {
+  return html
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<\/(tr|p|div|h1|h2|h3|li|br)>/gi, "\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export async function sendEmail({
   to,
   bcc,
   replyTo,
   subject,
   html,
+  text,
 }: {
   to?: string | string[];
   bcc?: string | string[];
   replyTo?: string;
   subject: string;
   html: string;
+  text?: string;
 }) {
   if (!smtpUser || !smtpPass) {
     console.warn("SMTP_USER/EMAIL_USER or SMTP_PASS/EMAIL_PASS is not set. Email not sent.");
@@ -41,6 +61,7 @@ export async function sendEmail({
       bcc,
       replyTo,
       subject,
+      text: text || htmlToPlainText(html),
       html,
     });
     console.log("Email sent: %s", info.messageId);
