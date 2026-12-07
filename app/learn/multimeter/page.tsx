@@ -8,7 +8,6 @@ import {
   Gauge,
   Layers,
   Shuffle,
-  Zap,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -149,14 +148,9 @@ export default function MultimeterLearnPage() {
       {activeLesson === "intro" && (
         <div className="space-y-5">
           <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 p-5 sm:p-7 space-y-5 shadow-xs">
-            <div className="flex items-center gap-2.5">
-              <span className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400">
-                <Zap className="size-4.5" />
-              </span>
-              <h2 className="text-lg sm:text-xl font-black text-zinc-950 dark:text-zinc-50">
-                มัลติมิเตอร์แบบเข็ม (Analog Multimeter)
-              </h2>
-            </div>
+            <h2 className="text-lg sm:text-xl font-black text-zinc-950 dark:text-zinc-50">
+              มัลติมิเตอร์แบบเข็ม (Analog Multimeter)
+            </h2>
 
             <div className="space-y-2.5 text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
               <p>

@@ -7,7 +7,6 @@ import {
   Layers,
   RotateCcw,
   Sliders,
-  Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import LearnShell, { LessonItem } from "@/components/LearnShell";
@@ -137,14 +136,9 @@ export default function LearnPage() {
       {activeLesson === "intro" && (
         <div className="space-y-5">
           <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 p-5 sm:p-7 space-y-5 shadow-xs">
-            <div className="flex items-center gap-2.5">
-              <span className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400">
-                <Zap className="size-4.5" />
-              </span>
-              <h2 className="text-lg sm:text-xl font-black text-zinc-950 dark:text-zinc-50">
-                ตัวต้านทาน (Resistor) คืออะไร?
-              </h2>
-            </div>
+            <h2 className="text-lg sm:text-xl font-black text-zinc-950 dark:text-zinc-50">
+              ตัวต้านทาน (Resistor) คืออะไร?
+            </h2>
 
             <div className="space-y-2.5 text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
               <p>

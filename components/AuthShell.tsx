@@ -9,7 +9,6 @@ import {
   Gauge,
   GraduationCap,
   ShieldCheck,
-  Zap,
 } from "lucide-react";
 import { formatMultimeterValue, type MultimeterRange } from "@/lib/multimeter";
 

@@ -15,7 +15,6 @@ import {
   GraduationCap,
   Layers,
   ShieldCheck,
-  Zap,
 } from "lucide-react";
 
 const WORKFLOW_STEPS = [
@@ -364,9 +363,6 @@ export default function HomePage() {
       <footer className="border-t border-zinc-200 dark:border-zinc-800/80 py-8 px-4 sm:px-6 lg:px-8 text-xs text-zinc-500 dark:text-zinc-400">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <div className="p-1 rounded bg-amber-500/10 border border-amber-500/20">
-              <Zap className="size-3.5 text-amber-500" />
-            </div>
             <span className="font-bold text-zinc-800 dark:text-zinc-200">
               Practice-Lab
             </span>
