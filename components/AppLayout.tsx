@@ -12,13 +12,12 @@ import {
   Presentation,
   BookOpen,
   Users,
-  Menu,
-  X,
   LayoutDashboard,
   FolderClosed,
   Loader2,
   ChevronRight,
   ChevronDown,
+  ChevronsUpDown,
   UserCog,
   ShieldAlert,
   Activity,
@@ -26,7 +25,8 @@ import {
   ScrollText,
   Settings,
   Cpu,
-  Bug
+  Bug,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getSessionAction, updateProfileAction, pingAction } from "@/app/actions/auth";
@@ -38,6 +38,26 @@ import {
 } from "@/app/actions/pdpa";
 import { openCookieSettings } from "@/components/CookieConsent";
 import { Button } from "./ui/button";
+import { Separator } from "@/components/ui/separator";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarRail,
+  SidebarSeparator,
+  SidebarTrigger,
+  useSidebar,
+} from "@/components/ui/sidebar";
 import GoogleLoginButton from "@/components/GoogleLoginButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useTheme } from "next-themes";
@@ -57,6 +77,339 @@ interface ClassroomShort {
   code: string;
 }
 
+interface DashboardNavItem {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  exact?: boolean;
+}
+
+interface DashboardNavGroup {
+  label: string;
+  items: DashboardNavItem[];
+}
+
+function DashboardSidebar({
+  user,
+  pathname,
+  dashboardNavGroups,
+  classrooms,
+  showClassesDropdown,
+  setShowClassesDropdown,
+  desktopMenuOpen,
+  setDesktopMenuOpen,
+  desktopMenuRef,
+  theme,
+  setTheme,
+  onOpenProfile,
+  onLogout,
+}: {
+  user: UserSession;
+  pathname: string;
+  dashboardNavGroups: DashboardNavGroup[];
+  classrooms: ClassroomShort[];
+  showClassesDropdown: boolean;
+  setShowClassesDropdown: (v: boolean) => void;
+  desktopMenuOpen: boolean;
+  setDesktopMenuOpen: (v: boolean) => void;
+  desktopMenuRef: React.RefObject<HTMLDivElement | null>;
+  theme: string | undefined;
+  setTheme: (theme: string) => void;
+  onOpenProfile: () => void;
+  onLogout: () => void;
+}) {
+  const { setOpenMobile, state, isMobile } = useSidebar();
+  const isCollapsed = state === "collapsed" && !isMobile;
+
+  const handleNavClick = () => {
+    setOpenMobile(false);
+    setDesktopMenuOpen(false);
+  };
+
+  const roleLabel =
+    user.role === "TEACHER" ? "ผู้สอน" : user.role === "ADMIN" ? "แอดมิน" : "ผู้เรียน";
+
+  return (
+    <Sidebar collapsible="icon">
+      <SidebarHeader className="px-3 py-3 border-b border-sidebar-border/60 group-data-[collapsible=icon]:px-2">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              size="lg"
+              tooltip="Practice-Lab"
+              render={<Link href="/classroom" onClick={handleNavClick} />}
+            >
+              <div className="flex aspect-square size-8 items-center justify-center rounded-lg shrink-0 overflow-hidden">
+                <Image
+                  src="/icon.svg"
+                  alt="Practice-Lab"
+                  width={32}
+                  height={32}
+                  unoptimized
+                  className="size-8 rounded-lg"
+                />
+              </div>
+              <div className="grid flex-1 text-left text-sm leading-tight">
+                <span className="truncate font-black uppercase tracking-wider font-heading">
+                  Practice-Lab
+                </span>
+                <span className="truncate text-[11px] text-muted-foreground">
+                  Electronics Lab
+                </span>
+              </div>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+
+      <SidebarContent className="gap-4 px-1.5 py-4 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:gap-2">
+        {dashboardNavGroups.map((group, idx) => (
+          <SidebarGroup key={idx} className="px-2 py-0.5">
+            <SidebarGroupLabel className="mb-1.5 px-2.5 text-[11px] font-semibold tracking-wider uppercase text-sidebar-foreground/55">
+              {group.label}
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu className="gap-1.5">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = item.exact
+                    ? pathname === item.href
+                    : pathname === item.href ||
+                      (item.href !== "/" && pathname.startsWith(item.href));
+
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        isActive={isActive}
+                        tooltip={item.label}
+                        className="h-9.5 px-3 gap-3 rounded-lg text-[13px]"
+                        render={<Link href={item.href} onClick={handleNavClick} />}
+                      >
+                        <Icon />
+                        <span>{item.label}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
+
+        {classrooms.length > 0 && (
+          <>
+            <SidebarSeparator className="mx-3 my-0.5 opacity-60 group-data-[collapsible=icon]:hidden" />
+            <SidebarGroup className="px-2 py-0.5 group-data-[collapsible=icon]:hidden">
+              <SidebarGroupLabel
+                render={
+                  <button
+                    type="button"
+                    onClick={() => setShowClassesDropdown(!showClassesDropdown)}
+                    className="w-full justify-between mb-1.5 px-2.5 text-[11px] font-semibold tracking-wider uppercase text-sidebar-foreground/55 cursor-pointer hover:text-sidebar-foreground transition-colors"
+                  />
+                }
+              >
+                <span>ห้องเรียนทั้งหมด ({classrooms.length})</span>
+                <ChevronDown
+                  className={cn(
+                    "size-3.5 transition-transform",
+                    showClassesDropdown ? "" : "-rotate-90"
+                  )}
+                />
+              </SidebarGroupLabel>
+
+              {showClassesDropdown && (
+                <SidebarGroupContent>
+                  <SidebarMenu className="gap-1.5">
+                    {classrooms.map((cls) => {
+                      const isActive = pathname.startsWith(`/classroom/${cls.id}`);
+                      return (
+                        <SidebarMenuItem key={cls.id}>
+                          <SidebarMenuButton
+                            isActive={isActive}
+                            tooltip={cls.name}
+                            className="h-9.5 px-3 gap-3 rounded-lg text-[13px]"
+                            render={
+                              <Link href={`/classroom/${cls.id}`} onClick={handleNavClick} />
+                            }
+                          >
+                            <FolderClosed />
+                            <span>{cls.name}</span>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      );
+                    })}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              )}
+            </SidebarGroup>
+          </>
+        )}
+      </SidebarContent>
+
+      <SidebarFooter className="p-2.5 border-t border-sidebar-border/60 group-data-[collapsible=icon]:p-2">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <div className="relative" ref={desktopMenuRef}>
+              {desktopMenuOpen && (
+                <div
+                  onClick={(e: React.MouseEvent) => e.stopPropagation()}
+                  className={cn(
+                    "absolute bg-popover/95 text-popover-foreground backdrop-blur-xl border border-border rounded-2xl shadow-2xl shadow-black/15 dark:shadow-black/50 z-50 p-1.5 space-y-1 animate-in fade-in duration-150",
+                    isCollapsed
+                      ? "bottom-0 left-full ml-2 w-60 slide-in-from-left-2"
+                      : "bottom-full mb-2 left-0 right-0 slide-in-from-bottom-2"
+                  )}
+                >
+                  {/* Identity Summary Header */}
+                  <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-muted/60 border border-border/60">
+                    <div
+                      className={cn(
+                        "size-8 rounded-full flex items-center justify-center font-black text-xs shrink-0 overflow-hidden ring-2",
+                        user.role === "ADMIN"
+                          ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 ring-amber-500/30"
+                          : user.role === "TEACHER"
+                          ? "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 ring-indigo-500/30"
+                          : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 ring-emerald-500/30"
+                      )}
+                    >
+                      {user.image ? (
+                        <img
+                          src={user.image}
+                          alt={user.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        user.name.charAt(0)
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-bold text-xs truncate">{user.name}</div>
+                      <div className="text-[10px] text-muted-foreground truncate">
+                        {user.email}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Profile Action */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDesktopMenuOpen(false);
+                      setOpenMobile(false);
+                      onOpenProfile();
+                    }}
+                    className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer group"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <span className="size-6 rounded-lg bg-muted flex items-center justify-center text-muted-foreground group-hover:text-foreground transition-colors">
+                        <UserCog className="size-3.5" />
+                      </span>
+                      <span>แก้ไขข้อมูลส่วนตัว</span>
+                    </span>
+                    <ChevronRight className="size-3.5 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
+                  </button>
+
+                  {/* Compact Segmented Theme Switcher */}
+                  <div className="px-1.5 pt-1 pb-1.5 space-y-1.5 border-t border-border/70">
+                    <div className="px-1 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                      ธีมการแสดงผล
+                    </div>
+                    <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-muted/70 border border-border/60">
+                      {[
+                        { id: "light", label: "สว่าง", icon: Sun },
+                        { id: "dark", label: "มืด", icon: Moon },
+                        { id: "system", label: "ระบบ", icon: Laptop },
+                      ].map((opt) => {
+                        const Icon = opt.icon;
+                        const active = theme === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setTheme(opt.id)}
+                            className={cn(
+                              "flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[10px] font-semibold transition-all cursor-pointer",
+                              active
+                                ? "bg-background text-amber-600 dark:text-amber-400 shadow-xs ring-1 ring-border"
+                                : "text-muted-foreground hover:text-foreground"
+                            )}
+                          >
+                            <Icon className="size-3.5" />
+                            <span>{opt.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Logout Action */}
+                  <div className="pt-1 border-t border-border/70">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenMobile(false);
+                        onLogout();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+                    >
+                      <span className="size-6 rounded-lg bg-red-500/10 flex items-center justify-center text-red-500">
+                        <LogOut className="size-3.5" />
+                      </span>
+                      <span>ออกจากระบบ</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <SidebarMenuButton
+                size="lg"
+                tooltip={user.name}
+                isActive={desktopMenuOpen}
+                onClick={(e: React.MouseEvent) => {
+                  e.stopPropagation();
+                  setDesktopMenuOpen(!desktopMenuOpen);
+                }}
+                className="cursor-pointer"
+              >
+                <div
+                  className={cn(
+                    "size-8 rounded-full flex items-center justify-center font-black text-xs shrink-0 overflow-hidden ring-2",
+                    user.role === "ADMIN"
+                      ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 ring-amber-500/30"
+                      : user.role === "TEACHER"
+                      ? "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 ring-indigo-500/30"
+                      : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 ring-emerald-500/30"
+                  )}
+                >
+                  {user.image ? (
+                    <img
+                      src={user.image}
+                      alt={user.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    user.name.charAt(0)
+                  )}
+                </div>
+                <div className="grid flex-1 text-left text-xs leading-tight">
+                  <span className="truncate font-bold">{user.name}</span>
+                  <span className="truncate text-[10px] text-muted-foreground">
+                    {roleLabel}
+                  </span>
+                </div>
+                <ChevronsUpDown className="ml-auto size-4 text-muted-foreground" />
+              </SidebarMenuButton>
+            </div>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+
+      <SidebarRail />
+    </Sidebar>
+  );
+}
+
 export default function AppLayout({
   children,
   initialSession = null,
@@ -72,7 +425,6 @@ export default function AppLayout({
   const [user, setUser] = useState<UserSession | null>(initialSession);
   const [classrooms, setClassrooms] = useState<ClassroomShort[]>(initialClassrooms);
   const [loading, setLoading] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showClassesDropdown, setShowClassesDropdown] = useState(true);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [profileName, setProfileName] = useState("");
@@ -95,21 +447,16 @@ export default function AppLayout({
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [pdpaNotice, setPdpaNotice] = useState<string | null>(null);
 
-  // States for custom dropdown menus
+  // State for account popover menu
   const [desktopMenuOpen, setDesktopMenuOpen] = useState(false);
-  const [mobileUserMenuOpen, setMobileUserMenuOpen] = useState(false);
 
   const desktopMenuRef = useRef<HTMLDivElement>(null);
-  const mobileUserMenuRef = useRef<HTMLDivElement>(null);
 
-  // Close menus on click outside
+  // Close menu on click outside
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
       if (desktopMenuRef.current && !desktopMenuRef.current.contains(e.target as Node)) {
         setDesktopMenuOpen(false);
-      }
-      if (mobileUserMenuRef.current && !mobileUserMenuRef.current.contains(e.target as Node)) {
-        setMobileUserMenuOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClick);
@@ -256,8 +603,6 @@ export default function AppLayout({
 
   const handleLogout = async () => {
     setDesktopMenuOpen(false);
-    setMobileUserMenuOpen(false);
-    setMobileMenuOpen(false);
     try {
       await fetch("/api/auth/logout", {
         method: "POST",
@@ -271,7 +616,7 @@ export default function AppLayout({
     window.location.assign("/");
   };
 
-  const dashboardNavGroups = [
+  const dashboardNavGroups: DashboardNavGroup[] = [
     {
       label: "การเรียนรู้ (Learning)",
       items: [
@@ -344,9 +689,6 @@ export default function AppLayout({
       ],
     },
   ].filter(group => group.items.length > 0);
-
-  // Mobile drawer toggle
-  const toggleMobileMenu = () => setMobileMenuOpen(!mobileMenuOpen);
 
   // Loading spinner during initial load to prevent layout flashes
   if (loading) {
@@ -426,535 +768,70 @@ export default function AppLayout({
     );
   }
 
-  // 2. DASHBOARD LAYOUT (Logged in users - Sidebar Workspace Layout)
+  // 2. DASHBOARD LAYOUT (Logged in users - shadcn/ui Base UI Sidebar)
   return (
-    <div className="min-h-screen bg-white dark:bg-black text-zinc-900 dark:text-zinc-100 flex flex-col lg:flex-row">
+    <TooltipProvider>
+      <SidebarProvider>
+        <DashboardSidebar
+          user={user}
+          pathname={pathname}
+          dashboardNavGroups={dashboardNavGroups}
+          classrooms={classrooms}
+          showClassesDropdown={showClassesDropdown}
+          setShowClassesDropdown={setShowClassesDropdown}
+          desktopMenuOpen={desktopMenuOpen}
+          setDesktopMenuOpen={setDesktopMenuOpen}
+          desktopMenuRef={desktopMenuRef}
+          theme={theme}
+          setTheme={setTheme}
+          onOpenProfile={() => setShowProfileModal(true)}
+          onLogout={handleLogout}
+        />
 
-      {/* DESKTOP SIDEBAR */}
-      <aside className="hidden lg:flex w-[260px] border-r border-zinc-200 dark:border-zinc-900 bg-zinc-50/60 dark:bg-zinc-950/60 backdrop-blur-md flex-col justify-between shrink-0 h-screen sticky top-0 z-30">
-
-        {/* Top brand & navigation */}
-        <div className="p-4 space-y-6 overflow-y-auto flex-1">
-          {/* Logo */}
-          <Link href="/classroom" className="flex items-center gap-2.5 group px-2">
-            <Image
-              src="/icon.svg"
-              alt="Practice-Lab"
-              width={28}
-              height={28}
-              unoptimized
-              className="size-7 rounded-lg shrink-0 transition-transform group-hover:scale-105"
-            />
-            <span className="font-black text-base bg-gradient-to-r from-zinc-900 via-zinc-700 to-zinc-500 dark:from-zinc-100 dark:via-zinc-200 dark:to-zinc-400 text-transparent bg-clip-text font-heading uppercase tracking-wider">
-              Practice-Lab
-            </span>
-          </Link>
-
-          {/* Navigation Links */}
-          <div className="space-y-4">
-            {dashboardNavGroups.map((group, idx) => (
-              <div key={idx} className="space-y-1">
-                <span className="px-2.5 text-[10px] font-bold text-zinc-500 uppercase tracking-wider block mb-2">{group.label}</span>
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = (item as any).exact
-                    ? pathname === item.href
-                    : pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
-
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={cn(
-                        "flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all border border-transparent group",
-                        isActive
-                          ? "bg-indigo-500/10 border-indigo-500/20 text-indigo-400 shadow-[0_0_15px_rgba(99,102,241,0.08)]"
-                          : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-white/30 dark:hover:bg-zinc-900/30"
-                      )}
-                    >
-                      <Icon className={cn("size-4 shrink-0 transition-transform", isActive ? "text-indigo-400 scale-110" : "text-zinc-500 group-hover:text-zinc-350")} />
-                      <div className="flex flex-col">
-                        <span>{item.label}</span>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-
-          {/* Quick Classroom access in sidebar */}
-          {classrooms.length > 0 && (
-            <div className="space-y-1 pt-2 border-t border-zinc-200/60 dark:border-zinc-900/60">
-              <button
-                onClick={() => setShowClassesDropdown(!showClassesDropdown)}
-                className="w-full flex items-center justify-between px-2.5 text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-2 cursor-pointer hover:text-zinc-700 dark:hover:text-zinc-300 transition-colors"
-              >
-                <span>ห้องเรียนทั้งหมด ({classrooms.length})</span>
-                <ChevronDown className={cn("size-3 transition-transform", showClassesDropdown ? "" : "transform -rotate-90")} />
-              </button>
-
-              {showClassesDropdown && (
-                <div className="space-y-0.5 pl-1.5 max-h-[220px] overflow-y-auto pr-1">
-                  {classrooms.map((cls) => {
-                    const isActive = pathname.startsWith(`/classroom/${cls.id}`);
-                    return (
-                      <Link
-                        key={cls.id}
-                        href={`/classroom/${cls.id}`}
-                        className={cn(
-                          "flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition-all border border-transparent",
-                          isActive
-                            ? "bg-white/80 dark:bg-zinc-900/80 border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 font-bold"
-                            : "text-zinc-500 dark:text-zinc-450 hover:text-zinc-250 hover:bg-white/20 dark:hover:bg-zinc-900/20"
-                        )}
-                        title={cls.name}
-                      >
-                        <FolderClosed className={cn("size-3.5 shrink-0", isActive ? "text-indigo-400" : "text-zinc-650")} />
-                        <span className="truncate">{cls.name}</span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* User Info & Profile Popover at Bottom */}
-        <div className="p-3 border-t border-zinc-200/80 dark:border-zinc-900 bg-zinc-50/40 dark:bg-zinc-950/40">
-          <div className="relative" ref={desktopMenuRef}>
-            {/* Redesigned Account Popover */}
-            {desktopMenuOpen && (
-              <div
-                onClick={(e: React.MouseEvent) => e.stopPropagation()}
-                className="absolute bottom-full mb-2.5 left-0 right-0 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl border border-zinc-200/90 dark:border-zinc-800 rounded-2xl shadow-2xl shadow-black/15 dark:shadow-black/50 z-50 p-1.5 space-y-1 animate-in fade-in slide-in-from-bottom-2 duration-150"
-              >
-                {/* Identity Summary Header */}
-                <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-zinc-50/90 dark:bg-zinc-950/60 border border-zinc-200/70 dark:border-zinc-800/70">
-                  <div
-                    className={cn(
-                      "size-8 rounded-full flex items-center justify-center font-black text-xs shrink-0 overflow-hidden ring-2",
-                      user.role === "ADMIN"
-                        ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 ring-amber-500/30"
-                        : user.role === "TEACHER"
-                        ? "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 ring-indigo-500/30"
-                        : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 ring-emerald-500/30"
-                    )}
-                  >
-                    {user.image ? (
-                      <img src={user.image} alt={user.name} className="w-full h-full object-cover" />
-                    ) : (
-                      user.name.charAt(0)
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="font-bold text-xs text-zinc-900 dark:text-zinc-100 truncate">
-                      {user.name}
-                    </div>
-                    <div className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate">
-                      {user.email}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Profile Action */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDesktopMenuOpen(false);
-                    setShowProfileModal(true);
-                  }}
-                  className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800/80 transition-colors cursor-pointer group"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <span className="size-6 rounded-lg bg-zinc-100 dark:bg-zinc-800 group-hover:bg-white dark:group-hover:bg-zinc-700 flex items-center justify-center text-zinc-600 dark:text-zinc-300 transition-colors">
-                      <UserCog className="size-3.5" />
-                    </span>
-                    <span>แก้ไขข้อมูลส่วนตัว</span>
-                  </span>
-                  <ChevronRight className="size-3.5 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
-                </button>
-
-                {/* Compact Segmented Theme Switcher */}
-                <div className="px-1.5 pt-1 pb-1.5 space-y-1.5 border-t border-zinc-200/80 dark:border-zinc-800/80">
-                  <div className="px-1 text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">
-                    ธีมการแสดงผล
-                  </div>
-                  <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-950/90 border border-zinc-200/60 dark:border-zinc-800/70">
-                    {[
-                      { id: "light", label: "สว่าง", icon: Sun },
-                      { id: "dark", label: "มืด", icon: Moon },
-                      { id: "system", label: "ระบบ", icon: Laptop },
-                    ].map((opt) => {
-                      const Icon = opt.icon;
-                      const active = theme === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => setTheme(opt.id)}
-                          className={cn(
-                            "flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[10px] font-semibold transition-all cursor-pointer",
-                            active
-                              ? "bg-white dark:bg-zinc-800 text-amber-600 dark:text-amber-400 shadow-xs ring-1 ring-zinc-200/80 dark:ring-zinc-700"
-                              : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-                          )}
-                        >
-                          <Icon className="size-3.5" />
-                          <span>{opt.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Logout Action */}
-                <div className="pt-1 border-t border-zinc-200/80 dark:border-zinc-800/80">
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors cursor-pointer group"
-                  >
-                    <span className="size-6 rounded-lg bg-red-500/10 flex items-center justify-center text-red-500">
-                      <LogOut className="size-3.5" />
-                    </span>
-                    <span>ออกจากระบบ</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Full-Card Clickable Trigger */}
-            <button
-              type="button"
-              onClick={(e: React.MouseEvent) => {
-                e.stopPropagation();
-                setDesktopMenuOpen(!desktopMenuOpen);
-                setMobileUserMenuOpen(false);
-              }}
-              className={cn(
-                "w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl border transition-all text-left cursor-pointer",
-                desktopMenuOpen
-                  ? "bg-white dark:bg-zinc-900 border-amber-500/40 shadow-sm ring-1 ring-amber-500/20"
-                  : "bg-white/60 dark:bg-zinc-900/50 border-zinc-200/80 dark:border-zinc-800/80 hover:bg-white dark:hover:bg-zinc-900 hover:border-zinc-300 dark:hover:border-zinc-700"
-              )}
-            >
-              <div
-                className={cn(
-                  "size-8.5 rounded-full flex items-center justify-center font-black text-xs shrink-0 overflow-hidden ring-2",
-                  user.role === "ADMIN"
-                    ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 ring-amber-500/30"
-                    : user.role === "TEACHER"
-                    ? "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 ring-indigo-500/30"
-                    : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 ring-emerald-500/30"
-                )}
-              >
-                {user.image ? (
-                  <img src={user.image} alt={user.name} className="w-full h-full object-cover" />
-                ) : (
-                  user.name.charAt(0)
-                )}
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <div
-                  className="font-bold text-xs text-zinc-900 dark:text-zinc-100 truncate leading-tight"
-                  title={user.name}
-                >
-                  {user.name}
-                </div>
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1 text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-md border mt-1",
-                    user.role === "ADMIN"
-                      ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25"
-                      : user.role === "TEACHER"
-                      ? "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/25"
-                      : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25"
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "size-1.5 rounded-full",
-                      user.role === "ADMIN"
-                        ? "bg-amber-500"
-                        : user.role === "TEACHER"
-                        ? "bg-indigo-500"
-                        : "bg-emerald-500"
-                    )}
-                  />
-                  {user.role === "TEACHER" ? "ผู้สอน" : user.role === "ADMIN" ? "แอดมิน" : "ผู้เรียน"}
+        <SidebarInset className="min-w-0">
+          {/* Sticky Top Bar with Sidebar Trigger */}
+          <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-background/80 backdrop-blur-md px-3 sm:px-4 transition-[width,height] ease-linear">
+            <div className="flex items-center gap-2 min-w-0">
+              <SidebarTrigger className="-ml-1 cursor-pointer" />
+              <Separator orientation="vertical" className="mr-1 h-4" />
+              <Link href="/classroom" className="flex items-center gap-2 md:hidden">
+                <Image
+                  src="/icon.svg"
+                  alt="Practice-Lab"
+                  width={22}
+                  height={22}
+                  unoptimized
+                  className="size-5.5 rounded-md shrink-0"
+                />
+                <span className="font-extrabold text-xs uppercase tracking-wider">
+                  Practice-Lab
                 </span>
-              </div>
-
-              <ChevronDown
-                className={cn(
-                  "size-4 text-zinc-400 shrink-0 transition-transform duration-200",
-                  desktopMenuOpen ? "rotate-180 text-amber-500" : ""
-                )}
-              />
-            </button>
-          </div>
-        </div>
-
-      </aside>
-
-      {/* MOBILE HEADER */}
-      <header className="lg:hidden h-14 border-b border-zinc-200 dark:border-zinc-900 bg-zinc-50/80 dark:bg-zinc-950/80 backdrop-blur-md flex items-center justify-between px-4 sticky top-0 z-40">
-        <div className="flex items-center gap-3">
-          <Button
-            onClick={toggleMobileMenu}
-            variant="ghost"
-            size="icon"
-            className="size-9 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-white/50 dark:hover:bg-zinc-900/50 cursor-pointer"
-          >
-            <Menu className="size-5" />
-          </Button>
-
-          <Link href="/classroom" className="flex items-center gap-2">
-            <Image
-              src="/icon.svg"
-              alt="Practice-Lab"
-              width={24}
-              height={24}
-              unoptimized
-              className="size-6 rounded-md shrink-0"
-            />
-            <span className="font-extrabold text-sm uppercase tracking-wider text-zinc-800 dark:text-zinc-200">
-              Practice-Lab
-            </span>
-          </Link>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          {/* User Badge initials */}
-          <div className={`size-7.5 rounded-full flex items-center justify-center font-bold text-xs overflow-hidden ${user.role === "TEACHER" ? "bg-indigo-500/10 text-indigo-400" : "bg-emerald-400/10 text-emerald-400"
-            }`}>
-            {user.image ? <img src={user.image} alt={user.name} className="w-full h-full object-cover" /> : user.name.charAt(0)}
-          </div>
-        </div>
-      </header>
-
-      {/* MOBILE DRAWER DRAWER */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
-          {/* Backdrop overlay */}
-          <div
-            onClick={toggleMobileMenu}
-            className="fixed inset-0 bg-white/70 dark:bg-black/70 backdrop-blur-xs transition-opacity duration-300"
-          />
-
-          {/* Drawer container */}
-          <div className="relative w-64 bg-zinc-50 dark:bg-zinc-950 border-r border-zinc-200 dark:border-zinc-900 h-full flex flex-col justify-between z-10 shadow-2xl p-4">
-
-            <div className="space-y-6">
-              {/* Header inside drawer */}
-              <div className="flex items-center justify-between pb-2 border-b border-zinc-200 dark:border-zinc-900">
-                <div className="flex items-center gap-2">
-                  <Image
-                    src="/icon.svg"
-                    alt="Practice-Lab"
-                    width={24}
-                    height={24}
-                    unoptimized
-                    className="size-6 rounded-md shrink-0"
-                  />
-                  <span className="font-extrabold text-xs uppercase tracking-wider text-zinc-800 dark:text-zinc-200">Menu</span>
-                </div>
-                <Button
-                  onClick={toggleMobileMenu}
-                  variant="ghost"
-                  size="icon"
-                  className="size-8 rounded-full text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-white dark:hover:bg-zinc-900"
-                >
-                  <X className="size-4" />
-                </Button>
-              </div>
-
-              {/* Navigation Items */}
-              <div className="space-y-4">
-                {dashboardNavGroups.map((group, idx) => (
-                  <div key={idx} className="space-y-1">
-                    <span className="px-2.5 text-[10px] font-bold text-zinc-500 uppercase tracking-wider block mb-2">{group.label}</span>
-                    {group.items.map((item) => {
-                      const Icon = item.icon;
-                      const isActive = (item as any).exact
-                        ? pathname === item.href
-                        : pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
-                      return (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          onClick={() => setMobileMenuOpen(false)}
-                          className={cn(
-                            "flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all border border-transparent",
-                            isActive
-                              ? "bg-indigo-500/10 border-indigo-500/20 text-indigo-400"
-                              : "text-zinc-500 dark:text-zinc-450 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-white/30 dark:hover:bg-zinc-900/30"
-                          )}
-                        >
-                          <Icon className="size-4" />
-                          <span>{item.label}</span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                ))}
-              </div>
-
-              {/* Classrooms quick links on mobile */}
-              {classrooms.length > 0 && (
-                <div className="space-y-1 pt-2 border-t border-zinc-200 dark:border-zinc-900">
-                  <span className="px-2.5 text-[9px] font-bold text-zinc-500 uppercase tracking-wider block mb-1">ห้องเรียนของคุณ</span>
-                  <div className="space-y-0.5 max-h-[180px] overflow-y-auto">
-                    {classrooms.map((cls) => {
-                      const isActive = pathname.startsWith(`/classroom/${cls.id}`);
-                      return (
-                        <Link
-                          key={cls.id}
-                          href={`/classroom/${cls.id}`}
-                          onClick={() => setMobileMenuOpen(false)}
-                          className={cn(
-                            "flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium transition-all border border-transparent",
-                            isActive
-                              ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 font-bold"
-                              : "text-zinc-500 dark:text-zinc-450 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-white/20 dark:hover:bg-zinc-900/20"
-                          )}
-                        >
-                          <FolderClosed className="size-3.5 text-zinc-650" />
-                          <span className="truncate">{cls.name}</span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+              </Link>
+              <span className="hidden md:inline-block text-xs font-semibold text-muted-foreground truncate">
+                {dashboardNavGroups
+                  .flatMap((g) => g.items)
+                  .find((item) =>
+                    item.exact
+                      ? pathname === item.href
+                      : pathname === item.href ||
+                        (item.href !== "/" && pathname.startsWith(item.href))
+                  )?.label ||
+                  classrooms.find((cls) => pathname.startsWith(`/classroom/${cls.id}`))
+                    ?.name ||
+                  "Practice-Lab"}
+              </span>
             </div>
 
-            {/* Profile & Logout in Mobile drawer */}
-            <div className="pt-3 border-t border-zinc-200/80 dark:border-zinc-900">
-              <div className="relative" ref={mobileUserMenuRef}>
-                {mobileUserMenuOpen && (
-                  <div
-                    onClick={(e: React.MouseEvent) => e.stopPropagation()}
-                    className="absolute bottom-full mb-2 left-0 right-0 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl border border-zinc-200/90 dark:border-zinc-800 rounded-2xl shadow-2xl z-50 p-1.5 space-y-1 animate-in fade-in slide-in-from-bottom-2 duration-150"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMobileUserMenuOpen(false);
-                        setMobileMenuOpen(false);
-                        setShowProfileModal(true);
-                      }}
-                      className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800/80 transition-colors cursor-pointer"
-                    >
-                      <span className="flex items-center gap-2">
-                        <UserCog className="size-3.5 text-zinc-500 dark:text-zinc-400" />
-                        <span>แก้ไขข้อมูลส่วนตัว</span>
-                      </span>
-                      <ChevronRight className="size-3.5 text-zinc-400" />
-                    </button>
-
-                    <div className="px-1 pt-1 pb-1 border-t border-zinc-200/80 dark:border-zinc-800/80">
-                      <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-950/90">
-                        {[
-                          { id: "light", label: "สว่าง", icon: Sun },
-                          { id: "dark", label: "มืด", icon: Moon },
-                          { id: "system", label: "ระบบ", icon: Laptop },
-                        ].map((opt) => {
-                          const Icon = opt.icon;
-                          const active = theme === opt.id;
-                          return (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              onClick={() => setTheme(opt.id)}
-                              className={cn(
-                                "flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[10px] font-semibold transition-all cursor-pointer",
-                                active
-                                  ? "bg-white dark:bg-zinc-800 text-amber-600 dark:text-amber-400 shadow-xs"
-                                  : "text-zinc-500 dark:text-zinc-400"
-                              )}
-                            >
-                              <Icon className="size-3.5" />
-                              <span>{opt.label}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="pt-1 border-t border-zinc-200/80 dark:border-zinc-800/80">
-                      <button
-                        type="button"
-                        onClick={handleLogout}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors cursor-pointer"
-                      >
-                        <LogOut className="size-3.5" />
-                        <span>ออกจากระบบ</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  onClick={(e: React.MouseEvent) => {
-                    e.stopPropagation();
-                    setMobileUserMenuOpen(!mobileUserMenuOpen);
-                    setDesktopMenuOpen(false);
-                  }}
-                  className={cn(
-                    "w-full flex items-center gap-2.5 p-2 rounded-xl border transition-all text-left cursor-pointer",
-                    mobileUserMenuOpen
-                      ? "bg-white dark:bg-zinc-900 border-amber-500/40"
-                      : "bg-white/50 dark:bg-zinc-900/50 border-zinc-200/70 dark:border-zinc-800/80"
-                  )}
-                >
-                  <div className="size-7.5 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center font-bold text-xs text-zinc-700 dark:text-zinc-300 overflow-hidden shrink-0">
-                    {user.image ? (
-                      <img src={user.image} alt={user.name} className="w-full h-full object-cover" />
-                    ) : (
-                      user.name.charAt(0)
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="font-bold text-xs text-zinc-900 dark:text-zinc-100 truncate">
-                      {user.name}
-                    </div>
-                    <span
-                      className={cn(
-                        "text-[9px] font-bold uppercase",
-                        user.role === "ADMIN"
-                          ? "text-amber-500"
-                          : user.role === "TEACHER"
-                          ? "text-indigo-400"
-                          : "text-emerald-400"
-                      )}
-                    >
-                      {user.role === "TEACHER" ? "ผู้สอน" : user.role === "ADMIN" ? "แอดมิน" : "ผู้เรียน"}
-                    </span>
-                  </div>
-                  <ChevronDown
-                    className={cn(
-                      "size-4 text-zinc-400 shrink-0 transition-transform",
-                      mobileUserMenuOpen ? "rotate-180 text-amber-500" : ""
-                    )}
-                  />
-                </button>
-              </div>
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
             </div>
+          </header>
 
-          </div>
-        </div>
-      )}
-
-      {/* MAIN CONTENT AREA */}
-      <main className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        {children}
-      </main>
+          {/* MAIN CONTENT AREA */}
+          <main className="flex-1 flex flex-col min-w-0">
+            {children}
+          </main>
+        </SidebarInset>
 
       {/* REDESIGNED EDIT PROFILE MODAL */}
       {showProfileModal && (
@@ -1368,7 +1245,7 @@ export default function AppLayout({
           </div>
         </div>
       )}
-
-    </div>
+      </SidebarProvider>
+    </TooltipProvider>
   );
 }
