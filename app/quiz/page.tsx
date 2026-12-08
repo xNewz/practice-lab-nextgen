@@ -86,6 +86,7 @@ interface UserAttempt {
 }
 
 type QuizMode = "mixed" | "4-band" | "5-band" | "reverse" | "multimeter";
+type ReverseBandOption = "4" | "5" | "mixed";
 type ReviewFilter = "all" | "correct" | "wrong";
 
 const TOTAL_QUESTIONS = 10;
@@ -155,7 +156,10 @@ const MODE_OPTIONS: {
   },
 ];
 
-const generateQuestion = (mode: QuizMode): Question => {
+const generateQuestion = (
+  mode: QuizMode,
+  reverseBandOption: ReverseBandOption = "4"
+): Question => {
   if (mode === "multimeter") {
     const q = generateMultimeterQuestion();
     return {
@@ -165,9 +169,15 @@ const generateQuestion = (mode: QuizMode): Question => {
   }
 
   let bands: 4 | 5 = 4;
-  if (mode === "4-band" || mode === "reverse") bands = 4;
+  if (mode === "4-band") bands = 4;
   else if (mode === "5-band") bands = 5;
-  else bands = Math.random() > 0.5 ? 5 : 4;
+  else if (mode === "reverse") {
+    if (reverseBandOption === "4") bands = 4;
+    else if (reverseBandOption === "5") bands = 5;
+    else bands = Math.random() > 0.5 ? 5 : 4;
+  } else {
+    bands = Math.random() > 0.5 ? 5 : 4;
+  }
 
   if (bands === 4) {
     const first = digits[Math.floor(Math.random() * (digits.length - 1)) + 1];
@@ -196,7 +206,7 @@ const generateQuestion = (mode: QuizMode): Question => {
       resistance: res.resistance,
       formatted: res.formatted,
       tolerance: res.tolerance,
-      isReverse: false,
+      isReverse: mode === "reverse",
     };
   }
 };
@@ -206,6 +216,8 @@ export default function QuizPage() {
     "idle"
   );
   const [quizMode, setQuizMode] = useState<QuizMode>("mixed");
+  const [reverseBandOption, setReverseBandOption] =
+    useState<ReverseBandOption>("4");
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [userAnswer, setUserAnswer] = useState("");
@@ -333,9 +345,10 @@ export default function QuizPage() {
           setIsNewRecord(false);
         }
       } else {
-        setCurrentIndex((prevIndex) => prevIndex + 1);
+        const nextIdx = currentIndex + 1;
+        setCurrentIndex(nextIdx);
         setUserAnswer("");
-        setSelectedBands(["", "", "", ""]);
+        setSelectedBands(Array(questions[nextIdx]?.bands || 4).fill(""));
         setTimeLeft(SECONDS_PER_QUESTION);
       }
     },
@@ -366,7 +379,7 @@ export default function QuizPage() {
 
   const startQuiz = () => {
     const newQuestions = Array.from({ length: TOTAL_QUESTIONS }, () =>
-      generateQuestion(quizMode)
+      generateQuestion(quizMode, reverseBandOption)
     );
     setQuestions(newQuestions);
     setCurrentIndex(0);
@@ -757,6 +770,42 @@ export default function QuizPage() {
                         );
                       })}
                     </div>
+
+                    {/* Sub-option for Reverse Color-Code Mode: 4-Band / 5-Band / Mixed */}
+                    {quizMode === "reverse" && (
+                      <div className="rounded-2xl border border-rose-500/25 bg-rose-500/[0.05] p-3.5 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+                            เลือกจำนวนแถบสีสำหรับโหมด Reverse:
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2">
+                          {(
+                            [
+                              { id: "4", label: "4 แถบสี" },
+                              { id: "5", label: "5 แถบสี" },
+                              { id: "mixed", label: "สุ่ม (4 และ 5)" },
+                            ] as { id: ReverseBandOption; label: string }[]
+                          ).map((bandOpt) => {
+                            const active = reverseBandOption === bandOpt.id;
+                            return (
+                              <button
+                                key={bandOpt.id}
+                                type="button"
+                                onClick={() => setReverseBandOption(bandOpt.id)}
+                                className={`h-9 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                                  active
+                                    ? "bg-rose-600 text-white border-rose-500 shadow-xs"
+                                    : "bg-background/80 dark:bg-zinc-900/70 text-foreground border-border hover:border-rose-500/40"
+                                }`}
+                              >
+                                {bandOpt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Compact Tips */}
