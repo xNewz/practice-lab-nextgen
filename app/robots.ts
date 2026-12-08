@@ -16,6 +16,7 @@ export default function robots(): MetadataRoute.Robots {
           "/playground",
           "/tools",
           "/teacher-request",
+          "/report-bug",
           "/privacy",
           "/terms",
         ],

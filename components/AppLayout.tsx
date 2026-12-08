@@ -25,7 +25,8 @@ import {
   BarChart,
   ScrollText,
   Settings,
-  Cpu
+  Cpu,
+  Bug
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getSessionAction, updateProfileAction, pingAction } from "@/app/actions/auth";
@@ -331,7 +332,17 @@ export default function AppLayout({
           icon: Settings,
         }
       ]
-    }] : [])
+    }] : []),
+    {
+      label: "ช่วยเหลือ (Support)",
+      items: [
+        {
+          href: "/report-bug",
+          label: "แจ้งปัญหา / Bug",
+          icon: Bug,
+        },
+      ],
+    },
   ].filter(group => group.items.length > 0);
 
   // Mobile drawer toggle
