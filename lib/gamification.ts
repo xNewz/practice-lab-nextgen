@@ -11,6 +11,7 @@ export interface BadgeConfig {
   name: string;
   nameTh: string;
   icon: string;
+  image: string;
   rarity: BadgeRarity;
   category: BadgeCategory;
   colorClass: string;
@@ -62,6 +63,7 @@ export const BADGES: Record<string, BadgeConfig> = {
     name: "First Spark",
     nameTh: "จุดประกายแรก",
     icon: "⚡",
+    image: "/badges/FIRST_STEP.png",
     rarity: "common",
     category: "starter",
     colorClass:
@@ -73,6 +75,7 @@ export const BADGES: Record<string, BadgeConfig> = {
     name: "Sharp Eye",
     nameTh: "ตาเหยี่ยว",
     icon: "👁️",
+    image: "/badges/SHARP_EYE.png",
     rarity: "common",
     category: "accuracy",
     colorClass:
@@ -84,6 +87,7 @@ export const BADGES: Record<string, BadgeConfig> = {
     name: "Hard Worker",
     nameTh: "นักฝึกหัดขยัน",
     icon: "🔥",
+    image: "/badges/HARD_WORKER.png",
     rarity: "common",
     category: "dedication",
     colorClass:
@@ -95,6 +99,7 @@ export const BADGES: Record<string, BadgeConfig> = {
     name: "Always On Time",
     nameTh: "ส่งตรงเวลาเป๊ะ",
     icon: "⏱️",
+    image: "/badges/PUNCTUAL_PRO.png",
     rarity: "common",
     category: "dedication",
     colorClass:
@@ -106,6 +111,7 @@ export const BADGES: Record<string, BadgeConfig> = {
     name: "Perfect Score",
     nameTh: "คะแนนเต็มครั้งแรก",
     icon: "⭐",
+    image: "/badges/FIRST_PERFECT.png",
     rarity: "rare",
     category: "accuracy",
     colorClass:
@@ -117,6 +123,7 @@ export const BADGES: Record<string, BadgeConfig> = {
     name: "Exam Passer",
     nameTh: "ผ่านด่านสอบ",
     icon: "🎯",
+    image: "/badges/EXAM_PASSER.png",
     rarity: "rare",
     category: "exam",
     colorClass:
@@ -128,6 +135,7 @@ export const BADGES: Record<string, BadgeConfig> = {
     name: "Fair Play",
     nameTh: "สอบใสสะอาด",
     icon: "🛡️",
+    image: "/badges/CLEAN_EXAM.png",
     rarity: "rare",
     category: "exam",
     colorClass:
@@ -139,6 +147,7 @@ export const BADGES: Record<string, BadgeConfig> = {
     name: "4-Band Pro",
     nameTh: "เซียน 4 แถบสี",
     icon: "🎨",
+    image: "/badges/RESISTOR_4_PRO.png",
     rarity: "rare",
     category: "mastery",
     colorClass:
@@ -150,6 +159,7 @@ export const BADGES: Record<string, BadgeConfig> = {
     name: "Lab Regular",
     nameTh: "ขาประจำห้องแลป",
     icon: "🛠️",
+    image: "/badges/DEDICATED_5.png",
     rarity: "rare",
     category: "dedication",
     colorClass:
@@ -161,6 +171,7 @@ export const BADGES: Record<string, BadgeConfig> = {
     name: "5-Band Specialist",
     nameTh: "เทพ 5 แถบสี",
     icon: "🌈",
+    image: "/badges/RESISTOR_5_PRO.png",
     rarity: "epic",
     category: "mastery",
     colorClass:
@@ -172,6 +183,7 @@ export const BADGES: Record<string, BadgeConfig> = {
     name: "Multimeter Ace",
     nameTh: "จ้าวแห่งมิเตอร์",
     icon: "🧭",
+    image: "/badges/MULTIMETER_ACE.png",
     rarity: "epic",
     category: "mastery",
     colorClass:
@@ -183,6 +195,7 @@ export const BADGES: Record<string, BadgeConfig> = {
     name: "Hat-Trick",
     nameTh: "แม่นยำไร้ที่ติ",
     icon: "💎",
+    image: "/badges/PERFECT_STREAK_3.png",
     rarity: "epic",
     category: "accuracy",
     colorClass:
@@ -194,6 +207,7 @@ export const BADGES: Record<string, BadgeConfig> = {
     name: "Circuit Veteran",
     nameTh: "จอมยุทธ์วงจร",
     icon: "🏅",
+    image: "/badges/VETERAN_10.png",
     rarity: "epic",
     category: "dedication",
     colorClass:
@@ -205,6 +219,7 @@ export const BADGES: Record<string, BadgeConfig> = {
     name: "Exam Ace",
     nameTh: "ท็อปห้องสอบ",
     icon: "🏆",
+    image: "/badges/EXAM_ACE.png",
     rarity: "legendary",
     category: "exam",
     colorClass:
@@ -216,6 +231,7 @@ export const BADGES: Record<string, BadgeConfig> = {
     name: "Ohm Legend",
     nameTh: "ตำนานแห่งโอห์ม",
     icon: "👑",
+    image: "/badges/PERFECT_MASTER_5.png",
     rarity: "legendary",
     category: "accuracy",
     colorClass:
@@ -227,6 +243,7 @@ export const BADGES: Record<string, BadgeConfig> = {
     name: "Lab Supporter",
     nameTh: "ผู้สนับสนุนแลป",
     icon: "☕",
+    image: "/badges/SUPPORTER.png",
     rarity: "rare",
     category: "supporter",
     colorClass:
@@ -238,6 +255,7 @@ export const BADGES: Record<string, BadgeConfig> = {
     name: "Lab Patron",
     nameTh: "ผู้สนับสนุนระดับตำนาน",
     icon: "💖",
+    image: "/badges/PATRON_LEGEND.png",
     rarity: "legendary",
     category: "supporter",
     colorClass:

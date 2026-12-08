@@ -17,6 +17,7 @@ import {
   BADGE_RARITY_META,
   BadgeCategory,
 } from "@/lib/gamification";
+import { BadgeIcon } from "@/components/BadgeIcon";
 
 interface LeaderboardTabProps {
   enrollments: any[];
@@ -304,7 +305,7 @@ export function LeaderboardTab({
                                         badgeConfig.colorClass
                                       )}
                                     >
-                                      <span>{badgeConfig.icon}</span>
+                                      <BadgeIcon badgeId={b.badgeId} size="xs" />
                                       <span className="hidden sm:inline">
                                         {badgeConfig.name}
                                       </span>
@@ -481,23 +482,13 @@ export function LeaderboardTab({
                         )}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <div className="relative">
-                            <div
-                              className={cn(
-                                "size-13 rounded-2xl border flex items-center justify-center text-2xl shadow-sm transition-transform",
-                                hasBadge
-                                  ? cn(config.colorClass, "scale-100")
-                                  : cn(
-                                      "bg-gradient-to-br",
-                                      config.glowClass,
-                                      "border-zinc-300/70 dark:border-zinc-700/80 opacity-80"
-                                    )
-                              )}
-                            >
-                              <span className={hasBadge ? "" : "opacity-75"}>
-                                {config.icon}
-                              </span>
-                            </div>
+                          <div className="relative flex items-center justify-center">
+                            <BadgeIcon
+                              badgeId={badgeId}
+                              size="xl"
+                              locked={!hasBadge}
+                              className={hasBadge ? "scale-100" : "opacity-55"}
+                            />
                             {!hasBadge && (
                               <span
                                 className="absolute -bottom-1 -right-1 size-5 rounded-full bg-zinc-200 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 flex items-center justify-center text-zinc-500 dark:text-zinc-400"

@@ -15,6 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 import { downloadStudentGradebookCsv } from "@/lib/exportCsv";
 import { BADGES } from "@/lib/gamification";
+import { BadgeIcon } from "@/components/BadgeIcon";
 
 interface StudentStatsModalProps {
   isOpen: boolean;
@@ -232,9 +233,9 @@ export function StudentStatsModal({
                         <div 
                           key={idx} 
                           title={badgeConfig.description}
-                          className={cn("px-3 py-1.5 rounded-full border text-xs font-bold flex items-center gap-1.5 shadow-sm", badgeConfig.colorClass)}
+                          className={cn("pl-1.5 pr-3 py-1 rounded-full border text-xs font-bold flex items-center gap-1.5 shadow-sm", badgeConfig.colorClass)}
                         >
-                          <span className="text-sm">{badgeConfig.icon}</span>
+                          <BadgeIcon badgeId={badge.badgeId} size="sm" />
                           <span>{badgeConfig.name}</span>
                         </div>
                       )

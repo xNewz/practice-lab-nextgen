@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { BADGES, BADGE_RARITY_META } from "@/lib/gamification";
+import { BadgeIcon } from "@/components/BadgeIcon";
 import {
   formatPromptPayDisplay,
   generatePromptPayPayload,
@@ -451,11 +452,11 @@ export default function DonateClient({
                               <span
                                 key={id}
                                 className={cn(
-                                  "inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-bold",
+                                  "inline-flex items-center gap-1.5 pl-1.5 pr-3 py-1 rounded-full border text-xs font-bold",
                                   b.colorClass
                                 )}
                               >
-                                <span>{b.icon}</span>
+                                <BadgeIcon badgeId={id} size="sm" />
                                 <span>{b.nameTh}</span>
                               </span>
                             );
@@ -616,14 +617,12 @@ export default function DonateClient({
                             : "border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/40"
                         )}
                       >
-                        <div
-                          className={cn(
-                            "size-10 rounded-xl border flex items-center justify-center text-lg shrink-0",
-                            config.colorClass
-                          )}
-                        >
-                          {config.icon}
-                        </div>
+                        <BadgeIcon
+                          badgeId={id}
+                          size="lg"
+                          locked={!owned}
+                          className={owned ? "" : "opacity-65"}
+                        />
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex items-center justify-between gap-1.5">
                             <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate">
