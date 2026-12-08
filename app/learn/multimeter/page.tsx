@@ -2,12 +2,15 @@
 
 import React, { useState } from "react";
 import {
+  AlertTriangle,
   CheckCircle2,
   Eye,
   EyeOff,
   Gauge,
   Layers,
+  ShieldCheck,
   Shuffle,
+  Zap,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,6 +28,8 @@ const LESSONS: LessonItem[] = [
   { id: "scale", label: "วิธีอ่านสเกลหน้าปัด" },
   { id: "ohm", label: "ย่านวัดโอห์ม (Ω)" },
   { id: "voltage", label: "ย่านวัดแรงดัน (V)" },
+  { id: "current", label: "ย่านวัดกระแส (DCmA)" },
+  { id: "safety", label: "ความปลอดภัย & เช็กอุปกรณ์" },
   { id: "simulator", label: "ฝึกอ่านหน้าปัดจริง" },
   { id: "quiz", label: "แบบทดสอบ" },
 ];
@@ -81,6 +86,20 @@ const QUIZ = [
     options: ["15 V", "150 V", "1.5 V", "250 V"],
     correct: 1,
     explain: "ย่านวัด ACV 250 และเข็มชี้ที่ 150 (บนสเกล 0–250): อ่านได้ 150 V ตรงๆ",
+  },
+  {
+    range: { type: "DCmA" as const, name: "DCmA 25", maxScale: 25 },
+    pointerValue: 15,
+    options: ["1.5 mA", "15 mA", "150 mA", "25 mA"],
+    correct: 1,
+    explain: "ย่านวัด DCmA 25 ให้อ่านสเกล 0–250 แล้วหาร 10: เข็มชี้ 150 ÷ 10 = 15 mA",
+  },
+  {
+    range: { type: "DCmA" as const, name: "DCmA 250", maxScale: 250 },
+    pointerValue: 120,
+    options: ["12 mA", "24 mA", "120 mA", "240 mA"],
+    correct: 2,
+    explain: "ย่านวัด DCmA 250 อ่านบนสเกล 0–250 ตรงๆ: เข็มชี้ 120 = 120 mA",
   },
 ];
 
@@ -499,6 +518,146 @@ export default function MultimeterLearnPage() {
                 30 + 4 = 34 V
               </strong>
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* ── CURRENT (DCmA) ── */}
+      {activeLesson === "current" && (
+        <div className="space-y-5">
+          <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 p-5 sm:p-7 space-y-5 shadow-xs">
+            <div>
+              <h2 className="text-lg sm:text-xl font-black text-zinc-950 dark:text-zinc-50 flex items-center gap-2">
+                <Zap className="size-5 text-amber-500" />
+                <span>ย่านวัดกระแสไฟตรง (DCmA)</span>
+              </h2>
+              <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+                การวัดกระแสต้อง<strong>ต่ออนุกรม (แทรกเข้าไปในวงจร)</strong> เพื่อให้กระแสไหลผ่านตัวมิเตอร์
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 p-4 space-y-2">
+              <MultimeterPreview
+                range={{ type: "DCmA", name: "DCmA 25", maxScale: 25 }}
+                pointerValue={17.5}
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-zinc-600 dark:text-zinc-400 pt-1">
+                <span>ตัวอย่าง: ย่าน DCmA 25 (ใช้สเกล 0–250 แล้วหาร 10)</span>
+                <span className="font-bold text-amber-600 dark:text-amber-400">
+                  175 ÷ 10 = 17.5 mA
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              {[
+                { range: "DCmA 2.5", detail: "ใช้สเกล 0–250 แล้วหาร 100 (1 ขีดใหญ่ = 0.5 mA)" },
+                { range: "DCmA 25", detail: "ใช้สเกล 0–250 แล้วหาร 10 (1 ขีดใหญ่ = 5 mA)" },
+                { range: "DCmA 250", detail: "อ่านสเกล 0–250 ตรงๆ (สูงสุด 250 mA)" },
+              ].map((row) => (
+                <div
+                  key={row.range}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 px-4 py-3 text-xs"
+                >
+                  <span className="font-mono font-bold text-zinc-900 dark:text-zinc-100">
+                    {row.range}
+                  </span>
+                  <span className="font-mono text-amber-600 dark:text-amber-400 font-semibold">
+                    {row.detail}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-xl border border-rose-500/25 bg-rose-500/[0.06] p-4 space-y-1.5 text-xs">
+              <div className="font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+                <AlertTriangle className="size-4 shrink-0" />
+                <span>ข้อห้ามสำคัญในการวัดกระแส (DCmA)</span>
+              </div>
+              <p className="text-zinc-600 dark:text-zinc-300 leading-relaxed">
+                <strong>ห้ามนำสายวัดไปแตะคร่อมแหล่งจ่าย (ต่อขนาน) เด็ดขาด!</strong> เพราะย่านวัดกระแสมีความต้านทานภายในต่ำมาก จะเกิดการลัดวงจรทำให้<strong>ฟิวส์ภายในมิเตอร์ขาดทันที</strong> ต้องปลดสายวงจรออก 1 จุดแล้วนำสายแดง-ดำต่ออนุกรมเข้าไปแทน และเริ่มตั้งย่านสูงสุด (250mA) ก่อนเสมอ
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── SAFETY & COMPONENT TESTING ── */}
+      {activeLesson === "safety" && (
+        <div className="space-y-5">
+          <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 p-5 sm:p-7 space-y-5 shadow-xs">
+            <div>
+              <h2 className="text-lg sm:text-xl font-black text-zinc-950 dark:text-zinc-50 flex items-center gap-2">
+                <ShieldCheck className="size-5 text-emerald-500" />
+                <span>กฎความปลอดภัยและการตรวจเช็กอุปกรณ์ในห้องแลป</span>
+              </h2>
+              <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+                หลักปฏิบัติที่ช่วยป้องกันมิเตอร์เสียหายและอ่านค่าได้อย่างแม่นยำระดับมืออาชีพ
+              </p>
+            </div>
+
+            {/* 6 Golden Rules */}
+            <div className="grid sm:grid-cols-2 gap-3 text-xs">
+              {[
+                {
+                  t: "1. ห้ามตั้งย่าน Ω ไปวัดวงจรที่มีไฟเลี้ยง",
+                  d: "แรงดันไฟภายนอกจะไหลย้อนเข้าวงจรโอห์มมิเตอร์ทำให้เข็มตีกลับแรงและขดลวดไหม้ได้",
+                },
+                {
+                  t: "2. เลือกย่านวัดให้สูงกว่าค่าที่คาดไว้เสมอ",
+                  d: "หากไม่รู้ค่าแรงดันหรือกระแส ให้เริ่มที่ย่านสูงสุด (เช่น ACV 250 / DCV 250) แล้วค่อยลดลง",
+                },
+                {
+                  t: "3. มองหน้าปัดให้ตรงเพื่อกัน Parallax Error",
+                  d: "มองให้เข็มชี้ซ้อนทับกับเงาของตัวเองในแถบกระจกเงาบนหน้าปัดพอดีก่อนอ่านตัวเลข",
+                },
+                {
+                  t: "4. ปรับ 0Ω ADJ ทุกครั้งเมื่อเปลี่ยนย่านโอห์ม",
+                  d: "แตะปลายสายแดง–ดำเข้าด้วยกันแล้วหมุนปุ่ม 0Ω ADJ ให้เข็มตรงเลข 0 ด้านขวาพอดี",
+                },
+                {
+                  t: "5. ระวังการจับปลายโลหะขณะวัดไฟ ACV สูง",
+                  d: "จับเฉพาะด้ามฉนวนของโพรบ และห้ามสัมผัสด้านปลายโลหะเมื่อวัดไฟบ้าน 220V",
+                },
+                {
+                  t: "6. บิดสวิตช์ไปที่ OFF หลังเลิกใช้งาน",
+                  d: "ช่วยป้องกันแบตเตอรี่ภายในหมดและลดความเสี่ยงหากเผลอหยิบไปวัดไฟผิดย่านในครั้งต่อไป",
+                },
+              ].map((rule) => (
+                <div
+                  key={rule.t}
+                  className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 p-3.5 space-y-1"
+                >
+                  <div className="font-bold text-zinc-900 dark:text-zinc-100">
+                    {rule.t}
+                  </div>
+                  <p className="text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                    {rule.d}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            {/* Practical component checks */}
+            <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.05] p-4 sm:p-5 space-y-3">
+              <div className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
+                วิธีใช้ย่าน Ω ×1 / ×10 ตรวจเช็กอุปกรณ์เสียเบื้องต้น
+              </div>
+              <div className="space-y-2 text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+                <p>
+                  • <strong>เช็กสายไฟ / ฟิวส์ขาด (Continuity):</strong> ตั้งย่าน{" "}
+                  <code className="font-mono font-bold">Ω ×1</code> แตะปลายทั้งสองข้าง หากเข็มตีขึ้นไปที่ <strong>0 Ω</strong> แปลว่าปกติ (ไม่ขาด) หากเข็มไม่กระดิก (∞) แปลว่าขาด
+                </p>
+                <p>
+                  • <strong>เช็กสวิตช์กดติด/ปล่อยดับ:</strong> ตั้งย่าน{" "}
+                  <code className="font-mono font-bold">Ω ×1</code> แตะขาทั้ง 2 ข้าง ตอนปล่อยเข็มต้องอยู่ ∞ และตอนกดเข็มต้องตีไปที่ 0 Ω
+                </p>
+                <p>
+                  • <strong>เช็กไดโอด / LED:</strong> ตั้งย่าน{" "}
+                  <code className="font-mono font-bold">Ω ×10</code> วัดสลับขั้ว 2 ครั้ง ไดโอดที่ดีจะต้อง<strong>เข็มขึ้น 1 ครั้ง และไม่ขึ้น 1 ครั้ง</strong> (ถ้าขึ้นทั้งสองข้าง = ช็อต, ไม่ขึ้นเลย = ขาด)
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       )}

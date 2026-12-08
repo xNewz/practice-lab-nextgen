@@ -1,12 +1,18 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
+  AlertTriangle,
+  ArrowRight,
+  Calculator,
   CheckCircle2,
+  Cpu,
   Layers,
   RotateCcw,
   Sliders,
+  Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import LearnShell, { LessonItem } from "@/components/LearnShell";
@@ -46,15 +52,18 @@ const EXAMPLES_4 = [
   { bands: ["brown", "black", "orange", "gold"],   answer: "10 kΩ ±5%",    label: "น้ำตาล-ดำ-ส้ม-ทอง",        calc: "1-0 × 1k = 10 kΩ ±5%" },
   { bands: ["yellow", "purple", "red", "gold"],    answer: "4.7 kΩ ±5%",   label: "เหลือง-ม่วง-แดง-ทอง",     calc: "4-7 × 100 = 4,700 Ω = 4.7 kΩ ±5%" },
   { bands: ["green", "blue", "yellow", "silver"],  answer: "560 kΩ ±10%",  label: "เขียว-น้ำเงิน-เหลือง-เงิน", calc: "5-6 × 10k = 560 kΩ ±10%" },
+  { bands: ["yellow", "purple", "gold", "gold"],   answer: "4.7 Ω ±5%",    label: "เหลือง-ม่วง-ทอง-ทอง",     calc: "4-7 × 0.1 = 4.7 Ω ±5% (ค่าต่ำกว่า 10Ω)" },
+  { bands: ["red", "purple", "blue", "gold"],      answer: "27 MΩ ±5%",    label: "แดง-ม่วง-น้ำเงิน-ทอง",     calc: "2-7 × 1M = 27 MΩ ±5%" },
 ];
 
 const EXAMPLES_5 = [
-  { bands: ["brown", "black", "black", "brown", "gold"],   answer: "1 kΩ ±5%",    label: "น้ำตาล-ดำ-ดำ-น้ำตาล-ทอง",  calc: "1-0-0 × 10 = 1,000 Ω = 1 kΩ ±5%" },
-  { bands: ["red", "red", "black", "black", "gold"],       answer: "220 Ω ±5%",   label: "แดง-แดง-ดำ-ดำ-ทอง",       calc: "2-2-0 × 1 = 220 Ω ±5%" },
-  { bands: ["orange", "orange", "black", "brown", "silver"], answer: "3.3 kΩ ±10%", label: "ส้ม-ส้ม-ดำ-น้ำตาล-เงิน", calc: "3-3-0 × 10 = 3,300 Ω = 3.3 kΩ ±10%" },
+  { bands: ["brown", "black", "black", "brown", "gold"],     answer: "1 kΩ ±5%",     label: "น้ำตาล-ดำ-ดำ-น้ำตาล-ทอง",  calc: "1-0-0 × 10 = 1,000 Ω = 1 kΩ ±5%" },
+  { bands: ["red", "red", "black", "black", "gold"],         answer: "220 Ω ±5%",    label: "แดง-แดง-ดำ-ดำ-ทอง",       calc: "2-2-0 × 1 = 220 Ω ±5%" },
+  { bands: ["orange", "orange", "black", "brown", "silver"], answer: "3.3 kΩ ±10%",  label: "ส้ม-ส้ม-ดำ-น้ำตาล-เงิน",  calc: "3-3-0 × 10 = 3,300 Ω = 3.3 kΩ ±10%" },
+  { bands: ["brown", "red", "green", "silver", "gold"],      answer: "1.25 Ω ±5%",   label: "น้ำตาล-แดง-เขียว-เงิน-ทอง", calc: "1-2-5 × 0.01 = 1.25 Ω ±5%" },
 ];
 
-// ─── Mini quiz ───────────────────────────────────────────────────────────────
+// ─── Mini quiz (6 comprehensive questions) ───────────────────────────────────
 const QUIZ = [
   {
     bands: ["red", "black", "brown", "gold"],
@@ -74,13 +83,33 @@ const QUIZ = [
     correct: 2,
     explain: "ส้ม(3) - ขาว(9) × ดำ(×1) = 39 Ω ±5%",
   },
+  {
+    bands: ["yellow", "purple", "gold", "gold"],
+    options: ["470 Ω ±5%", "47 Ω ±5%", "4.7 Ω ±5%", "0.47 Ω ±5%"],
+    correct: 2,
+    explain: "เหลือง(4) - ม่วง(7) × ทอง(×0.1) = 4.7 Ω ±5% (ตัวคูณสีทองคือคูณ 0.1)",
+  },
+  {
+    bands: ["red", "purple", "blue", "gold"],
+    options: ["27 kΩ ±5%", "270 kΩ ±5%", "2.7 MΩ ±5%", "27 MΩ ±5%"],
+    correct: 3,
+    explain: "แดง(2) - ม่วง(7) × น้ำเงิน(×1M) = 27 MΩ ±5%",
+  },
+  {
+    bands: ["brown", "black", "green", "brown", "gold"],
+    options: ["105 Ω ±5%", "1.05 kΩ ±5%", "10.5 kΩ ±5%", "150 Ω ±5%"],
+    correct: 1,
+    explain: "5 แถบสี: น้ำตาล(1) - ดำ(0) - เขียว(5) × น้ำตาล(×10) = 1,050 Ω = 1.05 kΩ ±5%",
+  },
 ];
 
 const LESSONS: LessonItem[] = [
-  { id: "intro", label: "บทนำ" },
-  { id: "colors", label: "ตารางรหัสสี" },
+  { id: "intro", label: "บทนำ & ชนิดตัวต้านทาน" },
+  { id: "colors", label: "ตารางรหัสสี & วิธีจำ" },
   { id: "4band", label: "4 แถบสี + ทดลอง" },
-  { id: "5band", label: "5 แถบสี" },
+  { id: "5band", label: "5 แถบสี + ทดลอง" },
+  { id: "circuits", label: "อนุกรม–ขนาน & การใช้งาน" },
+  { id: "standard", label: "ค่ามาตรฐาน E12 / E24" },
   { id: "examples", label: "ตัวอย่างจริง" },
   { id: "quiz", label: "ทดสอบความเข้าใจ" },
 ];
@@ -97,6 +126,12 @@ export default function LearnPage() {
   >(["brown", "green", "red", "gold"]);
   const [activeBandSlot, setActiveBandSlot] = useState<0 | 1 | 2 | 3>(0);
 
+  // Interactive 5-Band Try-It state
+  const [sandbox5Bands, setSandbox5Bands] = useState<
+    [string, string, string, string, string]
+  >(["red", "purple", "black", "brown", "gold"]);
+  const [active5Slot, setActive5Slot] = useState<0 | 1 | 2 | 3 | 4>(0);
+
   const handleSelectLesson = (id: string) => {
     setActiveLesson(id);
     setQuizSubmitted(false);
@@ -106,12 +141,21 @@ export default function LearnPage() {
     }
   };
 
-  // Compute live sandbox value
+  // Compute live 4-band sandbox value
   const d1 = COLORS.find((c) => c.key === sandboxBands[0])?.digit ?? 1;
   const d2 = COLORS.find((c) => c.key === sandboxBands[1])?.digit ?? 0;
   const multVal = COLORS.find((c) => c.key === sandboxBands[2])?.multVal ?? 1;
   const tolStr = COLORS.find((c) => c.key === sandboxBands[3])?.tol ?? "±5%";
   const sandboxOhms = (d1 * 10 + d2) * multVal;
+
+  // Compute live 5-band sandbox value
+  const d51 = COLORS.find((c) => c.key === sandbox5Bands[0])?.digit ?? 1;
+  const d52 = COLORS.find((c) => c.key === sandbox5Bands[1])?.digit ?? 0;
+  const d53 = COLORS.find((c) => c.key === sandbox5Bands[2])?.digit ?? 0;
+  const mult5Val = COLORS.find((c) => c.key === sandbox5Bands[3])?.multVal ?? 1;
+  const tol5Str = COLORS.find((c) => c.key === sandbox5Bands[4])?.tol ?? "±5%";
+  const tol5Pct = parseFloat(tol5Str.replace(/[^0-9.]/g, "")) || 5;
+  const sandbox5Ohms = (d51 * 100 + d52 * 10 + d53) * mult5Val;
 
   const score = QUIZ.filter((q, i) => quizAnswers[i] === q.correct).length;
 
@@ -121,6 +165,15 @@ export default function LearnPage() {
       : activeBandSlot === 1
       ? DIGIT_BAND2_COLORS
       : activeBandSlot === 2
+      ? MULT_COLORS
+      : TOL_COLORS;
+
+  const sandbox5Palette =
+    active5Slot === 0
+      ? DIGIT_BAND1_COLORS
+      : active5Slot === 1 || active5Slot === 2
+      ? DIGIT_BAND2_COLORS
+      : active5Slot === 3
       ? MULT_COLORS
       : TOL_COLORS;
 
@@ -213,6 +266,58 @@ export default function LearnPage() {
                 </p>
               </div>
             ))}
+          </div>
+
+          {/* Resistor Types, Power Ratings & Ohm's Law */}
+          <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 p-5 sm:p-7 space-y-5 shadow-xs">
+            <h3 className="text-base sm:text-lg font-black text-zinc-950 dark:text-zinc-50 flex items-center gap-2">
+              <Zap className="size-4 text-amber-500" />
+              <span>ชนิดของตัวต้านทานและขนาดกำลังวัตต์ (Wattage)</span>
+            </h3>
+            <div className="grid sm:grid-cols-2 gap-3.5 text-xs">
+              {[
+                {
+                  name: "Carbon Film (ฟิล์มคาร์บอน — บอดี้สีเบจ)",
+                  desc: "นิยมใช้มากที่สุดในงานฝึกปฏิบัติ ราคาประหยัด มักมี 4 แถบสี (ความคลาดเคลื่อน ±5%)",
+                },
+                {
+                  name: "Metal Film (ฟิล์มโลหะ — บอดี้สีฟ้า)",
+                  desc: "มีความแม่นยำสูง เสียงรบกวนต่ำ มักใช้ 5 แถบสี (ความคลาดเคลื่อน ±1% หรือ ±2%)",
+                },
+                {
+                  name: "Wirewound / Ceramic (ตัวต้านทานกระเบื้อง)",
+                  desc: "ทนกำลังไฟฟ้าสูง 2W – 50W ขึ้นไป มักพิมพ์ตัวเลขค่าโอห์มและวัตต์ลงบนตัวโดยตรง",
+                },
+                {
+                  name: "SMD Chip Resistor (แบบติดผิวหน้าบอร์ด)",
+                  desc: "ขนาดจิ๋วบนแผงวงจรสมัยใหม่ อ่านจากรหัสเลข 3–4 หลัก เช่น 472 = 47 × 10² = 4.7 kΩ",
+                },
+              ].map((item) => (
+                <div
+                  key={item.name}
+                  className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 p-3.5 space-y-1"
+                >
+                  <div className="font-bold text-zinc-900 dark:text-zinc-100">
+                    {item.name}
+                  </div>
+                  <p className="text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4 space-y-2 text-xs">
+              <div className="font-bold text-amber-700 dark:text-amber-400">
+                หลักการเลือกกำลังวัตต์ &amp; กฎของโอห์ม (Ohm&apos;s Law)
+              </div>
+              <p className="text-zinc-600 dark:text-zinc-300 leading-relaxed">
+                ใช้สูตร <code className="font-mono font-bold text-zinc-900 dark:text-zinc-100">V = I × R</code> และกำลังสูญเสีย{" "}
+                <code className="font-mono font-bold text-zinc-900 dark:text-zinc-100">P = V × I = I² × R</code>{" "}
+                ควรเลือกตัวต้านทานที่มีอัตราทนกำลังอย่างน้อย <strong>2 เท่า</strong> ของกำลังที่คำนวณได้ เช่น คำนวณได้ 0.14W ให้ใช้ตัวต้านทานขนาด{" "}
+                <strong>1/4W (0.25W)</strong> หรือ <strong>1/2W (0.5W)</strong> เพื่อไม่ให้ร้อนจัดจนไหม้
+              </p>
+            </div>
           </div>
         </div>
       )}
@@ -531,6 +636,257 @@ export default function LearnPage() {
               </div>
             ))}
           </div>
+
+          {/* Interactive 5-Band Sandbox */}
+          <div className="pt-5 border-t border-zinc-200 dark:border-zinc-800 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm sm:text-base font-black text-zinc-950 dark:text-zinc-50 flex items-center gap-2">
+                  <Sliders className="size-4 text-emerald-500" />
+                  <span>ทดลองผสมสี 5 แถบสีด้วยตนเอง</span>
+                </h3>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                  กดเลือกตำแหน่งแถบ 1–5 แล้วจิ้มสีเพื่อดูการคำนวณแบบเรียลไทม์
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSandbox5Bands(["red", "purple", "black", "brown", "gold"]);
+                  setActive5Slot(0);
+                }}
+                className="h-8 px-2.5 rounded-lg text-xs gap-1 cursor-pointer"
+              >
+                <RotateCcw className="size-3" />
+                <span>รีเซ็ต</span>
+              </Button>
+            </div>
+
+            <ResistorPreview colors={sandbox5Bands} showBandLabels />
+
+            <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="font-mono text-xs text-zinc-600 dark:text-zinc-300">
+                ({d51}
+                {d52}
+                {d53}) × {mult5Val} ={" "}
+                <strong className="text-base text-emerald-600 dark:text-emerald-400">
+                  {formatOhms(sandbox5Ohms)} {tol5Str}
+                </strong>
+              </div>
+              <div className="font-mono text-[11px] text-zinc-500">
+                ช่วงค่าจริง: {formatOhms(sandbox5Ohms * (1 - tol5Pct / 100))} –{" "}
+                {formatOhms(sandbox5Ohms * (1 + tol5Pct / 100))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-5 gap-1.5">
+              {["แถบ 1", "แถบ 2", "แถบ 3", "ตัวคูณ", "ผิดพลาด"].map(
+                (label, idx) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => setActive5Slot(idx as 0 | 1 | 2 | 3 | 4)}
+                    className={cn(
+                      "rounded-xl border py-2 px-1 text-[11px] font-bold cursor-pointer transition-all",
+                      active5Slot === idx
+                        ? "border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                        : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/60 text-zinc-500"
+                    )}
+                  >
+                    {label}
+                  </button>
+                )
+              )}
+            </div>
+
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+              {sandbox5Palette.map((c) => {
+                const picked = sandbox5Bands[active5Slot] === c.key;
+                return (
+                  <button
+                    key={c.key}
+                    type="button"
+                    onClick={() => {
+                      const next = [...sandbox5Bands] as [
+                        string,
+                        string,
+                        string,
+                        string,
+                        string,
+                      ];
+                      next[active5Slot] = c.key;
+                      setSandbox5Bands(next);
+                    }}
+                    className={cn(
+                      "flex items-center gap-2 rounded-xl border px-2.5 py-2 text-xs font-semibold cursor-pointer transition-all",
+                      picked
+                        ? "border-emerald-500 bg-emerald-500/15 text-zinc-950 dark:text-zinc-50"
+                        : "border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/60 text-zinc-700 dark:text-zinc-300"
+                    )}
+                  >
+                    <span
+                      className="size-3.5 rounded-full border border-black/20 shrink-0"
+                      style={{ backgroundColor: c.hex }}
+                    />
+                    <span className="truncate">{c.th}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── CIRCUITS: SERIES, PARALLEL & LED ── */}
+      {activeLesson === "circuits" && (
+        <div className="space-y-5">
+          <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 p-5 sm:p-7 space-y-5 shadow-xs">
+            <div>
+              <h2 className="text-lg sm:text-xl font-black text-zinc-950 dark:text-zinc-50">
+                การต่อตัวต้านทานแบบอนุกรม–ขนาน และการใช้งานจริง
+              </h2>
+              <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+                เมื่อต้องการค่าความต้านทานที่ไม่มีขายในท้องตลาด หรือต้องการแบ่งแรงดัน/จำกัดกระแส LED
+              </p>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="rounded-2xl border border-sky-500/25 bg-sky-500/[0.05] p-5 space-y-3">
+                <div className="text-xs font-mono font-bold uppercase text-sky-600 dark:text-sky-400">
+                  1. การต่อแบบอนุกรม (Series)
+                </div>
+                <div className="font-mono text-base font-black text-zinc-950 dark:text-zinc-50">
+                  Rรวม = R₁ + R₂ + R₃ + ...
+                </div>
+                <ul className="text-xs text-zinc-600 dark:text-zinc-300 space-y-1.5 list-disc pl-4 leading-relaxed">
+                  <li>ค่าความต้านทานรวมจะ<strong>เพิ่มขึ้น</strong>เสมอ</li>
+                  <li>กระแสไฟฟ้า (I) ที่ไหลผ่านทุกตัวมีค่า<strong>เท่ากัน</strong></li>
+                  <li>ตัวอย่าง: นำ 1 kΩ ต่ออนุกรมกับ 470 Ω จะได้ <strong>1.47 kΩ</strong></li>
+                </ul>
+              </div>
+
+              <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.05] p-5 space-y-3">
+                <div className="text-xs font-mono font-bold uppercase text-emerald-600 dark:text-emerald-400">
+                  2. การต่อแบบขนาน (Parallel)
+                </div>
+                <div className="font-mono text-base font-black text-zinc-950 dark:text-zinc-50">
+                  Rรวม = (R₁ × R₂) / (R₁ + R₂)
+                </div>
+                <ul className="text-xs text-zinc-600 dark:text-zinc-300 space-y-1.5 list-disc pl-4 leading-relaxed">
+                  <li>ค่าความต้านทานรวมจะ<strong>น้อยกว่าตัวที่ค่าน้อยที่สุด</strong>เสมอ</li>
+                  <li>แรงดันตกคร่อม (V) ทุกตัวมีค่า<strong>เท่ากัน</strong></li>
+                  <li>สูตรลัด: หากค่าเท่ากัน n ตัว → <strong>Rรวม = R / n</strong> (เช่น 1 kΩ ขนาน 2 ตัว = 500 Ω)</li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-amber-500/25 bg-amber-500/[0.06] p-5 space-y-3">
+              <div className="text-sm font-bold text-amber-700 dark:text-amber-400">
+                3. ตัวอย่างจริง: การหาตัวต้านทานต่ออนุกรมหลอด LED (แหล่งจ่าย 9V)
+              </div>
+              <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+                หลอด LED สีแดงมีแรงดันตกคร่อม Vf = 2V และต้องการกระแสปลอดภัย If = 20 mA (0.02 A) หากต่อตรงกับถ่าน 9V หลอดจะไหม้ทันที ต้องคำนวณ R ด้วยสูตร:
+              </p>
+              <div className="rounded-xl bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 p-3.5 font-mono text-xs sm:text-sm text-zinc-900 dark:text-zinc-100">
+                R = (Vs − Vf) / If = (9 − 2) / 0.02 = <strong>350 Ω</strong> → เลือกค่ามาตรฐาน E24 ที่สูงกว่าคือ{" "}
+                <strong className="text-emerald-600 dark:text-emerald-400">360 Ω</strong> หรือ{" "}
+                <strong className="text-emerald-600 dark:text-emerald-400">390 Ω</strong>
+              </div>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <Link href="/tools">
+                  <Button size="sm" variant="outline" className="h-9 rounded-xl text-xs font-semibold gap-1.5 cursor-pointer">
+                    <Calculator className="size-3.5 text-indigo-500" />
+                    <span>เปิดเครื่องมือคำนวณ (/tools)</span>
+                  </Button>
+                </Link>
+                <Link href="/playground">
+                  <Button size="sm" variant="outline" className="h-9 rounded-xl text-xs font-semibold gap-1.5 cursor-pointer">
+                    <Cpu className="size-3.5 text-amber-500" />
+                    <span>ลองต่อวงจร LED จริง (/playground)</span>
+                    <ArrowRight className="size-3.5" />
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── STANDARD E12/E24 & COMMON PITFALLS ── */}
+      {activeLesson === "standard" && (
+        <div className="space-y-5">
+          <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 p-5 sm:p-7 space-y-5 shadow-xs">
+            <div>
+              <h2 className="text-lg sm:text-xl font-black text-zinc-950 dark:text-zinc-50">
+                ค่ามาตรฐาน E12 / E24 และข้อผิดพลาดที่พบบ่อยหน้างาน
+              </h2>
+              <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+                โรงงานไม่ได้ผลิตตัวต้านทานทุกค่า แต่ผลิตตามอนุกรมมาตรฐาน IEC (เช่น E12 และ E24) เพื่อให้ครอบคลุมช่วง ±5% / ±10%
+              </p>
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                ตัวเลขหลักมาตรฐาน E12 ที่พบบ่อยที่สุดในห้องปฏิบัติการ (คูณ 10ⁿ ได้ทุกช่วง)
+              </div>
+              <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                {["10", "12", "15", "18", "22", "27", "33", "39", "47", "56", "68", "82"].map(
+                  (num) => (
+                    <div
+                      key={num}
+                      className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/70 py-2.5 text-center font-mono font-bold text-sm text-zinc-900 dark:text-zinc-100"
+                    >
+                      {num}
+                    </div>
+                  )
+                )}
+              </div>
+              <p className="text-[11px] text-zinc-500">
+                ตัวอย่างจากเลข 47: 4.7 Ω · 47 Ω · 470 Ω · 4.7 kΩ · 47 kΩ · 470 kΩ · 4.7 MΩ
+              </p>
+            </div>
+
+            <div className="space-y-3 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+              <div className="text-sm font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+                <AlertTriangle className="size-4" />
+                <span>4 ข้อผิดพลาดที่ผู้เรียนมักพลาดบ่อยที่สุด</span>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-3 text-xs">
+                {[
+                  {
+                    t: "1. อ่านกลับด้าน (เริ่มจากแถบทอง/เงิน)",
+                    d: "แถบความคลาดเคลื่อน (ทอง/เงิน) ต้องอยู่ด้านขวาเสมอ และมักมีช่องว่างห่างจากแถบอื่นชัดเจน",
+                  },
+                  {
+                    t: "2. ลืมว่าสีดำในแถบตัวคูณคือ ×1 (ไม่ใช่ ×0)",
+                    d: "ส้ม-ขาว-ดำ-ทอง = 39 × 1 = 39 Ω (ไม่ใช่ 390 Ω และไม่ใช่ 0 Ω)",
+                  },
+                  {
+                    t: "3. สับสนสีส้ม–เหลือง–ทอง และ น้ำตาล–แดง",
+                    d: "ใต้แสงไฟห้องแลป สีบนบอดี้สีเบจอาจดูคล้ายกัน หากไม่แน่ใจควรใช้มัลติมิเตอร์ย่าน Ω วัดยืนยันเสมอ",
+                  },
+                  {
+                    t: "4. ตัวคูณสีทอง (×0.1) และสีเงิน (×0.01)",
+                    d: "เมื่อสีทองหรือเงินอยู่ที่แถบที่ 3 (4 แถบสี) คือการหาร 10 หรือหาร 100 สำหรับค่าต่ำกว่า 10 Ω",
+                  },
+                ].map((p) => (
+                  <div
+                    key={p.t}
+                    className="rounded-xl border border-rose-500/20 bg-rose-500/[0.04] p-3.5 space-y-1"
+                  >
+                    <div className="font-bold text-zinc-900 dark:text-zinc-100">
+                      {p.t}
+                    </div>
+                    <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                      {p.d}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
@@ -630,10 +986,12 @@ export default function LearnPage() {
                   <span className="font-bold text-zinc-500 uppercase">
                     คำถามข้อที่ {qi + 1} / {QUIZ.length}
                   </span>
-                  <span className="text-zinc-400">4-BAND RESISTOR</span>
+                  <span className="text-zinc-400">
+                    {q.bands.length}-BAND RESISTOR
+                  </span>
                 </div>
 
-                <ResistorPreview colors={q.bands} />
+                <ResistorPreview colors={q.bands} showBandLabels />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {q.options.map((opt, oi) => {
