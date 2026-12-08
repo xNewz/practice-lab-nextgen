@@ -1015,56 +1015,102 @@ export default function ClassroomDetail({
 
         {/* MODAL: ASSIGN NEW QUIZ */}
         {showAssignModal && (
-          <div className="fixed inset-0 z-40 flex items-center justify-center bg-white/75 dark:bg-black/75 backdrop-blur-sm p-4">
-            <Card className="w-full max-w-md bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 shadow-2xl rounded-2xl">
-              <CardHeader className="border-b border-zinc-200 dark:border-zinc-800 pb-4">
-                <CardTitle className="text-base font-bold text-indigo-400 flex items-center gap-2">
-                  <BookOpen className="size-5" />
-                  <span>มอบหมายงานแบบฝึกหัดใหม่</span>
-                </CardTitle>
-                <CardDescription className="text-xs text-zinc-500 dark:text-zinc-400">
-                  ตั้งค่าความยากและปริมาณข้อทดสอบสำหรับสุ่มแถบสีตัวต้านทาน
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="pt-4">
-                <form onSubmit={handleAssignQuiz} className="space-y-4">
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-4"
+            onClick={() => setShowAssignModal(false)}
+          >
+            <div
+              className="w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Sticky Header */}
+              <div className="shrink-0 flex items-start justify-between gap-3 px-5 sm:px-6 py-4 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950/60">
+                <div className="flex items-center gap-3">
+                  <div className="size-10 rounded-xl bg-indigo-500/10 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                    <BookOpen className="size-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-zinc-950 dark:text-zinc-50">
+                      มอบหมายงานแบบฝึกหัดใหม่
+                    </h3>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                      ตั้งค่ารูปแบบโจทย์ จำนวนข้อ กำหนดส่ง และโหมดคุมสอบ
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAssignModal(false)}
+                  className="size-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 cursor-pointer transition-colors"
+                  aria-label="ปิดหน้าต่าง"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+
+              {/* Form with Scrollable Body + Sticky Footer */}
+              <form
+                onSubmit={handleAssignQuiz}
+                className="flex flex-col flex-1 min-h-0"
+              >
+                <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-4">
                   {error && (
-                    <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
+                    <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2">
                       <ShieldAlert className="size-4 shrink-0" />
                       <span>{error}</span>
                     </div>
                   )}
-                  <div className="space-y-1.5">
-                    <Label htmlFor="title" className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase">หัวข้อแบบฝึกหัด</Label>
-                    <Input
-                      id="title"
-                      name="title"
-                      placeholder="เช่น แบบทดสอบรหัสสีตัวต้านทาน 4 แถบสี ชุดที่ 1"
-                      className="bg-zinc-50/60 dark:bg-zinc-950/60 border-zinc-200 dark:border-zinc-800 h-10 text-xs"
-                      required
-                    />
-                  </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="description" className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase">คำชี้แจง / รายละเอียดเพิ่มเติม</Label>
-                    <textarea
-                      id="description"
-                      name="description"
-                      placeholder="เช่น ให้นักเรียนคำนวณค่าตัวต้านทานตามรูปภาพ มีเวลาข้อละ 30 วินาที"
-                      rows={2}
-                      className="w-full p-2.5 text-xs rounded-lg bg-zinc-50/60 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-650 focus:outline-none focus:ring-1 focus:ring-zinc-750/50 hover:bg-white/60 dark:hover:bg-zinc-900/60 transition-all duration-200"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
+                  {/* Row 1: Title & Description */}
+                  <div className="space-y-3">
                     <div className="space-y-1.5">
-                      <Label htmlFor="assignmentType" className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase">ประเภทแบบฝึกหัด</Label>
+                      <Label
+                        htmlFor="title"
+                        className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+                      >
+                        หัวข้อแบบฝึกหัด <span className="text-rose-500">*</span>
+                      </Label>
+                      <Input
+                        id="title"
+                        name="title"
+                        placeholder="เช่น แบบทดสอบรหัสสีตัวต้านทาน 4 แถบสี ชุดที่ 1"
+                        className="h-10 rounded-xl bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 text-sm"
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="description"
+                        className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+                      >
+                        คำชี้แจง / รายละเอียดเพิ่มเติม
+                      </Label>
+                      <textarea
+                        id="description"
+                        name="description"
+                        placeholder="เช่น ให้นักเรียนคำนวณค่าตัวต้านทานตามรูปภาพ มีเวลาข้อละ 30 วินาที"
+                        rows={2}
+                        className="w-full px-3 py-2 text-sm rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/35 resize-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Row 2: 3-column Quiz Config (no awkward half-row!) */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="assignmentType"
+                        className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+                      >
+                        ประเภทแบบฝึกหัด
+                      </Label>
                       <select
                         id="assignmentType"
                         name="assignmentType"
                         value={assignmentType}
                         onChange={(e) => setAssignmentType(e.target.value)}
-                        className="w-full h-10 px-2 bg-zinc-50/60 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-lg focus:outline-none focus:ring-1 focus:ring-zinc-750/50 cursor-pointer"
+                        className="w-full h-10 px-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/35 cursor-pointer"
                       >
                         <option value="RESISTOR">ตัวต้านทาน</option>
                         <option value="MULTIMETER">มัลติมิเตอร์</option>
@@ -1073,11 +1119,16 @@ export default function ClassroomDetail({
 
                     {assignmentType === "RESISTOR" ? (
                       <div className="space-y-1.5">
-                        <Label htmlFor="bandType" className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase">รูปแบบสีตัวต้านทาน</Label>
+                        <Label
+                          htmlFor="bandType"
+                          className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+                        >
+                          รูปแบบสีตัวต้านทาน
+                        </Label>
                         <select
                           id="bandType"
                           name="bandType"
-                          className="w-full h-10 px-2 bg-zinc-50/60 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-lg focus:outline-none focus:ring-1 focus:ring-zinc-750/50 cursor-pointer"
+                          className="w-full h-10 px-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/35 cursor-pointer"
                         >
                           <option value="4">4 แถบสี (4-Band)</option>
                           <option value="5">5 แถบสี (5-Band)</option>
@@ -1085,11 +1136,16 @@ export default function ClassroomDetail({
                       </div>
                     ) : (
                       <div className="space-y-1.5">
-                        <Label htmlFor="multimeterMode" className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase">โหมดมัลติมิเตอร์</Label>
+                        <Label
+                          htmlFor="multimeterMode"
+                          className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+                        >
+                          โหมดมัลติมิเตอร์
+                        </Label>
                         <select
                           id="multimeterMode"
                           name="multimeterMode"
-                          className="w-full h-10 px-2 bg-zinc-50/60 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-lg focus:outline-none focus:ring-1 focus:ring-zinc-750/50 cursor-pointer"
+                          className="w-full h-10 px-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/35 cursor-pointer"
                         >
                           <option value="ALL">สุ่มทั้งหมด (V, I, R)</option>
                           <option value="V">เฉพาะโวลต์ (DCV, ACV)</option>
@@ -1100,72 +1156,117 @@ export default function ClassroomDetail({
                       </div>
                     )}
 
-                      <div className="space-y-1.5 col-span-2 sm:col-span-1">
-                        <Label htmlFor="questionCount" className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase">จำนวนโจทย์</Label>
-                        <select
-                          id="questionCount"
-                          name="questionCount"
-                          className="w-full h-10 px-2 bg-zinc-50/60 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-lg focus:outline-none focus:ring-1 focus:ring-zinc-750/50 cursor-pointer"
-                        >
-                          <option value="5">5 ข้อ</option>
-                          <option value="10">10 ข้อ</option>
-                          <option value="15">15 ข้อ</option>
-                          <option value="20">20 ข้อ</option>
-                          <option value="30">30 ข้อ</option>
-                        </select>
-                      </div>
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="questionCount"
+                        className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+                      >
+                        จำนวนโจทย์
+                      </Label>
+                      <select
+                        id="questionCount"
+                        name="questionCount"
+                        className="w-full h-10 px-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/35 cursor-pointer"
+                      >
+                        <option value="5">5 ข้อ</option>
+                        <option value="10">10 ข้อ</option>
+                        <option value="15">15 ข้อ</option>
+                        <option value="20">20 ข้อ</option>
+                        <option value="30">30 ข้อ</option>
+                      </select>
                     </div>
-                  
-
-                  <div className="space-y-1.5">
-                    <Label htmlFor="dueDate" className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase">กำหนดส่ง (วันและเวลา)</Label>
-                    <Input
-                      id="dueDate"
-                      name="dueDate"
-                      type="datetime-local"
-                      className="bg-zinc-50/60 dark:bg-zinc-950/60 border-zinc-200 dark:border-zinc-800 h-10 text-xs w-full text-zinc-900 dark:text-zinc-100 scheme-dark"
-                    />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="questionMode" className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase">รูปแบบคำตอบ (Question Mode)</Label>
-                    <select
-                      id="questionMode"
-                      name="questionMode"
-                      className="w-full h-10 px-2 bg-zinc-50/60 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-lg focus:outline-none focus:ring-1 focus:ring-zinc-750/50 cursor-pointer"
-                    >
-                      <option value="INPUT">พิมพ์คำตอบเอง (Text Input)</option>
-                      <option value="CHOICE">ตัวเลือก 4 ตัวเลือก (Multiple Choice)</option>
-                    </select>
-                  </div>
-
-                  <div className="flex items-center justify-between p-3.5 rounded-xl bg-zinc-50/40 dark:bg-zinc-950/40 border border-zinc-850">
-                    <div className="space-y-0.5 pr-2">
-                      <Label htmlFor="allowLate" className="text-xs font-bold text-zinc-700 dark:text-zinc-300 cursor-pointer">อนุญาตให้ส่งช้ากว่ากำหนด (Late Submission)</Label>
-                      <span className="text-[9px] text-zinc-550 block">เปิดการใช้งานเพื่อให้ผู้เรียนเข้าทำแบบทดสอบล่าช้ากว่าที่กำหนดส่งได้</span>
+                  {/* Row 3: Question Mode & Due Date side-by-side */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="questionMode"
+                        className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+                      >
+                        รูปแบบคำตอบ
+                      </Label>
+                      <select
+                        id="questionMode"
+                        name="questionMode"
+                        className="w-full h-10 px-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/35 cursor-pointer"
+                      >
+                        <option value="INPUT">พิมพ์คำตอบเอง (Text Input)</option>
+                        <option value="CHOICE">
+                          ตัวเลือก 4 ข้อ (Multiple Choice)
+                        </option>
+                      </select>
                     </div>
-                    <label htmlFor="allowLate" className="relative inline-flex items-center cursor-pointer shrink-0">
-                      <input
-                        type="checkbox"
-                        id="allowLate"
-                        name="allowLate"
-                        value="true"
-                        defaultChecked
-                        className="sr-only peer"
+
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="dueDate"
+                        className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+                      >
+                        กำหนดส่ง (วันและเวลา)
+                      </Label>
+                      <Input
+                        id="dueDate"
+                        name="dueDate"
+                        type="datetime-local"
+                        className="h-10 rounded-xl bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 text-xs w-full text-zinc-900 dark:text-zinc-100 dark:[color-scheme:dark]"
                       />
-                      <div className="w-9 h-5 bg-zinc-100 dark:bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-zinc-300 after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary peer-checked:after:bg-primary-foreground peer-checked:after:border-primary-foreground"></div>
-                    </label>
+                    </div>
                   </div>
 
-                  <div className="flex flex-col gap-3 p-3.5 rounded-xl bg-red-950/20 border border-red-500/20">
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-0.5 pr-2">
-                        <Label htmlFor="isExam" className="text-xs font-bold text-red-400 cursor-pointer flex items-center gap-1.5">
-                          <ShieldAlert className="size-3.5" /> โหมดสอบ (Exam Mode)
+                  {/* Row 4: Toggles side-by-side */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-zinc-50/80 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800">
+                      <div className="space-y-0.5 min-w-0">
+                        <Label
+                          htmlFor="allowLate"
+                          className="text-xs font-bold text-zinc-800 dark:text-zinc-200 cursor-pointer block"
+                        >
+                          อนุญาตให้ส่งช้ากว่ากำหนด
                         </Label>
-                        <span className="text-[9px] text-zinc-500 dark:text-zinc-400 block">เปิดการป้องกันการโกง บังคับเต็มจอ และห้ามเปิดแท็บอื่น</span>
+                        <span className="text-[11px] text-zinc-500 dark:text-zinc-400 block leading-snug">
+                          ผู้เรียนเข้าทำหลังเลยกำหนดส่งได้
+                        </span>
                       </div>
-                      <label htmlFor="isExam" className="relative inline-flex items-center cursor-pointer shrink-0">
+                      <label
+                        htmlFor="allowLate"
+                        className="relative inline-flex items-center gap-2 cursor-pointer shrink-0"
+                      >
+                        <input
+                          type="checkbox"
+                          id="allowLate"
+                          name="allowLate"
+                          value="true"
+                          defaultChecked
+                          className="sr-only peer"
+                        />
+                        <span className="text-[11px] font-bold text-zinc-400 peer-checked:hidden">
+                          ปิด
+                        </span>
+                        <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hidden peer-checked:inline">
+                          เปิด
+                        </span>
+                        <div className="relative w-11 h-6 bg-zinc-300 dark:bg-zinc-700 border border-zinc-400/70 dark:border-zinc-500/80 rounded-full transition-all peer-checked:bg-emerald-500 dark:peer-checked:bg-emerald-500 peer-checked:border-emerald-400 dark:peer-checked:border-emerald-400 peer-checked:shadow-[0_0_12px_rgba(16,185,129,0.45)] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:size-[18px] after:shadow-sm after:transition-transform peer-checked:after:translate-x-5" />
+                      </label>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-rose-500/[0.06] border border-rose-500/25">
+                      <div className="space-y-0.5 min-w-0">
+                        <Label
+                          htmlFor="isExam"
+                          className="text-xs font-bold text-rose-600 dark:text-rose-400 cursor-pointer flex items-center gap-1.5"
+                        >
+                          <ShieldAlert className="size-3.5 shrink-0" />
+                          <span>โหมดสอบ (Exam Mode)</span>
+                        </Label>
+                        <span className="text-[11px] text-zinc-500 dark:text-zinc-400 block leading-snug">
+                          บังคับเต็มจอและตรวจจับการสลับแท็บ
+                        </span>
+                      </div>
+                      <label
+                        htmlFor="isExam"
+                        className="relative inline-flex items-center gap-2 cursor-pointer shrink-0"
+                      >
                         <input
                           type="checkbox"
                           id="isExam"
@@ -1175,76 +1276,117 @@ export default function ClassroomDetail({
                           onChange={(e) => setIsExamMode(e.target.checked)}
                           className="sr-only peer"
                         />
-                        <div className="w-9 h-5 bg-zinc-100 dark:bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-zinc-300 after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-red-600 peer-checked:after:bg-white peer-checked:after:border-white"></div>
+                        <span className="text-[11px] font-bold text-zinc-400 peer-checked:hidden">
+                          ปิด
+                        </span>
+                        <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400 hidden peer-checked:inline">
+                          เปิด
+                        </span>
+                        <div className="relative w-11 h-6 bg-zinc-300 dark:bg-zinc-700 border border-zinc-400/70 dark:border-zinc-500/80 rounded-full transition-all peer-checked:bg-rose-500 dark:peer-checked:bg-rose-500 peer-checked:border-rose-400 dark:peer-checked:border-rose-400 peer-checked:shadow-[0_0_12px_rgba(244,63,94,0.45)] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:size-[18px] after:shadow-sm after:transition-transform peer-checked:after:translate-x-5" />
                       </label>
                     </div>
+                  </div>
 
-                    {isExamMode && (
-                      <div className="space-y-4 pt-2 border-t border-red-500/20">
-                        <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-50/40 dark:bg-zinc-950/40 border border-zinc-850">
-                          <div className="space-y-0.5 pr-2">
-                            <Label htmlFor="allowMobile" className="text-xs font-bold text-zinc-700 dark:text-zinc-300 cursor-pointer">อนุญาตให้ทำสอบบนมือถือ</Label>
-                            <span className="text-[9px] text-zinc-500 block">เปิดเพื่อยินยอมการทำข้อสอบผ่านเบราว์เซอร์ของโทรศัพท์มือถือ</span>
-                          </div>
-                          <label htmlFor="allowMobile" className="relative inline-flex items-center cursor-pointer shrink-0">
-                            <input
-                              type="checkbox"
-                              id="allowMobile"
-                              name="allowMobile"
-                              value="true"
-                              defaultChecked
-                              className="sr-only peer"
-                            />
-                            <div className="w-9 h-5 bg-zinc-100 dark:bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-zinc-300 after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-red-650 peer-checked:after:bg-white peer-checked:after:border-white"></div>
-                          </label>
+                  {/* Conditional Exam Sub-Options */}
+                  {isExamMode && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-2xl bg-rose-500/[0.04] border border-rose-500/20">
+                      <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200 dark:border-zinc-800">
+                        <div className="space-y-0.5 min-w-0">
+                          <Label
+                            htmlFor="allowMobile"
+                            className="text-xs font-bold text-zinc-800 dark:text-zinc-200 cursor-pointer block"
+                          >
+                            อนุญาตให้ทำสอบบนมือถือ
+                          </Label>
+                          <span className="text-[10px] text-zinc-500 block leading-snug">
+                            เปิดให้เข้าสอบผ่านมือถือได้
+                          </span>
                         </div>
-                        <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-50/40 dark:bg-zinc-950/40 border border-zinc-850">
-                          <div className="space-y-0.5 pr-2">
-                            <Label htmlFor="showSolutions" className="text-xs font-bold text-zinc-700 dark:text-zinc-300 cursor-pointer">แสดงเฉลยและคำอธิบายหลังส่งข้อสอบ</Label>
-                            <span className="text-[9px] text-zinc-500 block">เปิดเพื่อให้ผู้เรียนสามารถดูข้อที่ตอบผิดและคำอธิบายการคำนวณหลังส่งข้อสอบได้</span>
-                          </div>
-                          <label htmlFor="showSolutions" className="relative inline-flex items-center cursor-pointer shrink-0">
-                            <input
-                              type="checkbox"
-                              id="showSolutions"
-                              name="showSolutions"
-                              value="true"
-                              className="sr-only peer"
-                            />
-                            <div className="w-9 h-5 bg-zinc-100 dark:bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-zinc-300 after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-red-650 peer-checked:after:bg-white peer-checked:after:border-white"></div>
-                          </label>
-                        </div>
+                        <label
+                          htmlFor="allowMobile"
+                          className="relative inline-flex items-center gap-2 cursor-pointer shrink-0"
+                        >
+                          <input
+                            type="checkbox"
+                            id="allowMobile"
+                            name="allowMobile"
+                            value="true"
+                            defaultChecked
+                            className="sr-only peer"
+                          />
+                          <span className="text-[11px] font-bold text-zinc-400 peer-checked:hidden">
+                            ปิด
+                          </span>
+                          <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hidden peer-checked:inline">
+                            เปิด
+                          </span>
+                          <div className="relative w-11 h-6 bg-zinc-300 dark:bg-zinc-700 border border-zinc-400/70 dark:border-zinc-500/80 rounded-full transition-all peer-checked:bg-emerald-500 dark:peer-checked:bg-emerald-500 peer-checked:border-emerald-400 dark:peer-checked:border-emerald-400 peer-checked:shadow-[0_0_12px_rgba(16,185,129,0.45)] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:size-[18px] after:shadow-sm after:transition-transform peer-checked:after:translate-x-5" />
+                        </label>
                       </div>
-                    )}
-                  </div>
 
-                  <div className="flex gap-2 justify-end pt-2">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      onClick={() => setShowAssignModal(false)}
-                      className="h-9 px-4 text-xs hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                    >
-                      ยกเลิก
-                    </Button>
-                    <Button
-                      type="submit"
-                      disabled={isPending}
-                      className="h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs cursor-pointer rounded-lg shadow-sm animate-pulse hover:animate-none"
-                    >
-                      {isPending ? (
-                        <span className="flex items-center gap-1.5">
-                          <Loader2 className="size-3.5 animate-spin" />
-                          กำลังมอบหมาย...
-                        </span>
-                      ) : (
-                        "สร้างแบบฝึกหัด"
-                      )}
-                    </Button>
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
+                      <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200 dark:border-zinc-800">
+                        <div className="space-y-0.5 min-w-0">
+                          <Label
+                            htmlFor="showSolutions"
+                            className="text-xs font-bold text-zinc-800 dark:text-zinc-200 cursor-pointer block"
+                          >
+                            แสดงเฉลยหลังส่งข้อสอบ
+                          </Label>
+                          <span className="text-[10px] text-zinc-500 block leading-snug">
+                            ให้ผู้เรียนดูวิธีคำนวณหลังส่ง
+                          </span>
+                        </div>
+                        <label
+                          htmlFor="showSolutions"
+                          className="relative inline-flex items-center gap-2 cursor-pointer shrink-0"
+                        >
+                          <input
+                            type="checkbox"
+                            id="showSolutions"
+                            name="showSolutions"
+                            value="true"
+                            className="sr-only peer"
+                          />
+                          <span className="text-[11px] font-bold text-zinc-400 peer-checked:hidden">
+                            ปิด
+                          </span>
+                          <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hidden peer-checked:inline">
+                            เปิด
+                          </span>
+                          <div className="relative w-11 h-6 bg-zinc-300 dark:bg-zinc-700 border border-zinc-400/70 dark:border-zinc-500/80 rounded-full transition-all peer-checked:bg-emerald-500 dark:peer-checked:bg-emerald-500 peer-checked:border-emerald-400 dark:peer-checked:border-emerald-400 peer-checked:shadow-[0_0_12px_rgba(16,185,129,0.45)] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:size-[18px] after:shadow-sm after:transition-transform peer-checked:after:translate-x-5" />
+                        </label>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Sticky Footer */}
+                <div className="shrink-0 flex items-center justify-end gap-2 px-5 sm:px-6 py-3.5 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950/60">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setShowAssignModal(false)}
+                    className="h-10 px-4 rounded-xl text-xs font-medium cursor-pointer"
+                  >
+                    ยกเลิก
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={isPending}
+                    className="h-10 px-5 rounded-xl bg-zinc-950 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 font-semibold text-xs cursor-pointer shadow-sm"
+                  >
+                    {isPending ? (
+                      <span className="flex items-center gap-1.5">
+                        <Loader2 className="size-3.5 animate-spin" />
+                        กำลังมอบหมาย...
+                      </span>
+                    ) : (
+                      "สร้างแบบฝึกหัด"
+                    )}
+                  </Button>
+                </div>
+              </form>
+            </div>
           </div>
         )}
 
@@ -1467,68 +1609,121 @@ export default function ClassroomDetail({
 
         {/* EDIT ASSIGNMENT MODAL */}
         {showEditAssignmentModal && editingAssignment && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/80 dark:bg-black/80 backdrop-blur-sm p-4 animate-[fadeIn_0.2s_ease-out]">
-            <Card className="w-full max-w-md bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 shadow-2xl rounded-2xl">
-              <CardHeader className="border-b border-zinc-200 dark:border-zinc-800 pb-4">
-                <CardTitle className="text-base font-bold text-indigo-400 flex items-center gap-2">
-                  <Settings className="size-5" />
-                  <span>แก้ไขแบบฝึกหัด</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="pt-4">
-                <form onSubmit={handleEditAssignment} className="space-y-4">
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-4"
+            onClick={() => setShowEditAssignmentModal(false)}
+          >
+            <div
+              className="w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Sticky Header */}
+              <div className="shrink-0 flex items-start justify-between gap-3 px-5 sm:px-6 py-4 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950/60">
+                <div className="flex items-center gap-3">
+                  <div className="size-10 rounded-xl bg-indigo-500/10 border border-indigo-500/25 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                    <Settings className="size-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-zinc-950 dark:text-zinc-50">
+                      แก้ไขแบบฝึกหัด
+                    </h3>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                      ปรับปรุงหัวข้อ รูปแบบโจทย์ กำหนดส่ง และเงื่อนไขการส่งงาน
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowEditAssignmentModal(false)}
+                  className="size-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 cursor-pointer transition-colors"
+                  aria-label="ปิดหน้าต่าง"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+
+              <form
+                onSubmit={handleEditAssignment}
+                className="flex flex-col flex-1 min-h-0"
+              >
+                <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-4">
                   {error && (
-                    <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
+                    <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2">
                       <ShieldAlert className="size-4 shrink-0" />
                       <span>{error}</span>
                     </div>
                   )}
-                  <div className="space-y-1.5">
-                    <Label htmlFor="edit-title" className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase">หัวข้อแบบฝึกหัด</Label>
-                    <Input
-                      id="edit-title"
-                      name="title"
-                      defaultValue={editingAssignment.title}
-                      className="bg-zinc-50/60 dark:bg-zinc-950/60 border-zinc-200 dark:border-zinc-800 h-10 text-xs"
-                      required
-                    />
-                  </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="edit-description" className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase">คำชี้แจง / รายละเอียด</Label>
-                    <textarea
-                      id="edit-description"
-                      name="description"
-                      defaultValue={editingAssignment.description || ""}
-                      rows={2}
-                      className="w-full p-2.5 text-xs rounded-lg bg-zinc-50/60 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-750/50"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-3">
                     <div className="space-y-1.5">
-                      <Label htmlFor="edit-assignmentType" className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase">ประเภทแบบฝึกหัด</Label>
+                      <Label
+                        htmlFor="edit-title"
+                        className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+                      >
+                        หัวข้อแบบฝึกหัด <span className="text-rose-500">*</span>
+                      </Label>
+                      <Input
+                        id="edit-title"
+                        name="title"
+                        defaultValue={editingAssignment.title}
+                        className="h-10 rounded-xl bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 text-sm"
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="edit-description"
+                        className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+                      >
+                        คำชี้แจง / รายละเอียด
+                      </Label>
+                      <textarea
+                        id="edit-description"
+                        name="description"
+                        defaultValue={editingAssignment.description || ""}
+                        rows={2}
+                        className="w-full px-3 py-2 text-sm rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/35 resize-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="edit-assignmentType"
+                        className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+                      >
+                        ประเภทแบบฝึกหัด
+                      </Label>
                       <select
                         id="edit-assignmentType"
                         name="assignmentType"
                         value={editAssignmentType}
                         onChange={(e) => setEditAssignmentType(e.target.value)}
-                        className="w-full h-10 px-2 bg-zinc-50/60 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-lg"
+                        className="w-full h-10 px-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-xl cursor-pointer"
                       >
                         <option value="RESISTOR">ตัวต้านทาน</option>
                         <option value="MULTIMETER">มัลติมิเตอร์</option>
-                        <option value="CUSTOM">ข้อสอบแบบอิสระ (Custom Exam)</option>
+                        <option value="CUSTOM">
+                          ข้อสอบแบบอิสระ (Custom Exam)
+                        </option>
                       </select>
                     </div>
 
                     {editAssignmentType === "RESISTOR" ? (
                       <div className="space-y-1.5">
-                        <Label htmlFor="edit-bandType" className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase">รูปแบบสี</Label>
+                        <Label
+                          htmlFor="edit-bandType"
+                          className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+                        >
+                          รูปแบบสี
+                        </Label>
                         <select
                           id="edit-bandType"
                           name="bandType"
                           defaultValue={editingAssignment.bandType}
-                          className="w-full h-10 px-2 bg-zinc-50/60 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-lg"
+                          className="w-full h-10 px-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-xl cursor-pointer"
                         >
                           <option value="4">4 แถบสี (4-Band)</option>
                           <option value="5">5 แถบสี (5-Band)</option>
@@ -1536,112 +1731,195 @@ export default function ClassroomDetail({
                       </div>
                     ) : (
                       <div className="space-y-1.5">
-                        <Label htmlFor="edit-multimeterMode" className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase">โหมดมัลติมิเตอร์</Label>
+                        <Label
+                          htmlFor="edit-multimeterMode"
+                          className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+                        >
+                          โหมดมัลติมิเตอร์
+                        </Label>
                         <select
                           id="edit-multimeterMode"
                           name="multimeterMode"
-                          defaultValue={editingAssignment.multimeterMode || "ALL"}
-                          className="w-full h-10 px-2 bg-zinc-50/60 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-lg"
+                          defaultValue={
+                            editingAssignment.multimeterMode || "ALL"
+                          }
+                          className="w-full h-10 px-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-xl cursor-pointer"
                         >
                           <option value="ALL">สุ่มทั้งหมด (V, I, R)</option>
                           <option value="V">เฉพาะโวลต์ (DCV, ACV)</option>
                           <option value="I">เฉพาะกระแส (DCmA)</option>
                           <option value="R">เฉพาะโอห์ม (Ω)</option>
                         </select>
-                        <input type="hidden" name="bandType" value={editingAssignment.bandType || "4"} />
+                        <input
+                          type="hidden"
+                          name="bandType"
+                          value={editingAssignment.bandType || "4"}
+                        />
                       </div>
                     )}
 
-                      <div className="space-y-1.5 col-span-2 sm:col-span-1">
-                        <Label htmlFor="edit-questionCount" className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase">จำนวนโจทย์</Label>
-                        <select
-                          id="edit-questionCount"
-                          name="questionCount"
-                          defaultValue={editingAssignment.questionCount}
-                          className="w-full h-10 px-2 bg-zinc-50/60 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-lg"
-                        >
-                          <option value="5">5 ข้อ</option>
-                          <option value="10">10 ข้อ</option>
-                          <option value="15">15 ข้อ</option>
-                          <option value="20">20 ข้อ</option>
-                          <option value="30">30 ข้อ</option>
-                        </select>
-                      </div>
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="edit-questionCount"
+                        className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+                      >
+                        จำนวนโจทย์
+                      </Label>
+                      <select
+                        id="edit-questionCount"
+                        name="questionCount"
+                        defaultValue={editingAssignment.questionCount}
+                        className="w-full h-10 px-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-xl cursor-pointer"
+                      >
+                        <option value="5">5 ข้อ</option>
+                        <option value="10">10 ข้อ</option>
+                        <option value="15">15 ข้อ</option>
+                        <option value="20">20 ข้อ</option>
+                        <option value="30">30 ข้อ</option>
+                      </select>
                     </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="edit-dueDate" className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase">กำหนดส่ง</Label>
-                    <Input
-                      id="edit-dueDate"
-                      name="dueDate"
-                      type="datetime-local"
-                      defaultValue={editingAssignment.dueDate ? new Date(new Date(editingAssignment.dueDate).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ""}
-                      className="bg-zinc-50/60 dark:bg-zinc-950/60 border-zinc-200 dark:border-zinc-800 h-10 text-xs w-full text-zinc-900 dark:text-zinc-100 scheme-dark"
-                    />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="edit-questionMode" className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase">รูปแบบคำตอบ (Question Mode)</Label>
-                    <select
-                      id="edit-questionMode"
-                      name="questionMode"
-                      defaultValue={editingAssignment.questionMode || "INPUT"}
-                      className="w-full h-10 px-2 bg-zinc-50/60 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-lg focus:outline-none focus:ring-1 focus:ring-zinc-750/50 cursor-pointer"
-                    >
-                      <option value="INPUT">พิมพ์คำตอบเอง (Text Input)</option>
-                      <option value="CHOICE">ตัวเลือก 4 ตัวเลือก (Multiple Choice)</option>
-                    </select>
-                  </div>
-
-                  <div className="flex items-center justify-between p-3.5 rounded-xl bg-zinc-50/40 dark:bg-zinc-950/40 border border-zinc-850">
-                    <div className="space-y-0.5 pr-2">
-                      <Label htmlFor="edit-allowLate" className="text-xs font-bold text-zinc-700 dark:text-zinc-300">อนุญาตให้ส่งช้าได้</Label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="edit-questionMode"
+                        className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+                      >
+                        รูปแบบคำตอบ
+                      </Label>
+                      <select
+                        id="edit-questionMode"
+                        name="questionMode"
+                        defaultValue={editingAssignment.questionMode || "INPUT"}
+                        className="w-full h-10 px-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-xl cursor-pointer"
+                      >
+                        <option value="INPUT">พิมพ์คำตอบเอง (Text Input)</option>
+                        <option value="CHOICE">
+                          ตัวเลือก 4 ข้อ (Multiple Choice)
+                        </option>
+                      </select>
                     </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        id="edit-allowLate"
-                        name="allowLate"
-                        value="true"
-                        defaultChecked={editingAssignment.allowLate}
-                        className="sr-only peer"
+
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="edit-dueDate"
+                        className="text-xs font-semibold text-zinc-600 dark:text-zinc-300"
+                      >
+                        กำหนดส่ง
+                      </Label>
+                      <Input
+                        id="edit-dueDate"
+                        name="dueDate"
+                        type="datetime-local"
+                        defaultValue={
+                          editingAssignment.dueDate
+                            ? new Date(
+                                new Date(editingAssignment.dueDate).getTime() -
+                                  new Date().getTimezoneOffset() * 60000
+                              )
+                                .toISOString()
+                                .slice(0, 16)
+                            : ""
+                        }
+                        className="h-10 rounded-xl bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 text-xs w-full text-zinc-900 dark:text-zinc-100 dark:[color-scheme:dark]"
                       />
-                      <div className="w-9 h-5 bg-zinc-100 dark:bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:absolute after:top-[2px] after:left-[2px] after:bg-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-500"></div>
-                    </label>
+                    </div>
                   </div>
 
-                  {editingAssignment.isExam && (
-                    <div className="flex flex-col gap-3 p-3.5 rounded-xl bg-red-950/20 border border-red-500/20">
-                      <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-50/40 dark:bg-zinc-950/40 border border-zinc-850">
-                        <div className="space-y-0.5 pr-2">
-                          <Label htmlFor="edit-allowMobile" className="text-xs font-bold text-zinc-700 dark:text-zinc-300 cursor-pointer">อนุญาตให้ทำสอบบนมือถือ</Label>
-                          <span className="text-[9px] text-zinc-550 block">เปิดเพื่อยินยอมการทำข้อสอบผ่านเบราว์เซอร์ของโทรศัพท์มือถือ</span>
+                  <div
+                    className={`grid grid-cols-1 ${editingAssignment.isExam ? "sm:grid-cols-2" : ""} gap-3`}
+                  >
+                    <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-zinc-50/80 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800">
+                      <Label
+                        htmlFor="edit-allowLate"
+                        className="text-xs font-bold text-zinc-800 dark:text-zinc-200 cursor-pointer"
+                      >
+                        อนุญาตให้ส่งช้าได้
+                      </Label>
+                      <label className="relative inline-flex items-center gap-2 cursor-pointer shrink-0">
+                        <input
+                          type="checkbox"
+                          id="edit-allowLate"
+                          name="allowLate"
+                          value="true"
+                          defaultChecked={editingAssignment.allowLate}
+                          className="sr-only peer"
+                        />
+                        <span className="text-[11px] font-bold text-zinc-400 peer-checked:hidden">
+                          ปิด
+                        </span>
+                        <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hidden peer-checked:inline">
+                          เปิด
+                        </span>
+                        <div className="relative w-11 h-6 bg-zinc-300 dark:bg-zinc-700 border border-zinc-400/70 dark:border-zinc-500/80 rounded-full transition-all peer-checked:bg-emerald-500 dark:peer-checked:bg-emerald-500 peer-checked:border-emerald-400 dark:peer-checked:border-emerald-400 peer-checked:shadow-[0_0_12px_rgba(16,185,129,0.45)] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:size-[18px] after:shadow-sm after:transition-transform peer-checked:after:translate-x-5" />
+                      </label>
+                    </div>
+
+                    {editingAssignment.isExam && (
+                      <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-rose-500/[0.06] border border-rose-500/25">
+                        <div className="space-y-0.5 min-w-0">
+                          <Label
+                            htmlFor="edit-allowMobile"
+                            className="text-xs font-bold text-zinc-800 dark:text-zinc-200 cursor-pointer block"
+                          >
+                            อนุญาตให้ทำสอบบนมือถือ
+                          </Label>
+                          <span className="text-[10px] text-zinc-500 block leading-snug">
+                            เปิดให้เข้าสอบผ่านมือถือได้
+                          </span>
                         </div>
-                        <label htmlFor="edit-allowMobile" className="relative inline-flex items-center cursor-pointer shrink-0">
+                        <label
+                          htmlFor="edit-allowMobile"
+                          className="relative inline-flex items-center gap-2 cursor-pointer shrink-0"
+                        >
                           <input
                             type="checkbox"
                             id="edit-allowMobile"
                             name="allowMobile"
                             value="true"
-                            defaultChecked={editingAssignment.allowMobile ?? true}
+                            defaultChecked={
+                              editingAssignment.allowMobile ?? true
+                            }
                             className="sr-only peer"
                           />
-                          <div className="w-9 h-5 bg-zinc-100 dark:bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-zinc-300 after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-red-650 peer-checked:after:bg-white peer-checked:after:border-white"></div>
+                          <span className="text-[11px] font-bold text-zinc-400 peer-checked:hidden">
+                            ปิด
+                          </span>
+                          <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hidden peer-checked:inline">
+                            เปิด
+                          </span>
+                          <div className="relative w-11 h-6 bg-zinc-300 dark:bg-zinc-700 border border-zinc-400/70 dark:border-zinc-500/80 rounded-full transition-all peer-checked:bg-emerald-500 dark:peer-checked:bg-emerald-500 peer-checked:border-emerald-400 dark:peer-checked:border-emerald-400 peer-checked:shadow-[0_0_12px_rgba(16,185,129,0.45)] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:size-[18px] after:shadow-sm after:transition-transform peer-checked:after:translate-x-5" />
                         </label>
                       </div>
-                    </div>
-                  )}
-
-                  <div className="flex gap-2 justify-end pt-2">
-                    <Button type="button" variant="ghost" onClick={() => setShowEditAssignmentModal(false)} className="h-9 px-4 text-xs">
-                      ยกเลิก
-                    </Button>
-                    <Button type="submit" disabled={isPending} className="h-9 px-4 bg-indigo-600 hover:bg-indigo-700 text-zinc-900 dark:text-white font-bold text-xs rounded-lg">
-                      {isPending ? <Loader2 className="size-3.5 animate-spin" /> : "บันทึกข้อมูล"}
-                    </Button>
+                    )}
                   </div>
-                </form>
-              </CardContent>
-            </Card>
+                </div>
+
+                {/* Sticky Footer */}
+                <div className="shrink-0 flex items-center justify-end gap-2 px-5 sm:px-6 py-3.5 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950/60">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setShowEditAssignmentModal(false)}
+                    className="h-10 px-4 rounded-xl text-xs font-medium cursor-pointer"
+                  >
+                    ยกเลิก
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={isPending}
+                    className="h-10 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs cursor-pointer shadow-sm"
+                  >
+                    {isPending ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      "บันทึกข้อมูล"
+                    )}
+                  </Button>
+                </div>
+              </form>
+            </div>
           </div>
         )}
 
