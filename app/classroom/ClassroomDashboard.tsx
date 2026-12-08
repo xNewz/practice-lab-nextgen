@@ -23,10 +23,16 @@ import {
   AlertCircle,
   Loader2,
   FolderOpen,
+  Folder,
+  TrendingUp,
   ShieldAlert
 } from "lucide-react";
 import QRScanner from "@/components/QRScanner";
 import { TeacherRequestTrigger } from "@/components/TeacherRequestModal";
+import {
+  ClassroomCoverArtwork,
+  getClassroomCoverPalette,
+} from "@/components/ClassroomCover";
 
 interface ClassroomDashboardProps {
   user: {
@@ -111,92 +117,71 @@ export default function ClassroomDashboard({ user, classrooms }: ClassroomDashbo
   };
 
   return (
-    <div className="min-h-screen lg:min-h-full bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-zinc-900 via-zinc-950 to-black text-zinc-900 dark:text-zinc-100 py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto space-y-8">
-        
-        {/* Profile Card / Header */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/40 dark:bg-zinc-900/40 p-6 rounded-2xl border border-zinc-850 backdrop-blur-md">
-          <div className="flex items-center gap-3">
-            <div className={`p-3 rounded-xl ${
-              user.role === "TEACHER" ? "bg-indigo-500/10 text-indigo-400 border border-indigo-500/20" 
-              : user.role === "ADMIN" ? "bg-red-500/10 text-red-400 border border-red-500/20"
-              : "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-            }`}>
-              {user.role === "TEACHER" ? <Presentation className="size-6" /> : user.role === "ADMIN" ? <ShieldAlert className="size-6" /> : <GraduationCap className="size-6" />}
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                <span>ยินดีต้อนรับ, {user.name}</span>
-              </h1>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                สิทธิ์การใช้งาน: {user.role === "TEACHER" ? "ผู้สอน" : user.role === "ADMIN" ? "แอดมิน" : "นักเรียน"} | {user.email}
-              </p>
-            </div>
+    <div className="min-h-screen lg:min-h-full bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 py-6 sm:py-8 px-4 sm:px-6">
+      <div className="max-w-5xl mx-auto space-y-6">
+        {/* Google Classroom-style Minimal Top Header */}
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100 font-heading">
+              ชั้นเรียน
+            </h1>
+            {classrooms.length > 0 && (
+              <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+                ({classrooms.length})
+              </span>
+            )}
           </div>
 
           {user.role === "TEACHER" ? (
             <Button
-              onClick={() => { setError(null); setShowCreateModal(true); }}
-              className="w-full sm:w-auto h-10 px-4 bg-primary text-primary-foreground hover:bg-primary/90 font-bold transition-all duration-200 cursor-pointer shadow-md rounded-xl gap-2 text-xs"
+              variant="ghost"
+              onClick={() => {
+                setError(null);
+                setShowCreateModal(true);
+              }}
+              className="h-9 px-3.5 rounded-lg text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 hover:text-indigo-700 dark:hover:text-indigo-300 font-bold text-xs sm:text-sm gap-1.5 cursor-pointer"
             >
-              <Plus className="size-4 text-primary-foreground stroke-[3px]" />
-              <span>สร้างชั้นเรียน</span>
+              <Plus className="size-4 stroke-[2.5px]" />
+              <span>เพิ่มชั้นเรียน</span>
             </Button>
           ) : user.role === "ADMIN" ? null : (
             <Button
-              onClick={() => { setError(null); setShowJoinModal(true); }}
-              className="w-full sm:w-auto h-10 px-4 bg-primary text-primary-foreground hover:bg-primary/90 font-bold transition-all duration-200 cursor-pointer shadow-md rounded-xl gap-2 text-xs"
+              variant="ghost"
+              onClick={() => {
+                setError(null);
+                setShowJoinModal(true);
+              }}
+              className="h-9 px-3.5 rounded-lg text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 hover:text-indigo-700 dark:hover:text-indigo-300 font-bold text-xs sm:text-sm gap-1.5 cursor-pointer"
             >
-              <Compass className="size-4 text-primary-foreground stroke-[3px]" />
+              <Plus className="size-4 stroke-[2.5px]" />
               <span>เข้าร่วมชั้นเรียน</span>
             </Button>
           )}
         </div>
 
-        {/* Dashboard Title */}
-        {(classrooms.length > 0 || user.role === "LEARNER") && (
-          <div className="space-y-1">
-            <h2 className="text-lg font-bold text-zinc-800 dark:text-zinc-200 uppercase tracking-wider flex items-center gap-2">
-              <BookOpen className="size-5 text-indigo-400" />
-              <span>
-                {user.role === "ADMIN" ? "ห้องเรียนทั้งหมดในระบบ"
-                  : user.role === "TEACHER" ? "ห้องเรียนที่จัดการ"
-                  : "ห้องเรียนของคุณ"} ({classrooms.length})
-              </span>
-            </h2>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              {user.role === "TEACHER"
-                ? "คลิกห้องเรียนเพื่อสั่งแบบฝึกหัด หรือตรวจสอบคะแนนสะสมของนักเรียน"
-                : user.role === "ADMIN"
-                ? "ภาพรวมห้องเรียนทั้งหมดที่มีในระบบ คลิกเพื่อดูรายละเอียด"
-                : "สแกนรหัสและคลิกห้องเรียนเพื่อทำแบบทดสอบรหัสแถบสีสะสมคะแนน"}
-            </p>
-          </div>
-        )}
-
         {/* Classrooms Grid */}
         {classrooms.length === 0 ? (
-            <Card className="bg-white/20 dark:bg-zinc-900/20 border-dashed border-zinc-200 dark:border-zinc-800 text-center p-12 rounded-2xl">
-              <FolderOpen className="size-12 text-zinc-600 mx-auto mb-3" />
-              <h3 className="text-base font-semibold text-zinc-500 dark:text-zinc-400">ยังไม่มีห้องเรียนในตอนนี้</h3>
+            <Card className="bg-white dark:bg-zinc-900/50 border-dashed border-zinc-300 dark:border-zinc-800 text-center p-12 rounded-2xl">
+              <FolderOpen className="size-12 text-zinc-400 dark:text-zinc-600 mx-auto mb-3" />
+              <h3 className="text-base font-semibold text-zinc-600 dark:text-zinc-400">ยังไม่มีชั้นเรียนในตอนนี้</h3>
               <p className="text-xs text-zinc-500 mt-1 max-w-[340px] mx-auto">
                 {user.role === "TEACHER"
-                  ? "เริ่มต้นด้วยการสร้างห้องเรียนใหม่ เพื่อแจกรหัสห้องเรียนให้แก่ผู้เรียนของคุณ"
+                  ? "เริ่มต้นด้วยการสร้างชั้นเรียนใหม่ เพื่อแจกรหัสชั้นเรียนให้แก่ผู้เรียนของคุณ"
                   : user.role === "ADMIN"
-                  ? "ยังไม่มีห้องเรียนในระบบ ผู้สอนจะเป็นผู้สร้างห้องเรียน"
-                  : "กรอกรหัสเชิญชวนห้องเรียน หรือสแกน QR Code จากอาจารย์ของคุณเพื่อเข้าเรียน"}
+                  ? "ยังไม่มีชั้นเรียนในระบบ ผู้สอนจะเป็นผู้สร้างชั้นเรียน"
+                  : "กรอกรหัสเชิญชวนชั้นเรียน หรือสแกน QR Code จากอาจารย์ของคุณเพื่อเข้าเรียน"}
               </p>
               <div className="mt-5 flex justify-center">
                 {user.role === "TEACHER" ? (
-                  <Button onClick={() => setShowCreateModal(true)} variant="outline" className="border-zinc-200 dark:border-zinc-800 hover:bg-white dark:hover:bg-zinc-900 text-xs">
-                    สร้างห้องเรียนห้องแรก
+                  <Button onClick={() => setShowCreateModal(true)} variant="outline" className="border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-xs cursor-pointer">
+                    สร้างชั้นเรียนห้องแรก
                   </Button>
                 ) : user.role === "ADMIN" ? null : (
                   <div className="flex gap-2">
-                    <Button onClick={() => setShowJoinModal(true)} variant="outline" className="border-zinc-200 dark:border-zinc-800 hover:bg-white dark:hover:bg-zinc-900 text-xs">
+                    <Button onClick={() => setShowJoinModal(true)} variant="outline" className="border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-xs cursor-pointer">
                       กรอกรหัสเข้าร่วม
                     </Button>
-                    <Button onClick={() => { setShowJoinModal(true); setShowScanner(true); }} variant="outline" className="border-zinc-200 dark:border-zinc-800 hover:bg-white dark:hover:bg-zinc-900 text-xs gap-1">
+                    <Button onClick={() => { setShowJoinModal(true); setShowScanner(true); }} variant="outline" className="border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-xs gap-1 cursor-pointer">
                       <QrCode className="size-3.5" />
                       <span>สแกนกล้อง</span>
                     </Button>
@@ -205,67 +190,121 @@ export default function ClassroomDashboard({ user, classrooms }: ClassroomDashbo
               </div>
             </Card>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {classrooms.map((cls) => (
-              <Link key={cls.id} href={`/classroom/${cls.id}`} className="group block">
-                <Card className="bg-white/50 dark:bg-zinc-900/50 hover:bg-white/80 dark:hover:bg-zinc-900/80 border-zinc-850 group-hover:border-zinc-300/60 dark:group-hover:hover:border-zinc-700/60 transition-all duration-300 rounded-xl overflow-hidden shadow-md flex flex-col h-full">
-                  <CardHeader className="pb-3 border-b border-zinc-850">
-                    <div className="flex justify-between items-start gap-2">
-                      <div>
-                        <CardTitle className="text-base font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-indigo-400 transition-colors">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {classrooms.map((cls) => {
+              const palette = getClassroomCoverPalette(cls.id);
+              return (
+                <Card
+                  key={cls.id}
+                  className="group bg-white dark:bg-zinc-900/70 border-zinc-200 dark:border-zinc-800 hover:border-indigo-500/40 transition-all duration-200 rounded-xl overflow-hidden shadow-xs hover:shadow-md flex flex-col py-0 gap-0"
+                >
+                  {/* 1. Top Cover Header (Clickable -> Classroom Detail) */}
+                  <Link
+                    href={`/classroom/${cls.id}`}
+                    className={`relative block overflow-hidden bg-gradient-to-br ${palette.gradientClass} text-white px-4 py-4 h-[106px]`}
+                  >
+                    <ClassroomCoverArtwork seed={cls.id} compact />
+                    <div className="relative z-10 flex flex-col justify-between h-full">
+                      <div className="min-w-0">
+                        <h2 className="text-lg font-bold text-white group-hover:underline truncate font-heading leading-snug">
                           {cls.name}
-                        </CardTitle>
-                        <CardDescription className="text-zinc-500 text-[11px] mt-0.5 line-clamp-1">
-                          {cls.description || "ไม่มีคำอธิบายห้องเรียน"}
-                        </CardDescription>
+                        </h2>
+                        <p className="text-xs text-zinc-200/85 truncate mt-0.5">
+                          {cls.description ||
+                            (user.role === "LEARNER"
+                              ? `ผู้สอน: ${cls.teacher?.name || "ไม่ระบุ"}`
+                              : "ห้องเรียนอิเล็กทรอนิกส์")}
+                        </p>
                       </div>
-                      
-                      {user.role === "TEACHER" && (
-                        <div
-                          onClick={(e) => handleCopyCode(e, cls.code)}
-                          className="flex items-center gap-1 px-2 py-0.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-md text-[10px] font-mono font-bold text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer"
-                          title="คลิกเพื่อคัดลอกรหัสเข้าห้องเรียน"
-                        >
-                          <span>{cls.code}</span>
-                          {copiedCode === cls.code ? <Check className="size-3 text-emerald-400" /> : <Copy className="size-3" />}
+                    </div>
+                  </Link>
+
+                  {/* 2. Middle Clean Body */}
+                  <Link
+                    href={`/classroom/${cls.id}`}
+                    className="flex-1 min-h-[110px] p-4 flex flex-col justify-between gap-3"
+                  >
+                    <div className="space-y-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                      {user.role !== "LEARNER" ? (
+                        <div className="flex items-center gap-3">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Users className="size-3.5 text-zinc-400" />
+                            <span>ผู้เรียน {cls._count?.enrollments || 0} คน</span>
+                          </span>
+                          <span className="text-zinc-300 dark:text-zinc-700">•</span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <BookOpen className="size-3.5 text-zinc-400" />
+                            <span>งาน {cls._count?.assignments || 0} ชุด</span>
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="space-y-1">
+                          <div className="text-zinc-700 dark:text-zinc-300 font-medium">
+                            ผู้สอน: {cls.teacher?.name || "ไม่ระบุ"}
+                          </div>
+                          <div className="inline-flex items-center gap-1.5 text-zinc-500">
+                            <BookOpen className="size-3.5 text-zinc-400" />
+                            <span>แบบฝึกหัดทั้งหมด {cls._count?.assignments || 0} ชุด</span>
+                          </div>
                         </div>
                       )}
                     </div>
-                  </CardHeader>
-                  <CardContent className="pt-4 flex-grow flex flex-col justify-between gap-4 text-xs">
-                    <div className="flex flex-wrap gap-2 text-zinc-500 dark:text-zinc-400">
-                      {user.role === "TEACHER" ? (
-                        <>
-                          <span className="flex items-center gap-1 bg-zinc-50/60 dark:bg-zinc-950/60 border border-zinc-850 py-1 px-2.5 rounded-full text-[10px]">
-                            <Users className="size-3 text-zinc-500" />
-                            <span>ผู้เรียน: {cls._count?.enrollments || 0} คน</span>
-                          </span>
-                          <span className="flex items-center gap-1 bg-zinc-50/60 dark:bg-zinc-950/60 border border-zinc-850 py-1 px-2.5 rounded-full text-[10px]">
-                            <BookOpen className="size-3 text-zinc-500" />
-                            <span>แบบฝึก: {cls._count?.assignments || 0} ชิ้น</span>
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <span className="text-[10px] text-zinc-500 dark:text-zinc-400">
-                            ผู้สอน: <span className="font-semibold text-zinc-700 dark:text-zinc-300">{cls.teacher?.name || "ไม่ระบุ"}</span>
-                          </span>
-                          <div className="ml-auto flex items-center gap-1 bg-zinc-50/60 dark:bg-zinc-950/60 border border-zinc-850 py-1 px-2.5 rounded-full text-[10px]">
-                            <BookOpen className="size-3 text-zinc-500" />
-                            <span>แบบฝึก: {cls._count?.assignments || 0} ชิ้น</span>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                    
-                    <div className="flex items-center justify-end text-[10px] font-bold text-zinc-500 group-hover:text-indigo-400 transition-colors pt-2">
-                      <span>เข้าสู่ห้องเรียน</span>
-                      <ArrowRight className="size-3 ml-1 transform group-hover:translate-x-1 transition-transform" />
-                    </div>
-                  </CardContent>
+
+                    {user.role === "TEACHER" && (
+                      <div className="text-[11px] font-mono text-zinc-400 dark:text-zinc-500">
+                        รหัส: <span className="font-bold text-zinc-600 dark:text-zinc-300">{cls.code}</span>
+                      </div>
+                    )}
+                  </Link>
+
+                  {/* 3. Bottom Action Icon Bar (Google Classroom style) */}
+                  <div className="h-12 px-2.5 border-t border-zinc-200/80 dark:border-zinc-800 flex items-center justify-end gap-1">
+                    {user.role === "TEACHER" && (
+                      <button
+                        type="button"
+                        onClick={(e) => handleCopyCode(e, cls.code)}
+                        className="size-9 rounded-full flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                        title={
+                          copiedCode === cls.code
+                            ? "คัดลอกรหัสแล้ว!"
+                            : `คัดลอกรหัสชั้นเรียน (${cls.code})`
+                        }
+                      >
+                        {copiedCode === cls.code ? (
+                          <Check className="size-4 text-emerald-500" />
+                        ) : (
+                          <Copy className="size-4" />
+                        )}
+                      </button>
+                    )}
+
+                    <Link
+                      href={`/classroom/${cls.id}?tab=${
+                        user.role === "TEACHER" || user.role === "ADMIN"
+                          ? "grades"
+                          : "leaderboard"
+                      }`}
+                      className="size-9 rounded-full flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                      title={
+                        user.role === "TEACHER" || user.role === "ADMIN"
+                          ? "เปิดสมุดคะแนน (Gradebook)"
+                          : "ดูอันดับและคะแนน"
+                      }
+                    >
+                      <TrendingUp className="size-4" />
+                    </Link>
+
+                    <Link
+                      href={`/classroom/${cls.id}?tab=assignments`}
+                      className="size-9 rounded-full flex items-center justify-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                      title="เปิดงานของชั้นเรียน"
+                    >
+                      <Folder className="size-4" />
+                    </Link>
+                  </div>
                 </Card>
-              </Link>
-            ))}
+              );
+            })}
           </div>
         )}
 

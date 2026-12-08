@@ -52,6 +52,10 @@ import {
 } from "lucide-react";
 import { StudentStatsModal } from "@/components/StudentStatsModal";
 import { LeaderboardTab } from "./LeaderboardTab";
+import {
+  ClassroomCoverArtwork,
+  getClassroomCoverPalette,
+} from "@/components/ClassroomCover";
 import ResistorPreview from "@/components/ResistorPreview";
 import MultimeterPreview from "@/components/MultimeterPreview";
 
@@ -84,6 +88,7 @@ interface ClassroomDetailProps {
   assignments: any[];
   enrollments: any[];
   submissions: any[]; // Submissions related to this classroom
+  initialTab?: string;
 }
 
 export default function ClassroomDetail({
@@ -92,11 +97,19 @@ export default function ClassroomDetail({
   assignments,
   enrollments,
   submissions,
+  initialTab,
 }: ClassroomDetailProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  const [activeTab, setActiveTab] = useState("stream");
+  const isStaffUser = user.role === "TEACHER" || user.role === "ADMIN";
+  const allowedTabs = isStaffUser
+    ? ["stream", "assignments", "people", "grades", "leaderboard"]
+    : ["stream", "assignments", "people", "leaderboard"];
+  const resolvedInitialTab =
+    initialTab && allowedTabs.includes(initialTab) ? initialTab : "stream";
+
+  const [activeTab, setActiveTab] = useState(resolvedInitialTab);
   const [showBannerInfo, setShowBannerInfo] = useState(false);
   const [assignmentFilter, setAssignmentFilter] = useState<"ALL" | "QUIZ" | "EXAM">("ALL");
   const [showAssignModal, setShowAssignModal] = useState(false);
@@ -525,48 +538,11 @@ export default function ClassroomDetail({
           {/* ========================================================== */}
           <TabsContent value="stream" className="w-full space-y-6 outline-none mt-0">
             {/* Classroom Hero Banner */}
-            <div className="relative overflow-hidden rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-gradient-to-br from-zinc-900 via-indigo-950 to-zinc-950 text-white shadow-sm">
-              {/* Subtle Electronics Vector Art on the right (matching Classroom banner vibe) */}
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 420 200"
-                className="pointer-events-none absolute right-0 top-0 h-full w-auto opacity-25 sm:opacity-35 select-none"
-                fill="none"
-              >
-                <circle cx="340" cy="45" r="78" fill="url(#crGlow)" />
-                {/* Circuit traces */}
-                <path
-                  d="M40 155 H130 L155 130 H230 M190 130 V90 L215 65 H310 M265 155 H360"
-                  stroke="#818cf8"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-                <circle cx="130" cy="155" r="4" fill="#a5b4fc" />
-                <circle cx="230" cy="130" r="4" fill="#fbbf24" />
-                <circle cx="310" cy="65" r="4" fill="#34d399" />
-                {/* Stylized Resistor */}
-                <rect x="245" y="102" width="110" height="36" rx="14" fill="#27272a" stroke="#6366f1" strokeWidth="2" />
-                <rect x="266" y="103" width="9" height="34" fill="#f59e0b" />
-                <rect x="284" y="103" width="9" height="34" fill="#8b5cf6" />
-                <rect x="302" y="103" width="9" height="34" fill="#ef4444" />
-                <rect x="328" y="103" width="9" height="34" fill="#eab308" />
-                <line x1="215" y1="120" x2="245" y2="120" stroke="#94a3b8" strokeWidth="3" />
-                <line x1="355" y1="120" x2="390" y2="120" stroke="#94a3b8" strokeWidth="3" />
-                {/* Oscilloscope sine wave */}
-                <path
-                  d="M120 55 Q140 20 160 55 T200 55 T240 55"
-                  stroke="#34d399"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  opacity="0.7"
-                />
-                <defs>
-                  <radialGradient id="crGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(340 45) rotate(90) scale(78)">
-                    <stop stopColor="#6366f1" stopOpacity="0.6" />
-                    <stop offset="1" stopColor="#6366f1" stopOpacity="0" />
-                  </radialGradient>
-                </defs>
-              </svg>
+            <div
+              className={`relative overflow-hidden rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-gradient-to-br ${getClassroomCoverPalette(classroom.id).gradientClass} text-white shadow-sm`}
+            >
+              {/* Shared Electronics Vector Cover Art */}
+              <ClassroomCoverArtwork seed={classroom.id} />
 
               <div className="relative z-10 flex flex-col justify-between min-h-[180px] sm:min-h-[210px] p-6 sm:p-8">
                 {/* Top Breadcrumb Pill */}

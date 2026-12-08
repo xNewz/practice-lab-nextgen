@@ -15,10 +15,19 @@ interface ClassroomPageProps {
   params: Promise<{
     id: string;
   }>;
+  searchParams: Promise<{
+    tab?: string;
+  }>;
 }
 
-export default async function ClassroomDetailPage({ params }: ClassroomPageProps) {
-  const { id } = await params;
+export default async function ClassroomDetailPage({
+  params,
+  searchParams,
+}: ClassroomPageProps) {
+  const [{ id }, resolvedSearchParams] = await Promise.all([
+    params,
+    searchParams,
+  ]);
   const user = await getCurrentUser();
 
   if (!user) {
@@ -134,6 +143,7 @@ export default async function ClassroomDetailPage({ params }: ClassroomPageProps
       assignments={assignments}
       enrollments={enrollments}
       submissions={submissions}
+      initialTab={resolvedSearchParams?.tab}
     />
   );
 }
