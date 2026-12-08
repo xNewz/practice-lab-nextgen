@@ -425,13 +425,13 @@ export default function ClassroomDetail({
             {/* Underline Tabs */}
             <TabsList
               variant="line"
-              className="h-12 p-0 gap-1 sm:gap-2 rounded-none overflow-x-auto no-scrollbar bg-transparent"
+              className="group-data-horizontal/tabs:h-12 h-12 p-0 gap-1 sm:gap-2 rounded-none bg-transparent border-0"
             >
               {navTabs.map((tab) => (
                 <TabsTrigger
                   key={tab.id}
                   value={tab.id}
-                  className="h-12 px-3 sm:px-4 rounded-none text-xs sm:text-sm font-semibold text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 data-active:text-indigo-600 dark:data-active:text-indigo-400 after:bg-indigo-500 after:h-[2.5px] group-data-horizontal/tabs:after:bottom-0 cursor-pointer whitespace-nowrap"
+                  className="flex-none h-12 px-3 sm:px-4 rounded-none border-0 text-xs sm:text-sm font-semibold text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 data-active:text-indigo-600 dark:data-active:text-indigo-400 data-active:bg-transparent! dark:data-active:bg-transparent! after:bg-indigo-500 after:h-[2.5px] group-data-horizontal/tabs:after:bottom-0 cursor-pointer whitespace-nowrap"
                 >
                   {tab.label}
                 </TabsTrigger>
@@ -999,7 +999,7 @@ export default function ClassroomDetail({
           {/* ========================================================== */}
           {/* TAB 2: งานของชั้นเรียน (CLASSWORK / ASSIGNMENTS)           */}
           {/* ========================================================== */}
-          <TabsContent value="assignments" className="w-full space-y-5 outline-none mt-0 max-w-4xl mx-auto">
+          <TabsContent value="assignments" className="w-full space-y-5 outline-none mt-0">
             {/* Header section with Create button & Filter pills */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-zinc-200 dark:border-zinc-800">
               <div className="flex items-center gap-2 flex-wrap">
@@ -1364,7 +1364,7 @@ export default function ClassroomDetail({
           {/* ========================================================== */}
           {/* TAB 3: บุคคล (PEOPLE) — Google Classroom People Layout     */}
           {/* ========================================================== */}
-          <TabsContent value="people" className="w-full space-y-8 outline-none mt-0 max-w-3xl mx-auto">
+          <TabsContent value="people" className="w-full space-y-8 outline-none mt-0">
             {/* Teacher Section */}
             <section className="space-y-3">
               <div className="flex items-center justify-between pb-3 border-b-2 border-indigo-500/30">
@@ -1798,7 +1798,7 @@ export default function ClassroomDetail({
           {/* ========================================================== */}
           <TabsContent
             value="leaderboard"
-            className="mt-0 focus-visible:outline-none focus-visible:ring-0"
+            className="w-full mt-0 focus-visible:outline-none focus-visible:ring-0"
           >
             <LeaderboardTab enrollments={enrollments} currentUserId={user.id} />
           </TabsContent>
