@@ -89,12 +89,21 @@ export function generateMultimeterQuestion(mode: string = "ALL"): MultimeterQues
   };
 }
 
-export function parseMultimeterAnswer(input: string, type: "DCV" | "ACV" | "OHM" | "DCmA"): number | null {
+export function parseMultimeterAnswer(
+  input: string,
+  type: "DCV" | "ACV" | "OHM" | "DCmA"
+): number | null {
   const clean = input
     .trim()
     .toLowerCase()
     .replace(/[\s,]+/g, "")
-    .replace(/(?:ohms?|โอห์ม|volts?|โวลต์|แอมป์|ma|[Ωωva])+$/g, "");
+    .replace(
+      /(?:ohms?|โอห์ม|volts?|โวลต์|มิลลิแอมป์|แอมป์|ma|[Ωωva])+$/g,
+      ""
+    );
+
+  if (!clean) return null;
+
   const match = clean.match(/^([0-9]*\.?[0-9]+)(k|m|g)?$/);
   if (!match) return null;
 
@@ -106,12 +115,26 @@ export function parseMultimeterAnswer(input: string, type: "DCV" | "ACV" | "OHM"
     if (unit === "k") return num * 1_000;
     if (unit === "m") return num * 1_000_000;
     if (unit === "g") return num * 1_000_000_000;
+  } else if (type === "DCmA") {
+    // In DCmA ranges, values are already in mA; trailing "m" without "a" should not multiply by 1,000,000
+    if (unit === "k") return num * 1_000;
+    return num;
   } else {
-    // For Volts, typically we don't have k or m in these simple tests, but handle it just in case
     if (unit === "k") return num * 1_000;
     if (unit === "m") return num * 1_000_000;
   }
   return num;
+}
+
+export function isMultimeterAnswerCorrect(
+  userAnswer: string,
+  expectedValue: number,
+  type: "DCV" | "ACV" | "OHM" | "DCmA"
+): boolean {
+  const parsed = parseMultimeterAnswer(userAnswer, type);
+  if (parsed === null || !Number.isFinite(parsed)) return false;
+  const diff = Math.abs(parsed - expectedValue);
+  return diff <= 0.001;
 }
 
 export function generateMultimeterChoices(correctFormatted: string, correctRangeType: "DCV" | "ACV" | "OHM" | "DCmA", mode: string = "ALL"): string[] {

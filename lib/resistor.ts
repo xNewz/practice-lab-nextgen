@@ -187,9 +187,26 @@ export function parseTextAnswer(input: string): number | null {
   const clean = input
     .trim()
     .toLowerCase()
+    // Strip optional trailing tolerance such as "±5%" or "+/- 10%"
+    .replace(/(?:±|\+\/-)\s*[0-9.]+\s*%?\s*$/g, "")
     .replace(/[\s,]+/g, "")
     .replace(/(?:ohms?|โอห์ม|[Ωω])+$/g, "");
-  const match = clean.match(/^([0-9]*\.?[0-9]+)(k|m|g)?$/);
+
+  if (!clean) return null;
+
+  // Support IEC shorthand like "4k7" -> 4.7k, "2m2" -> 2.2M, "4r7" -> 4.7
+  const iecMatch = clean.match(/^([0-9]+)(r|k|m|g)([0-9]+)$/);
+  if (iecMatch) {
+    const num = parseFloat(`${iecMatch[1]}.${iecMatch[3]}`);
+    if (isNaN(num)) return null;
+    const unit = iecMatch[2];
+    if (unit === "k") return num * 1_000;
+    if (unit === "m") return num * 1_000_000;
+    if (unit === "g") return num * 1_000_000_000;
+    return num;
+  }
+
+  const match = clean.match(/^([0-9]*\.?[0-9]+)(r|k|m|g)?$/);
   if (!match) return null;
 
   const num = parseFloat(match[1]);
@@ -200,6 +217,17 @@ export function parseTextAnswer(input: string): number | null {
   if (unit === "m") return num * 1_000_000;
   if (unit === "g") return num * 1_000_000_000;
   return num;
+}
+
+export function isResistorAnswerCorrect(
+  userAnswer: string,
+  expectedResistance: number
+): boolean {
+  const parsed = parseTextAnswer(userAnswer);
+  if (parsed === null || !Number.isFinite(parsed)) return false;
+  const diff = Math.abs(parsed - expectedResistance);
+  const limit = 0.01 * expectedResistance;
+  return diff <= limit + Number.EPSILON * Math.max(1, expectedResistance);
 }
 
 export function formatMultiplierValue(value: number): string {
