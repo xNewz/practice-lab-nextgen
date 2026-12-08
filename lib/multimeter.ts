@@ -137,17 +137,130 @@ export function isMultimeterAnswerCorrect(
   return diff <= 0.001;
 }
 
-export function generateMultimeterChoices(correctFormatted: string, correctRangeType: "DCV" | "ACV" | "OHM" | "DCmA", mode: string = "ALL"): string[] {
-  const set = new Set<string>([correctFormatted]);
+const OHM_SCALE_TICKS = [
+  0, 1, 2, 3, 4, 5, 10, 15, 20, 30, 50, 100, 200, 500, 1000, 2000,
+];
+const OHM_RANGE_MULTIPLIERS = [1, 10, 100, 1000, 10000];
+const LINEAR_SCALE_ARCS = [2.5, 10, 25, 50, 250];
+
+function shuffleArrayWithRng<T>(arr: T[], randomFn: () => number): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(randomFn() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/**
+ * Pedagogical Distractor Generation for Analog Multimeter Multiple-Choice questions.
+ * Models real student reading mistakes:
+ *  - OHM ranges: wrong multiplier range (×1/×10/×100/×1k/×10k) and adjacent nonlinear ticks
+ *  - Linear V/mA ranges: reading the wrong printed scale arc (0-10 vs 0-50 vs 0-250),
+ *    decimal/factor-of-10 errors, and off-by-1/2 minor tick errors.
+ */
+export function generateMultimeterChoices(
+  correctFormatted: string,
+  correctRangeType: "DCV" | "ACV" | "OHM" | "DCmA",
+  mode: string = "ALL",
+  question?: MultimeterQuestion,
+  randomFn: () => number = Math.random
+): string[] {
+  const chosen = new Set<string>([correctFormatted]);
+
+  const scaleOrMultPool: string[] = [];
+  const tickPool: string[] = [];
+
+  const addFormatted = (pool: string[], rawValue: number) => {
+    if (!Number.isFinite(rawValue) || rawValue < 0) return;
+    const rounded = Math.round(rawValue * 1000) / 1000;
+    const formatted = formatMultimeterValue(rounded, correctRangeType);
+    if (formatted !== correctFormatted && !pool.includes(formatted)) {
+      pool.push(formatted);
+    }
+  };
+
+  if (question) {
+    const { range, pointerValue, value } = question;
+
+    if (range.type === "OHM") {
+      // 1. Wrong multiplier errors (forgetting multiplier or off by ×10 / ÷10)
+      const multIdx = OHM_RANGE_MULTIPLIERS.indexOf(range.maxScale);
+      if (pointerValue > 0) {
+        if (multIdx > 0) addFormatted(scaleOrMultPool, pointerValue * OHM_RANGE_MULTIPLIERS[multIdx - 1]);
+        if (multIdx >= 0 && multIdx < OHM_RANGE_MULTIPLIERS.length - 1) {
+          addFormatted(scaleOrMultPool, pointerValue * OHM_RANGE_MULTIPLIERS[multIdx + 1]);
+        }
+        // Raw needle reading without multiplying by range
+        if (range.maxScale > 1) {
+          addFormatted(scaleOrMultPool, pointerValue);
+        }
+      }
+
+      // 2. Adjacent nonlinear tick marks on the Ω arc
+      const tickIdx = OHM_SCALE_TICKS.indexOf(pointerValue);
+      if (tickIdx !== -1) {
+        for (const delta of [-1, 1, -2, 2]) {
+          const nextIdx = tickIdx + delta;
+          if (nextIdx >= 0 && nextIdx < OHM_SCALE_TICKS.length) {
+            addFormatted(tickPool, OHM_SCALE_TICKS[nextIdx] * range.maxScale);
+          }
+        }
+      }
+    } else {
+      // Linear DCV / ACV / DCmA scales
+      const fraction = range.maxScale > 0 ? pointerValue / range.maxScale : 0;
+
+      // 1. Reading the wrong printed scale arc (e.g., reading 0-50 or 0-250 instead of 0-10)
+      if (fraction > 0) {
+        for (const altMax of LINEAR_SCALE_ARCS) {
+          if (altMax !== range.maxScale) {
+            addFormatted(scaleOrMultPool, fraction * altMax);
+          }
+        }
+        // Factor of 10 / decimal shift mistakes
+        addFormatted(scaleOrMultPool, value * 10);
+        if (value >= 0.5) addFormatted(scaleOrMultPool, value / 10);
+      }
+
+      // 2. Off-by-1 / off-by-2 minor division errors on the same scale
+      const minorStep = range.maxScale / 50;
+      for (const delta of [1, -1, 2, -2, 5, -5]) {
+        const candidate = pointerValue + delta * minorStep;
+        if (candidate >= 0 && candidate <= range.maxScale) {
+          addFormatted(tickPool, candidate);
+        }
+      }
+    }
+
+    const shuffledScale = shuffleArrayWithRng(scaleOrMultPool, randomFn);
+    const shuffledTick = shuffleArrayWithRng(tickPool, randomFn);
+
+    // Balanced selection: 1-2 wrong-scale/multiplier + 1-2 adjacent-tick distractors
+    if (shuffledScale.length > 0) chosen.add(shuffledScale[0]);
+    if (shuffledTick.length > 0 && chosen.size < 4) chosen.add(shuffledTick[0]);
+
+    const combinedRest = shuffleArrayWithRng(
+      [...shuffledScale.slice(1, 3), ...shuffledTick.slice(1, 4)],
+      randomFn
+    );
+    for (const c of combinedRest) {
+      if (chosen.size >= 4) break;
+      chosen.add(c);
+    }
+  }
+
+  // Fallback if question wasn't provided or edge case (e.g., 0 Ω)
   let attempts = 0;
-  while (set.size < 4 && attempts < 100) {
+  while (chosen.size < 4 && attempts < 100) {
     attempts++;
     const q = generateMultimeterQuestion(mode);
     if (q.range.type === correctRangeType) {
-      set.add(q.formatted);
+      chosen.add(q.formatted);
     }
   }
-  return Array.from(set).sort(() => Math.random() - 0.5);
+
+  return shuffleArrayWithRng(Array.from(chosen), randomFn);
 }
 
 /** Calibrated pixel-accurate dial geometry for public/multimeter_bg.jpg (600x335). */

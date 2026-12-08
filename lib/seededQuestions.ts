@@ -4,40 +4,24 @@ import {
   multipliers, 
   tolerances, 
   calculate4Band, 
-  calculate5Band 
+  calculate5Band,
+  generateResistorChoices,
 } from "./resistor";
 import { 
   multimeterRanges, 
   formatMultimeterValue, 
+  generateMultimeterChoices,
   MultimeterQuestion 
 } from "./multimeter";
 
-// Deterministic choices generator for resistors
+// Deterministic pedagogical distractor generator for resistors
 export function generateSeededResistorChoices(
   correctFormatted: string, 
   bands: 4 | 5, 
-  rng: SeededRandom
+  rng: SeededRandom,
+  colors?: string[]
 ): string[] {
-  const set = new Set<string>([correctFormatted]);
-  let attempts = 0;
-  while (set.size < 4 && attempts < 100) {
-    attempts++;
-    const first = rng.choose(digits.slice(1)); // Skip black (index 0) for the first band
-    const second = rng.choose(digits);
-    const mult = rng.choose(multipliers);
-    const tol = rng.choose(tolerances);
-    let wrongFormatted = "";
-    if (bands === 4) {
-      wrongFormatted = calculate4Band(first, second, mult, tol).formatted;
-    } else {
-      const third = rng.choose(digits);
-      wrongFormatted = calculate5Band(first, second, third, mult, tol).formatted;
-    }
-    if (wrongFormatted) {
-      set.add(wrongFormatted);
-    }
-  }
-  return rng.shuffle(Array.from(set));
+  return generateResistorChoices(correctFormatted, bands, colors, () => rng.next());
 }
 
 // Deterministic question generator for multimeter
@@ -91,18 +75,16 @@ export function generateSeededMultimeterChoices(
   correctFormatted: string, 
   correctRangeType: "DCV" | "ACV" | "OHM" | "DCmA", 
   rng: SeededRandom,
-  mode: string = "ALL"
+  mode: string = "ALL",
+  question?: MultimeterQuestion
 ): string[] {
-  const set = new Set<string>([correctFormatted]);
-  let attempts = 0;
-  while (set.size < 4 && attempts < 100) {
-    attempts++;
-    const q = generateSeededMultimeterQuestion(rng, mode);
-    if (q.range.type === correctRangeType) {
-      set.add(q.formatted);
-    }
-  }
-  return rng.shuffle(Array.from(set));
+  return generateMultimeterChoices(
+    correctFormatted,
+    correctRangeType,
+    mode,
+    question,
+    () => rng.next()
+  );
 }
 
 export function generateSeededQuestions(
@@ -122,7 +104,7 @@ export function generateSeededQuestions(
     for (let i = 0; i < questionCount; i++) {
       const q = generateSeededMultimeterQuestion(rng, multimeterMode);
       const choices = questionMode === "CHOICE" 
-        ? generateSeededMultimeterChoices(q.formatted, q.range.type as "DCV" | "ACV" | "OHM" | "DCmA", rng, multimeterMode) 
+        ? generateSeededMultimeterChoices(q.formatted, q.range.type as "DCV" | "ACV" | "OHM" | "DCmA", rng, multimeterMode, q) 
         : undefined;
       list.push({
         formatted: q.formatted,
@@ -142,12 +124,13 @@ export function generateSeededQuestions(
       const mult = rng.choose(multipliers);
       const tol = rng.choose(tolerances);
       const res = calculate4Band(first, second, mult, tol);
+      const colors = [first, second, mult, tol];
       const choices = questionMode === "CHOICE" 
-        ? generateSeededResistorChoices(res.formatted, 4, rng) 
+        ? generateSeededResistorChoices(res.formatted, 4, rng, colors) 
         : undefined;
       list.push({
         bands: 4,
-        colors: [first, second, mult, tol],
+        colors,
         resistance: res.resistance,
         formatted: res.formatted,
         tolerance: res.tolerance,
@@ -160,12 +143,13 @@ export function generateSeededQuestions(
       const mult = rng.choose(multipliers);
       const tol = rng.choose(tolerances);
       const res = calculate5Band(first, second, third, mult, tol);
+      const colors = [first, second, third, mult, tol];
       const choices = questionMode === "CHOICE" 
-        ? generateSeededResistorChoices(res.formatted, 5, rng) 
+        ? generateSeededResistorChoices(res.formatted, 5, rng, colors) 
         : undefined;
       list.push({
         bands: 5,
-        colors: [first, second, third, mult, tol],
+        colors,
         resistance: res.resistance,
         formatted: res.formatted,
         tolerance: res.tolerance,

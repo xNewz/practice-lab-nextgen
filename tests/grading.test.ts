@@ -378,3 +378,86 @@ test("Reverse Color-Code Grading: exhaustive 4-band (1,620) & 5-band (16,200) + 
   // Black as first digit MUST be rejected
   assert.equal(isReverseBandAnswerCorrect("black,brown,red,gold", 100, 5, 4), false);
 });
+
+test("Pedagogical Distractor Generation: plausible misconceptions for Resistor & Multimeter", () => {
+  // 4-band resistor: White-Black-Brown-Gold = 900 Ω
+  const res4 = calculate4Band("white", "black", "brown", "gold");
+  const choices4 = generateResistorChoices(
+    res4.formatted,
+    4,
+    ["white", "black", "brown", "gold"],
+    () => 0.25
+  );
+  assert.equal(choices4.length, 4);
+  assert.equal(new Set(choices4).size, 4);
+  assert.ok(choices4.includes(res4.formatted));
+  // At least one distractor must be a power-of-10 multiplier error (9 kΩ or 90 Ω or 90 kΩ or 9 Ω)
+  const multErrors = new Set(["9 kΩ", "90 Ω", "90 kΩ", "9 Ω"]);
+  assert.ok(
+    choices4.some((c) => multErrors.has(c)),
+    `Expected at least one multiplier-shift distractor in ${JSON.stringify(choices4)}`
+  );
+  // Deterministic with same RNG
+  const choices4Repeat = generateResistorChoices(
+    res4.formatted,
+    4,
+    ["white", "black", "brown", "gold"],
+    () => 0.25
+  );
+  assert.deepEqual(choices4, choices4Repeat);
+
+  // 5-band resistor: Yellow-Purple-Black-Brown-Gold = 4.7 kΩ
+  const res5 = calculate5Band("yellow", "purple", "black", "brown", "gold");
+  const choices5 = generateResistorChoices(
+    res5.formatted,
+    5,
+    ["yellow", "purple", "black", "brown", "gold"],
+    () => 0.4
+  );
+  assert.equal(choices5.length, 4);
+  assert.equal(new Set(choices5).size, 4);
+  assert.ok(choices5.includes(res5.formatted));
+
+  // Multimeter DCV 10V at 4.2 V -> should produce 4 unique plausible choices (wrong scale + adjacent ticks)
+  const dcvRange = multimeterRanges.find((r) => r.type === "DCV" && r.maxScale === 10)!;
+  const dcvQ = {
+    range: dcvRange,
+    pointerValue: 4.2,
+    value: 4.2,
+    formatted: formatMultimeterValue(4.2, "DCV"),
+  };
+  const dcvChoices = generateMultimeterChoices(
+    dcvQ.formatted,
+    "DCV",
+    "V",
+    dcvQ,
+    () => 0.3
+  );
+  assert.equal(dcvChoices.length, 4);
+  assert.equal(new Set(dcvChoices).size, 4);
+  assert.ok(dcvChoices.includes(dcvQ.formatted));
+
+  // Multimeter OHM ×10 at pointer 20 -> 200Ω
+  const ohmRange = multimeterRanges.find((r) => r.type === "OHM" && r.maxScale === 10)!;
+  const ohmQ = {
+    range: ohmRange,
+    pointerValue: 20,
+    value: 200,
+    formatted: formatMultimeterValue(200, "OHM"),
+  };
+  const ohmChoices = generateMultimeterChoices(
+    ohmQ.formatted,
+    "OHM",
+    "R",
+    ohmQ,
+    () => 0.3
+  );
+  assert.equal(ohmChoices.length, 4);
+  assert.equal(new Set(ohmChoices).size, 4);
+  assert.ok(ohmChoices.includes(ohmQ.formatted));
+  const ohmMultErrors = new Set(["20Ω", "2kΩ", "20kΩ"]);
+  assert.ok(
+    ohmChoices.some((c) => ohmMultErrors.has(c)),
+    `Expected at least one OHM multiplier distractor in ${JSON.stringify(ohmChoices)}`
+  );
+});

@@ -300,25 +300,224 @@ export function formatMultiplierValue(value: number): string {
   return `${value}`;
 }
 
-export function generateResistorChoices(correctFormatted: string, bands: 4 | 5): string[] {
-  const set = new Set<string>([correctFormatted]);
-  let attempts = 0;
-  while (set.size < 4 && attempts < 100) {
-    attempts++;
-    const first = digits[Math.floor(Math.random() * (digits.length - 1)) + 1];
-    const second = digits[Math.floor(Math.random() * digits.length)];
-    const mult = multipliers[Math.floor(Math.random() * multipliers.length)];
-    const tol = tolerances[Math.floor(Math.random() * tolerances.length)];
-    let wrongFormatted = "";
+const MULTIPLIER_POWER_ORDER: Multiplier[] = [
+  "silver",
+  "gold",
+  "black",
+  "brown",
+  "red",
+  "orange",
+  "yellow",
+  "green",
+  "blue",
+];
+
+// Visually or cognitively confusable digit color pairs in electronics labs
+const CONFUSABLE_DIGIT_PAIRS: Record<string, Digit[]> = {
+  black: ["brown", "gray"],
+  brown: ["red", "black", "orange"],
+  red: ["orange", "brown", "purple"],
+  orange: ["red", "yellow", "brown"],
+  yellow: ["orange", "green"],
+  green: ["blue", "yellow"],
+  blue: ["purple", "green"],
+  purple: ["blue", "red", "gray"],
+  gray: ["white", "black", "purple"],
+  white: ["gray", "yellow"],
+};
+
+function shuffleWithRng<T>(arr: T[], randomFn: () => number): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(randomFn() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/**
+ * Pedagogical Distractor Generation for Resistor Color-Code Multiple-Choice questions.
+ * Generates plausible wrong answers modeled after real student misconceptions:
+ *  1. Multiplier off-by-1 / off-by-2 power-of-10 errors (e.g. 900 Ω -> 9 kΩ or 90 Ω)
+ *  2. Adjacent / visually confusable digit color errors (e.g. brown↔red, orange↔red, gray↔white)
+ *  3. Swapped digit order (e.g. 4.7 kΩ -> 7.4 kΩ)
+ *  4. Confusing 4-band vs 5-band reading (or using multiplier color index as a digit)
+ */
+export function generateResistorChoices(
+  correctFormatted: string,
+  bands: 4 | 5,
+  colors?: string[],
+  randomFn: () => number = Math.random
+): string[] {
+  const chosen = new Set<string>([correctFormatted]);
+
+  const evalFormatted = (
+    d1: Digit,
+    d2: Digit,
+    d3OrMult: Digit | Multiplier,
+    multOrTol: Multiplier | Tolerance,
+    tol5?: Tolerance
+  ): string | null => {
+    if (d1 === "black") return null;
     if (bands === 4) {
-      wrongFormatted = calculate4Band(first, second, mult, tol).formatted;
-    } else {
-      const third = digits[Math.floor(Math.random() * digits.length)];
-      wrongFormatted = calculate5Band(first, second, third, mult, tol).formatted;
+      const res = calculate4Band(
+        d1,
+        d2,
+        d3OrMult as Multiplier,
+        multOrTol as Tolerance
+      );
+      return res.resistance > 0 ? res.formatted : null;
     }
-    if (wrongFormatted) {
-      set.add(wrongFormatted);
+    const res = calculate5Band(
+      d1,
+      d2,
+      d3OrMult as Digit,
+      multOrTol as Multiplier,
+      (tol5 || "gold") as Tolerance
+    );
+    return res.resistance > 0 ? res.formatted : null;
+  };
+
+  const multiplierPool: string[] = [];
+  const digitPool: string[] = [];
+  const swapPool: string[] = [];
+
+  if (colors && colors.length >= bands) {
+    const d1 = colors[0] as Digit;
+    const d2 = colors[1] as Digit;
+    const d3 = bands === 5 ? (colors[2] as Digit) : undefined;
+    const mult = (bands === 5 ? colors[3] : colors[2]) as Multiplier;
+    const tol = (bands === 5 ? colors[4] : colors[3]) as Tolerance;
+
+    const addUnique = (pool: string[], val: string | null) => {
+      if (val && val !== correctFormatted && !pool.includes(val)) {
+        pool.push(val);
+      }
+    };
+
+    // 1. Multiplier power-of-10 shift errors (±1, ±2 steps)
+    const multIdx = MULTIPLIER_POWER_ORDER.indexOf(mult);
+    if (multIdx !== -1) {
+      for (const delta of [1, -1, 2, -2]) {
+        const nextIdx = multIdx + delta;
+        if (nextIdx >= 0 && nextIdx < MULTIPLIER_POWER_ORDER.length) {
+          const altMult = MULTIPLIER_POWER_ORDER[nextIdx];
+          addUnique(
+            multiplierPool,
+            bands === 4
+              ? evalFormatted(d1, d2, altMult, tol)
+              : evalFormatted(d1, d2, d3!, altMult, tol)
+          );
+        }
+      }
+    }
+
+    // 2. Digit color confusion / off-by-1 digit errors (same multiplier)
+    const d1Alts = [
+      ...(CONFUSABLE_DIGIT_PAIRS[d1] || []),
+      digits[Math.min(digits.length - 1, digits.indexOf(d1) + 1)],
+      digits[Math.max(1, digits.indexOf(d1) - 1)],
+    ].filter((c): c is Digit => Boolean(c) && c !== "black" && c !== d1);
+
+    for (const altD1 of d1Alts) {
+      addUnique(
+        digitPool,
+        bands === 4
+          ? evalFormatted(altD1, d2, mult, tol)
+          : evalFormatted(altD1, d2, d3!, mult, tol)
+      );
+    }
+
+    const d2Idx = digits.indexOf(d2);
+    const d2Alts = [
+      ...(CONFUSABLE_DIGIT_PAIRS[d2] || []),
+      digits[Math.min(digits.length - 1, d2Idx + 1)],
+      digits[Math.max(0, d2Idx - 1)],
+    ].filter((c): c is Digit => Boolean(c) && c !== d2);
+
+    for (const altD2 of d2Alts) {
+      addUnique(
+        digitPool,
+        bands === 4
+          ? evalFormatted(d1, altD2, mult, tol)
+          : evalFormatted(d1, altD2, d3!, mult, tol)
+      );
+    }
+
+    if (bands === 5 && d3) {
+      const d3Idx = digits.indexOf(d3);
+      const d3Alts = [
+        ...(CONFUSABLE_DIGIT_PAIRS[d3] || []),
+        digits[Math.min(digits.length - 1, d3Idx + 1)],
+        digits[Math.max(0, d3Idx - 1)],
+      ].filter((c): c is Digit => Boolean(c) && c !== d3);
+
+      for (const altD3 of d3Alts) {
+        addUnique(digitPool, evalFormatted(d1, d2, altD3, mult, tol));
+      }
+    }
+
+    // 3. Swapped digit order (e.g. 4.7k -> 7.4k, or 123k -> 321k)
+    if (d2 !== "black" && d2 !== d1) {
+      addUnique(
+        swapPool,
+        bands === 4
+          ? evalFormatted(d2, d1, mult, tol)
+          : evalFormatted(d2, d1, d3!, mult, tol)
+      );
+    }
+    if (bands === 5 && d3 && d3 !== "black" && d3 !== d1) {
+      addUnique(swapPool, evalFormatted(d3, d2, d1, mult, tol));
+    }
+
+    // Balanced selection:
+    // - Pick 1 multiplier error (ensures student must know multiplier band)
+    // - Pick 1 digit confusion error (ensures student must know digit bands)
+    // - Pick 1 from remaining combined misconceptions (swap / second mult / second digit)
+    const shuffledMult = shuffleWithRng(multiplierPool, randomFn);
+    const shuffledDigit = shuffleWithRng(digitPool, randomFn);
+    const shuffledSwap = shuffleWithRng(swapPool, randomFn);
+
+    if (shuffledMult.length > 0) chosen.add(shuffledMult[0]);
+    if (shuffledDigit.length > 0 && chosen.size < 4) chosen.add(shuffledDigit[0]);
+
+    const remainingCandidates = shuffleWithRng(
+      [
+        ...shuffledSwap,
+        ...shuffledMult.slice(1, 3),
+        ...shuffledDigit.slice(1, 3),
+      ],
+      randomFn
+    );
+
+    for (const candidate of remainingCandidates) {
+      if (chosen.size >= 4) break;
+      chosen.add(candidate);
     }
   }
-  return Array.from(set).sort(() => Math.random() - 0.5);
+
+  // Fallback if colors were omitted or pool had fewer than 3 unique distractors
+  let attempts = 0;
+  while (chosen.size < 4 && attempts < 100) {
+    attempts++;
+    const first = digits[Math.floor(randomFn() * (digits.length - 1)) + 1];
+    const second = digits[Math.floor(randomFn() * digits.length)];
+    const mult = multipliers[Math.floor(randomFn() * multipliers.length)];
+    const tol = tolerances[Math.floor(randomFn() * tolerances.length)];
+    const wrongFormatted =
+      bands === 4
+        ? calculate4Band(first, second, mult, tol).formatted
+        : calculate5Band(
+            first,
+            second,
+            digits[Math.floor(randomFn() * digits.length)],
+            mult,
+            tol
+          ).formatted;
+    if (wrongFormatted) {
+      chosen.add(wrongFormatted);
+    }
+  }
+
+  return shuffleWithRng(Array.from(chosen), randomFn);
 }
