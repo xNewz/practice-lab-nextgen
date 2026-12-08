@@ -184,8 +184,12 @@ export function formatResistance(
 }
 
 export function parseTextAnswer(input: string): number | null {
-  const clean = input.trim().toLowerCase().replace(/[\sΩohmωโอห์ม]/g, "");
-  const match = clean.match(/^([0-9.]+)(k|m|g)?$/);
+  const clean = input
+    .trim()
+    .toLowerCase()
+    .replace(/[\s,]+/g, "")
+    .replace(/(?:ohms?|โอห์ม|[Ωω])+$/g, "");
+  const match = clean.match(/^([0-9]*\.?[0-9]+)(k|m|g)?$/);
   if (!match) return null;
 
   const num = parseFloat(match[1]);

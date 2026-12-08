@@ -90,8 +90,12 @@ export function generateMultimeterQuestion(mode: string = "ALL"): MultimeterQues
 }
 
 export function parseMultimeterAnswer(input: string, type: "DCV" | "ACV" | "OHM" | "DCmA"): number | null {
-  const clean = input.trim().toLowerCase().replace(/[\sΩohmωโอห์มvvoltsโวลต์maแอมป์]/g, "");
-  const match = clean.match(/^([0-9.]+)(k|m|g)?$/);
+  const clean = input
+    .trim()
+    .toLowerCase()
+    .replace(/[\s,]+/g, "")
+    .replace(/(?:ohms?|โอห์ม|volts?|โวลต์|แอมป์|ma|[Ωωva])+$/g, "");
+  const match = clean.match(/^([0-9]*\.?[0-9]+)(k|m|g)?$/);
   if (!match) return null;
 
   const num = parseFloat(match[1]);
