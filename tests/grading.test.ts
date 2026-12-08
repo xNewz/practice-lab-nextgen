@@ -9,6 +9,7 @@ import {
   formatValue,
   parseTextAnswer,
   isResistorAnswerCorrect,
+  isReverseBandAnswerCorrect,
   generateResistorChoices,
 } from "../lib/resistor.ts";
 import {
@@ -289,4 +290,91 @@ test("Generated multiple-choice & random questions grade 100% accurately", () =>
   const choices5 = generateResistorChoices(sample5.formatted, 5);
   assert.ok(choices5.includes(sample5.formatted));
   assert.equal(isResistorAnswerCorrect(sample5.formatted, sample5.resistance), true);
+});
+
+test("Reverse Color-Code Grading: exhaustive 4-band (1,620) & 5-band (16,200) + strict rejections", () => {
+  // Exhaustive 4-band reverse check
+  for (let i = 1; i < digits.length; i++) {
+    for (let j = 0; j < digits.length; j++) {
+      for (let m = 0; m < multipliers.length; m++) {
+        for (let t = 0; t < tolerances.length; t++) {
+          const bands = [digits[i], digits[j], multipliers[m], tolerances[t]];
+          const res = calculate4Band(
+            digits[i],
+            digits[j],
+            multipliers[m],
+            tolerances[t]
+          );
+          assert.equal(
+            isReverseBandAnswerCorrect(
+              bands.join(","),
+              res.resistance,
+              res.tolerance,
+              4
+            ),
+            true,
+            `Reverse 4-band failed for ${bands.join(",")}`
+          );
+        }
+      }
+    }
+  }
+
+  // Exhaustive 5-band reverse check
+  for (let i = 1; i < digits.length; i++) {
+    for (let j = 0; j < digits.length; j++) {
+      for (let k = 0; k < digits.length; k++) {
+        for (let m = 0; m < multipliers.length; m++) {
+          for (let t = 0; t < tolerances.length; t++) {
+            const bands = [
+              digits[i],
+              digits[j],
+              digits[k],
+              multipliers[m],
+              tolerances[t],
+            ];
+            const res = calculate5Band(
+              digits[i],
+              digits[j],
+              digits[k],
+              multipliers[m],
+              tolerances[t]
+            );
+            assert.equal(
+              isReverseBandAnswerCorrect(
+                bands,
+                res.resistance,
+                res.tolerance,
+                5
+              ),
+              true,
+              `Reverse 5-band failed for ${bands.join(",")}`
+            );
+          }
+        }
+      }
+    }
+  }
+
+  // Specific example: 4.7 kΩ ±5% => yellow,purple,red,gold
+  assert.equal(
+    isReverseBandAnswerCorrect("yellow,purple,red,gold", 4700, 5, 4),
+    true
+  );
+  // Wrong tolerance (silver ±10% instead of gold ±5%) MUST be rejected
+  assert.equal(
+    isReverseBandAnswerCorrect("yellow,purple,red,silver", 4700, 5, 4),
+    false
+  );
+  // Wrong multiplier (orange instead of red => 47k instead of 4.7k) MUST be rejected
+  assert.equal(
+    isReverseBandAnswerCorrect("yellow,purple,orange,gold", 4700, 5, 4),
+    false
+  );
+  // Incomplete or empty MUST be rejected
+  assert.equal(isReverseBandAnswerCorrect("yellow,purple,red", 4700, 5, 4), false);
+  assert.equal(isReverseBandAnswerCorrect("", 4700, 5, 4), false);
+  assert.equal(isReverseBandAnswerCorrect("ข้าม", 4700, 5, 4), false);
+  // Black as first digit MUST be rejected
+  assert.equal(isReverseBandAnswerCorrect("black,brown,red,gold", 100, 5, 4), false);
 });

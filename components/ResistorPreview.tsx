@@ -194,6 +194,7 @@ export default function ResistorPreview({
               {colors.map((color, idx) => {
                 const centerX = bandPositions[idx];
                 if (centerX === undefined) return null;
+                const isEmpty = !color;
                 return (
                   <rect
                     key={idx}
@@ -201,15 +202,18 @@ export default function ResistorPreview({
                     y="12"
                     width={bandWidth}
                     height="156"
-                    fill={getBandFill(color)}
+                    fill={isEmpty ? "rgba(24,24,27,0.16)" : getBandFill(color)}
                     stroke={
-                      color === "white"
-                        ? "rgba(0,0,0,0.16)"
-                        : color === "black"
-                          ? "rgba(255,255,255,0.08)"
-                          : "none"
+                      isEmpty
+                        ? "rgba(255,255,255,0.45)"
+                        : color === "white"
+                          ? "rgba(0,0,0,0.16)"
+                          : color === "black"
+                            ? "rgba(255,255,255,0.08)"
+                            : "none"
                     }
-                    strokeWidth="1"
+                    strokeWidth={isEmpty ? "1.5" : "1"}
+                    strokeDasharray={isEmpty ? "6 4" : undefined}
                     className="transition-all duration-300"
                   />
                 );
@@ -240,6 +244,7 @@ export default function ResistorPreview({
           aria-label="ลำดับสีแถบตัวต้านทานจากซ้ายไปขวา"
         >
           {colors.map((color, idx) => {
+            const isEmpty = !color;
             const info = COLOR_MAP[color];
             const swatchColor =
               color === "gold"
@@ -256,12 +261,22 @@ export default function ResistorPreview({
                   แถบ {idx + 1}
                 </span>
                 <div className="inline-flex items-center justify-center gap-1 min-w-0 max-w-full">
+                  {isEmpty ? (
+                    <span className="size-2.5 sm:size-3 rounded-full border border-dashed border-zinc-400 dark:border-zinc-600 shrink-0" />
+                  ) : (
+                    <span
+                      className="size-2.5 sm:size-3 rounded-full border border-black/20 dark:border-white/25 shrink-0"
+                      style={{ backgroundColor: swatchColor }}
+                    />
+                  )}
                   <span
-                    className="size-2.5 sm:size-3 rounded-full border border-black/20 dark:border-white/25 shrink-0"
-                    style={{ backgroundColor: swatchColor }}
-                  />
-                  <span className="text-[11px] sm:text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate">
-                    {info?.nameTh || color}
+                    className={`text-[11px] sm:text-xs font-bold truncate ${
+                      isEmpty
+                        ? "text-zinc-400 dark:text-zinc-500 font-medium"
+                        : "text-zinc-900 dark:text-zinc-100"
+                    }`}
+                  >
+                    {isEmpty ? "—" : info?.nameTh || color}
                   </span>
                 </div>
               </div>

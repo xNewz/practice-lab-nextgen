@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import ResistorPreview from "@/components/ResistorPreview";
+import ResistorBandPicker from "@/components/ResistorBandPicker";
 import MultimeterPreview from "@/components/MultimeterPreview";
 import AnswerKeypad, { useIsMobileViewport } from "@/components/AnswerKeypad";
 import { generateMultimeterQuestion, parseMultimeterAnswer, MultimeterQuestion } from "@/lib/multimeter";
@@ -10,6 +11,7 @@ import {
   digits, multipliers, tolerances,
   calculate4Band, calculate5Band,
   parseTextAnswer,
+  isReverseBandAnswerCorrect,
   generateResistorChoices,
 } from "@/lib/resistor";
 import { generateMultimeterChoices } from "@/lib/multimeter";
@@ -84,6 +86,9 @@ export default function ExamQuiz({ assignment, userId }: ExamQuizProps) {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [userAnswer, setUserAnswer] = useState("");
+  const [selectedBands, setSelectedBands] = useState<string[]>(
+    Array(assignment.bandType === "5" ? 5 : 4).fill("")
+  );
   const [attempts, setAttempts] = useState<UserAttempt[]>([]);
   
   const [overallTimeLeft, setOverallTimeLeft] = useState<number | null>(null);
@@ -494,6 +499,15 @@ export default function ExamQuiz({ assignment, userId }: ExamQuizProps) {
           const diff = Math.abs(parsed - currentQuestion.multimeterData.value);
           isCorrect = diff <= 0.001; 
         }
+      } else if (assignment.assignmentType === "RESISTOR_REVERSE") {
+        if (currentQuestion.resistance !== undefined) {
+          isCorrect = isReverseBandAnswerCorrect(
+            cleanAnswer,
+            currentQuestion.resistance,
+            currentQuestion.tolerance ?? 5,
+            (currentQuestion.bands || 4) as 4 | 5
+          );
+        }
       } else {
         const parsed = parseTextAnswer(cleanAnswer);
         if (parsed !== null && currentQuestion.resistance !== undefined) {
@@ -520,6 +534,7 @@ export default function ExamQuiz({ assignment, userId }: ExamQuizProps) {
     } else {
       setCurrentIndex((prev) => prev + 1);
       setUserAnswer("");
+      setSelectedBands(Array(assignment.bandType === "5" ? 5 : 4).fill(""));
       setIsImageLoaded(false);
     }
     
@@ -732,8 +747,21 @@ export default function ExamQuiz({ assignment, userId }: ExamQuizProps) {
               <CardContent className="p-5 sm:p-8">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
                   {/* Visual Preview (Left on Desktop) */}
-                  <div className="lg:col-span-7 w-full flex justify-center relative py-2 min-h-[180px] items-center">
+                  <div className="lg:col-span-7 w-full flex flex-col justify-center relative py-2 min-h-[180px] items-center gap-3">
                     <div className="absolute inset-0 bg-indigo-500/10 blur-3xl rounded-full scale-150 -z-10" />
+                    {assignment.assignmentType === "RESISTOR_REVERSE" && (
+                      <div className="w-full rounded-2xl border border-rose-500/25 bg-rose-500/[0.06] px-4 py-3 text-center space-y-1">
+                        <span className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 block">
+                          จงเลือกแถบสีของตัวต้านทาน ({currentQuestion.bands || 4} แถบสี) ให้ตรงกับค่า
+                        </span>
+                        <div className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-zinc-950 dark:text-zinc-50">
+                          {currentQuestion.formatted}{" "}
+                          <span className="text-base sm:text-lg font-bold text-amber-600 dark:text-amber-400">
+                            ±{currentQuestion.tolerance ?? 5}%
+                          </span>
+                        </div>
+                      </div>
+                    )}
                     {assignment.assignmentType === "MULTIMETER" && currentQuestion.multimeterData ? (
                       <MultimeterPreview 
                         range={currentQuestion.multimeterData.range} 
@@ -742,7 +770,11 @@ export default function ExamQuiz({ assignment, userId }: ExamQuizProps) {
                       />
                     ) : (
                       <ResistorPreview 
-                        colors={currentQuestion.colors || []}
+                        colors={
+                          assignment.assignmentType === "RESISTOR_REVERSE"
+                            ? selectedBands
+                            : currentQuestion.colors || []
+                        }
                         onLoad={() => setIsImageLoaded(true)}
                         showBandLabels
                       />
@@ -751,6 +783,17 @@ export default function ExamQuiz({ assignment, userId }: ExamQuizProps) {
 
                   {/* Answer Controls (Right on Desktop) */}
                   <div className="lg:col-span-5 w-full max-w-md mx-auto lg:max-w-none space-y-4 transition-all duration-500">
+                    {assignment.assignmentType === "RESISTOR_REVERSE" ? (
+                      <ResistorBandPicker
+                        bandCount={(currentQuestion.bands || 4) as 4 | 5}
+                        selectedBands={selectedBands}
+                        onChange={(next) => {
+                          setSelectedBands(next);
+                          setUserAnswer(next.some(Boolean) ? next.join(",") : "");
+                        }}
+                        questionKey={currentIndex}
+                      />
+                    ) : (
                     <div className="space-y-1.5">
                       <Label className="text-sm font-bold text-zinc-700 dark:text-zinc-300 flex items-center justify-between">
                         คำตอบของคุณ
@@ -817,6 +860,7 @@ export default function ExamQuiz({ assignment, userId }: ExamQuizProps) {
                         </div>
                       )}
                     </div>
+                    )}
 
                     <Button 
                       onClick={handleNext}

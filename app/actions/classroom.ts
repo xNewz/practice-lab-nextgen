@@ -5,7 +5,11 @@ import { getSession } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { logSystemEvent } from "@/lib/logger";
 import { generateSeededQuestions } from "@/lib/seededQuestions";
-import { parseTextAnswer } from "@/lib/resistor";
+import {
+  parseTextAnswer,
+  isReverseBandAnswerCorrect,
+  formatBandNamesTh,
+} from "@/lib/resistor";
 import { parseMultimeterAnswer } from "@/lib/multimeter";
 import { sendAssignmentNotification } from "@/lib/email";
 import { mapAssignment, mapClassroom, mapSubmission } from "@/lib/mappers";
@@ -392,6 +396,9 @@ export async function submitQuizAction(
 
       const cleanAnswer = (attempt.userAnswer || "").trim();
       let isCorrect = false;
+      let formattedUserAnswer = attempt.isTimeout
+        ? "หมดเวลา"
+        : cleanAnswer || "ข้าม";
 
       if (cleanAnswer && !attempt.isTimeout) {
         if (assignment.assignmentType === "MULTIMETER" && currentQuestion.multimeterData) {
@@ -402,6 +409,19 @@ export async function submitQuizAction(
           if (parsed !== null) {
             const diff = Math.abs(parsed - currentQuestion.multimeterData.value);
             isCorrect = diff <= 0.001;
+          }
+        } else if (assignment.assignmentType === "RESISTOR_REVERSE") {
+          const bandCount = (currentQuestion.bands || 4) as 4 | 5;
+          if (currentQuestion.resistance !== undefined) {
+            isCorrect = isReverseBandAnswerCorrect(
+              cleanAnswer,
+              currentQuestion.resistance,
+              currentQuestion.tolerance ?? 5,
+              bandCount
+            );
+          }
+          if (cleanAnswer !== "ข้าม" && cleanAnswer !== "หมดเวลา") {
+            formattedUserAnswer = formatBandNamesTh(cleanAnswer);
           }
         } else {
           const parsed = parseTextAnswer(cleanAnswer);
@@ -420,6 +440,7 @@ export async function submitQuizAction(
       return {
         ...attempt,
         question: currentQuestion,
+        userAnswer: formattedUserAnswer,
         isCorrect,
       };
     });

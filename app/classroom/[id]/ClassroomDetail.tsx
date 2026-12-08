@@ -688,7 +688,7 @@ export default function ClassroomDetail({
                               </Badge>
                             )}
                             <Badge variant="outline" className="border-indigo-500/20 bg-indigo-500/5 text-indigo-400 text-[10px] py-0 px-2.5 h-5 rounded-full font-semibold">
-                              {assignment.assignmentType === "MULTIMETER" ? `มัลติมิเตอร์${assignment.multimeterMode && assignment.multimeterMode !== "ALL" ? ` (${assignment.multimeterMode})` : ""}` : `${assignment.bandType} แถบสี`}
+                              {assignment.assignmentType === "MULTIMETER" ? `มัลติมิเตอร์${assignment.multimeterMode && assignment.multimeterMode !== "ALL" ? ` (${assignment.multimeterMode})` : ""}` : assignment.assignmentType === "RESISTOR_REVERSE" ? `เลือกแถบสี (${assignment.bandType} แถบ)` : `${assignment.bandType} แถบสี`}
                             </Badge>
                             <Badge variant="outline" className="border-zinc-300 dark:border-zinc-700 bg-zinc-100/30 dark:bg-zinc-800/30 text-zinc-700 dark:text-zinc-300 text-[10px] py-0 px-2.5 h-5 rounded-full font-semibold">
                               {assignment.questionMode === "CHOICE" ? "4 ตัวเลือก" : "แบบกรอก"}
@@ -1112,12 +1112,14 @@ export default function ClassroomDetail({
                         onChange={(e) => setAssignmentType(e.target.value)}
                         className="w-full h-10 px-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/35 cursor-pointer"
                       >
-                        <option value="RESISTOR">ตัวต้านทาน</option>
+                        <option value="RESISTOR">อ่านค่าตัวต้านทาน</option>
+                        <option value="RESISTOR_REVERSE">เลือกแถบสี (Reverse)</option>
                         <option value="MULTIMETER">มัลติมิเตอร์</option>
                       </select>
                     </div>
 
-                    {assignmentType === "RESISTOR" ? (
+                    {assignmentType === "RESISTOR" ||
+                    assignmentType === "RESISTOR_REVERSE" ? (
                       <div className="space-y-1.5">
                         <Label
                           htmlFor="bandType"
@@ -1747,7 +1749,8 @@ export default function ClassroomDetail({
                         onChange={(e) => setEditAssignmentType(e.target.value)}
                         className="w-full h-10 px-2.5 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs rounded-xl cursor-pointer"
                       >
-                        <option value="RESISTOR">ตัวต้านทาน</option>
+                        <option value="RESISTOR">อ่านค่าตัวต้านทาน</option>
+                        <option value="RESISTOR_REVERSE">เลือกแถบสี (Reverse)</option>
                         <option value="MULTIMETER">มัลติมิเตอร์</option>
                         <option value="CUSTOM">
                           ข้อสอบแบบอิสระ (Custom Exam)
@@ -1755,7 +1758,8 @@ export default function ClassroomDetail({
                       </select>
                     </div>
 
-                    {editAssignmentType === "RESISTOR" ? (
+                    {editAssignmentType === "RESISTOR" ||
+                    editAssignmentType === "RESISTOR_REVERSE" ? (
                       <div className="space-y-1.5">
                         <Label
                           htmlFor="edit-bandType"

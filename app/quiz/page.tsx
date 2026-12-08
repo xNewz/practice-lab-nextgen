@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import ResistorPreview from "@/components/ResistorPreview";
+import ResistorBandPicker from "@/components/ResistorBandPicker";
 import MultimeterPreview from "@/components/MultimeterPreview";
 import AnswerKeypad, { useIsMobileViewport } from "@/components/AnswerKeypad";
 import ElectronicsBackdrop from "@/components/ElectronicsBackdrop";
@@ -22,6 +23,8 @@ import {
   TOLERANCE_MAP,
   formatValue,
   parseTextAnswer,
+  isReverseBandAnswerCorrect,
+  formatBandNamesTh,
   formatMultiplierValue,
 } from "@/lib/resistor";
 import { Input } from "@/components/ui/input";
@@ -61,6 +64,7 @@ import {
   Play,
   ArrowLeft,
   Info,
+  Palette,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -70,6 +74,7 @@ interface Question {
   resistance?: number;
   formatted: string;
   tolerance?: number;
+  isReverse?: boolean;
   multimeterData?: MultimeterQuestion;
 }
 
@@ -80,7 +85,7 @@ interface UserAttempt {
   isTimeout: boolean;
 }
 
-type QuizMode = "mixed" | "4-band" | "5-band" | "multimeter";
+type QuizMode = "mixed" | "4-band" | "5-band" | "reverse" | "multimeter";
 type ReviewFilter = "all" | "correct" | "wrong";
 
 const TOTAL_QUESTIONS = 10;
@@ -93,7 +98,7 @@ const MODE_OPTIONS: {
   badge: string;
   accent: string;
   activeRing: string;
-  icon: "4band" | "5band" | "mixed" | "multimeter";
+  icon: "4band" | "5band" | "mixed" | "reverse" | "multimeter";
 }[] = [
   {
     id: "4-band",
@@ -127,6 +132,17 @@ const MODE_OPTIONS: {
     icon: "mixed",
   },
   {
+    id: "reverse",
+    title: "เลือกแถบสี (Reverse)",
+    subtitle: "โจทย์ให้ค่า Ω แล้วกดเลือกแถบสีให้ตรง",
+    badge: "ใหม่",
+    accent:
+      "text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20",
+    activeRing:
+      "border-rose-500/70 bg-rose-500/[0.06] dark:bg-rose-500/[0.08] ring-1 ring-rose-500/30",
+    icon: "reverse",
+  },
+  {
     id: "multimeter",
     title: "สเกลมัลติมิเตอร์",
     subtitle: "อ่านค่าเข็มอนาล็อก Ω / DCV / ACV",
@@ -149,7 +165,7 @@ const generateQuestion = (mode: QuizMode): Question => {
   }
 
   let bands: 4 | 5 = 4;
-  if (mode === "4-band") bands = 4;
+  if (mode === "4-band" || mode === "reverse") bands = 4;
   else if (mode === "5-band") bands = 5;
   else bands = Math.random() > 0.5 ? 5 : 4;
 
@@ -165,6 +181,7 @@ const generateQuestion = (mode: QuizMode): Question => {
       resistance: res.resistance,
       formatted: res.formatted,
       tolerance: res.tolerance,
+      isReverse: mode === "reverse",
     };
   } else {
     const first = digits[Math.floor(Math.random() * (digits.length - 1)) + 1];
@@ -179,6 +196,7 @@ const generateQuestion = (mode: QuizMode): Question => {
       resistance: res.resistance,
       formatted: res.formatted,
       tolerance: res.tolerance,
+      isReverse: false,
     };
   }
 };
@@ -191,6 +209,7 @@ export default function QuizPage() {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [userAnswer, setUserAnswer] = useState("");
+  const [selectedBands, setSelectedBands] = useState<string[]>(["", "", "", ""]);
   const [attempts, setAttempts] = useState<UserAttempt[]>([]);
   const [timeLeft, setTimeLeft] = useState(SECONDS_PER_QUESTION);
   const [isImageLoaded, setIsImageLoaded] = useState(false);
@@ -247,8 +266,28 @@ export default function QuizPage() {
       const cleanAnswer = answer.trim();
 
       let isCorrect = false;
+      let displayAnswer = isTimeoutState ? "หมดเวลา" : cleanAnswer || "ข้าม";
+
       if (cleanAnswer && !isTimeoutState) {
-        if (quizMode === "multimeter" && activeQ.multimeterData) {
+        if (activeQ.isReverse) {
+          const picked = cleanAnswer
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean);
+          displayAnswer =
+            picked.length > 0 ? formatBandNamesTh(picked) : "ข้าม";
+          if (
+            activeQ.resistance !== undefined &&
+            activeQ.tolerance !== undefined
+          ) {
+            isCorrect = isReverseBandAnswerCorrect(
+              picked,
+              activeQ.resistance,
+              activeQ.tolerance,
+              activeQ.bands || 4
+            );
+          }
+        } else if (quizMode === "multimeter" && activeQ.multimeterData) {
           const parsed = parseMultimeterAnswer(
             cleanAnswer,
             activeQ.multimeterData.range.type
@@ -269,7 +308,7 @@ export default function QuizPage() {
 
       const newAttempt: UserAttempt = {
         question: activeQ,
-        userAnswer: isTimeoutState ? "หมดเวลา" : cleanAnswer || "ข้าม",
+        userAnswer: displayAnswer,
         isCorrect,
         isTimeout: isTimeoutState,
       };
@@ -296,6 +335,7 @@ export default function QuizPage() {
       } else {
         setCurrentIndex((prevIndex) => prevIndex + 1);
         setUserAnswer("");
+        setSelectedBands(["", "", "", ""]);
         setTimeLeft(SECONDS_PER_QUESTION);
       }
     },
@@ -331,6 +371,7 @@ export default function QuizPage() {
     setQuestions(newQuestions);
     setCurrentIndex(0);
     setUserAnswer("");
+    setSelectedBands(Array(newQuestions[0]?.bands || 4).fill(""));
     setAttempts([]);
     setScore(0);
     setIsNewRecord(false);
@@ -341,6 +382,11 @@ export default function QuizPage() {
   };
 
   const handleNext = () => {
+    if (currentQuestion?.isReverse) {
+      const hasAny = selectedBands.some(Boolean);
+      saveAttemptAndProceed(hasAny ? selectedBands.join(",") : "", false);
+      return;
+    }
     saveAttemptAndProceed(userAnswer, false);
   };
 
@@ -534,6 +580,13 @@ export default function QuizPage() {
       return (
         <div className="size-8 rounded-lg bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
           <Shuffle className="size-4" />
+        </div>
+      );
+    }
+    if (icon === "reverse") {
+      return (
+        <div className="size-8 rounded-lg bg-rose-500/15 border border-rose-500/25 flex items-center justify-center text-rose-600 dark:text-rose-400">
+          <Palette className="size-4" />
         </div>
       );
     }
@@ -769,7 +822,9 @@ export default function QuizPage() {
                       >
                         {currentQuestion.multimeterData
                           ? `มัลติมิเตอร์ • ${currentQuestion.multimeterData.range.name}`
-                          : `${currentQuestion.bands}-Band`}
+                          : currentQuestion.isReverse
+                            ? `เลือกแถบสี (${currentQuestion.bands}-Band)`
+                            : `${currentQuestion.bands}-Band`}
                       </Badge>
                     </div>
 
@@ -838,7 +893,21 @@ export default function QuizPage() {
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-8 items-center">
                       {/* Visual Stage (Left on Desktop) */}
                       <div className="lg:col-span-7 flex flex-col justify-center space-y-3">
-                        <div className="relative rounded-2xl border border-border/70 bg-muted/25 dark:bg-zinc-950/60 p-3 sm:p-5 min-h-[140px] sm:min-h-[210px] flex flex-col items-center justify-center">
+                        <div className="relative rounded-2xl border border-border/70 bg-muted/25 dark:bg-zinc-950/60 p-3 sm:p-5 min-h-[140px] sm:min-h-[210px] flex flex-col items-center justify-center gap-3">
+                          {currentQuestion.isReverse && (
+                            <div className="w-full rounded-2xl border border-rose-500/25 bg-rose-500/[0.06] px-4 py-3 text-center space-y-1">
+                              <span className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 block">
+                                จงเลือกแถบสีของตัวต้านทาน ({currentQuestion.bands} แถบสี) ให้ตรงกับค่า
+                              </span>
+                              <div className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-foreground">
+                                {currentQuestion.formatted}{" "}
+                                <span className="text-base sm:text-lg font-bold text-amber-600 dark:text-amber-400">
+                                  ±{currentQuestion.tolerance}%
+                                </span>
+                              </div>
+                            </div>
+                          )}
+
                           <div
                             className={`w-full ${isImageLoaded ? "block" : "hidden"}`}
                           >
@@ -852,7 +921,11 @@ export default function QuizPage() {
                               />
                             ) : (
                               <ResistorPreview
-                                colors={currentQuestion.colors || []}
+                                colors={
+                                  currentQuestion.isReverse
+                                    ? selectedBands
+                                    : currentQuestion.colors || []
+                                }
                                 onLoad={handleImageLoad}
                                 showBandLabels
                               />
@@ -874,7 +947,9 @@ export default function QuizPage() {
                           <span>
                             {currentQuestion.multimeterData
                               ? "สังเกตย่านวัดที่ตั้งไว้แล้วอ่านค่าตามแนวเข็ม"
-                              : "อ่านแถบสีจากซ้ายไปขวา (แถบความคลาดเคลื่อนอยู่ด้านขวา)"}
+                              : currentQuestion.isReverse
+                                ? "แตะเลือกสีทีละแถบ ระบบจะเลื่อนไปยังแถบถัดไปให้อัตโนมัติ"
+                                : "อ่านแถบสีจากซ้ายไปขวา (แถบความคลาดเคลื่อนอยู่ด้านขวา)"}
                           </span>
                           <span
                             className={`hidden sm:inline font-mono font-semibold ${timerTextClass}`}
@@ -887,6 +962,14 @@ export default function QuizPage() {
                       {/* Answer Panel (Right on Desktop) */}
                       <div className="lg:col-span-5 w-full max-w-md mx-auto lg:max-w-none space-y-4">
                         <div className="rounded-2xl border border-border/80 bg-muted/20 dark:bg-zinc-900/50 p-4 sm:p-5 space-y-4">
+                          {currentQuestion.isReverse ? (
+                            <ResistorBandPicker
+                              bandCount={currentQuestion.bands || 4}
+                              selectedBands={selectedBands}
+                              onChange={setSelectedBands}
+                              questionKey={currentIndex}
+                            />
+                          ) : (
                           <div className="space-y-2">
                             <div className="flex items-center justify-between gap-2">
                               <Label
@@ -960,6 +1043,7 @@ export default function QuizPage() {
                               </span>
                             </p>
                           </div>
+                          )}
 
                           {/* Action Buttons */}
                           <div className="flex items-center gap-2 pt-1">
@@ -1198,7 +1282,9 @@ export default function QuizPage() {
                                   ข้อที่ {originalIndex + 1}:{" "}
                                   {isMultimeter
                                     ? `มัลติมิเตอร์ (${attempt.question.multimeterData?.range.name})`
-                                    : `ตัวต้านทานแบบ ${attempt.question.bands} แถบสี`}
+                                    : attempt.question.isReverse
+                                      ? `เลือกแถบสี (${attempt.question.formatted} ±${attempt.question.tolerance}%)`
+                                      : `ตัวต้านทานแบบ ${attempt.question.bands} แถบสี`}
                                 </h4>
                                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-xs text-muted-foreground">
                                   <span>
@@ -1219,9 +1305,14 @@ export default function QuizPage() {
                                     <span className="font-mono text-foreground font-semibold">
                                       {isMultimeter
                                         ? attempt.question.formatted
-                                        : formatValue(
-                                            attempt.question.resistance || 0
-                                          )}
+                                        : attempt.question.isReverse &&
+                                            attempt.question.colors
+                                          ? formatBandNamesTh(
+                                              attempt.question.colors
+                                            )
+                                          : formatValue(
+                                              attempt.question.resistance || 0
+                                            )}
                                     </span>
                                   </span>
                                   {isTimeout && (

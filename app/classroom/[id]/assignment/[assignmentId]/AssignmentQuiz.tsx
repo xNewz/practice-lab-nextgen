@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import ResistorPreview from "@/components/ResistorPreview";
+import ResistorBandPicker from "@/components/ResistorBandPicker";
 import MultimeterPreview from "@/components/MultimeterPreview";
 import AnswerKeypad, { useIsMobileViewport } from "@/components/AnswerKeypad";
 import { generateMultimeterQuestion, parseMultimeterAnswer, MultimeterQuestion } from "@/lib/multimeter";
@@ -14,6 +15,7 @@ import {
   calculate5Band,
   formatValue,
   parseTextAnswer,
+  isReverseBandAnswerCorrect,
   generateResistorChoices,
 } from "@/lib/resistor";
 import { generateMultimeterChoices } from "@/lib/multimeter";
@@ -81,6 +83,9 @@ export default function AssignmentQuiz({ classroomId, userId, assignment }: Assi
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [userAnswer, setUserAnswer] = useState("");
+  const [selectedBands, setSelectedBands] = useState<string[]>(
+    Array(assignment.bandType === "5" ? 5 : 4).fill("")
+  );
   const [attempts, setAttempts] = useState<UserAttempt[]>([]);
   const [timeLeft, setTimeLeft] = useState(30);
   const [isImageLoaded, setIsImageLoaded] = useState(false);
@@ -147,6 +152,15 @@ export default function AssignmentQuiz({ classroomId, userId, assignment }: Assi
             const diff = Math.abs(parsed - currentQuestion.multimeterData.value);
             isCorrect = diff <= 0.001;
           }
+        } else if (assignment.assignmentType === "RESISTOR_REVERSE") {
+          if (currentQuestion.resistance !== undefined) {
+            isCorrect = isReverseBandAnswerCorrect(
+              cleanAnswer,
+              currentQuestion.resistance,
+              currentQuestion.tolerance ?? 5,
+              (currentQuestion.bands || 4) as 4 | 5
+            );
+          }
         } else {
           const parsed = parseTextAnswer(cleanAnswer);
           if (parsed !== null && currentQuestion.resistance !== undefined) {
@@ -187,6 +201,7 @@ export default function AssignmentQuiz({ classroomId, userId, assignment }: Assi
       } else {
         setCurrentIndex((prev) => prev + 1);
         setUserAnswer("");
+        setSelectedBands(Array(assignment.bandType === "5" ? 5 : 4).fill(""));
         setTimeLeft(30);
       }
     },
@@ -224,6 +239,11 @@ export default function AssignmentQuiz({ classroomId, userId, assignment }: Assi
   };
 
   const handleNext = () => {
+    if (assignment.assignmentType === "RESISTOR_REVERSE") {
+      const hasAny = selectedBands.some(Boolean);
+      saveAttemptAndProceed(hasAny ? selectedBands.join(",") : "", false);
+      return;
+    }
     saveAttemptAndProceed(userAnswer, false);
   };
 
@@ -334,12 +354,33 @@ export default function AssignmentQuiz({ classroomId, userId, assignment }: Assi
               <CardContent className="p-5 sm:p-7">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
                   {/* Visual Preview (Left on Desktop) */}
-                  <div className="lg:col-span-7 py-2 min-h-[180px] flex flex-col justify-center relative">
+                  <div className="lg:col-span-7 py-2 min-h-[180px] flex flex-col justify-center relative space-y-3">
+                    {assignment.assignmentType === "RESISTOR_REVERSE" && (
+                      <div className="w-full rounded-2xl border border-rose-500/25 bg-rose-500/[0.06] px-4 py-3 text-center space-y-1">
+                        <span className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 block">
+                          จงเลือกแถบสีของตัวต้านทาน ({currentQuestion.bands || 4} แถบสี) ให้ตรงกับค่า
+                        </span>
+                        <div className="text-2xl sm:text-3xl font-black font-mono tracking-tight text-zinc-950 dark:text-zinc-50">
+                          {currentQuestion.formatted}{" "}
+                          <span className="text-base sm:text-lg font-bold text-amber-600 dark:text-amber-400">
+                            ±{currentQuestion.tolerance ?? 5}%
+                          </span>
+                        </div>
+                      </div>
+                    )}
                     <div className={isImageLoaded ? "block" : "hidden"}>
                       {assignment.assignmentType === "MULTIMETER" && currentQuestion.multimeterData ? (
                         <MultimeterPreview range={currentQuestion.multimeterData.range} pointerValue={currentQuestion.multimeterData.pointerValue} onLoad={handleImageLoad} />
                       ) : (
-                        <ResistorPreview colors={currentQuestion.colors || []} onLoad={handleImageLoad} showBandLabels />
+                        <ResistorPreview
+                          colors={
+                            assignment.assignmentType === "RESISTOR_REVERSE"
+                              ? selectedBands
+                              : currentQuestion.colors || []
+                          }
+                          onLoad={handleImageLoad}
+                          showBandLabels
+                        />
                       )}
                     </div>
                     {!isImageLoaded && (
@@ -352,6 +393,14 @@ export default function AssignmentQuiz({ classroomId, userId, assignment }: Assi
 
                   {/* Input form or Choices Grid (Right on Desktop) */}
                   <div className="lg:col-span-5 w-full max-w-md mx-auto lg:max-w-none space-y-4">
+                    {assignment.assignmentType === "RESISTOR_REVERSE" ? (
+                      <ResistorBandPicker
+                        bandCount={(currentQuestion.bands || 4) as 4 | 5}
+                        selectedBands={selectedBands}
+                        onChange={setSelectedBands}
+                        questionKey={currentIndex}
+                      />
+                    ) : (
                     <div className="space-y-2">
                       <Label htmlFor="answer-input" className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider block text-center lg:text-left">
                         {assignment.assignmentType === "MULTIMETER"
@@ -406,6 +455,7 @@ export default function AssignmentQuiz({ classroomId, userId, assignment }: Assi
                         </div>
                       )}
                     </div>
+                    )}
 
                     <div className="flex gap-2.5 pt-2">
                       <Button
@@ -418,7 +468,12 @@ export default function AssignmentQuiz({ classroomId, userId, assignment }: Assi
                       </Button>
                       <Button
                         onClick={handleNext}
-                        disabled={isPending || (assignment.questionMode === "CHOICE" && !userAnswer)}
+                        disabled={
+                          isPending ||
+                          (assignment.assignmentType !== "RESISTOR_REVERSE" &&
+                            assignment.questionMode === "CHOICE" &&
+                            !userAnswer)
+                        }
                         className="flex-1 h-11 bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs rounded-xl gap-1.5 cursor-pointer shadow-md"
                       >
                         <span>ส่งคำตอบ</span>

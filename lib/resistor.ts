@@ -230,6 +230,68 @@ export function isResistorAnswerCorrect(
   return diff <= limit + Number.EPSILON * Math.max(1, expectedResistance);
 }
 
+/**
+ * Grade a Reverse Color-Code answer (comma-separated color keys like "yellow,purple,red,gold"
+ * or a string[] of color keys) against expected resistance and tolerance.
+ */
+export function isReverseBandAnswerCorrect(
+  userAnswer: string | string[],
+  expectedResistance: number,
+  expectedTolerance: number,
+  expectedBandCount: 4 | 5
+): boolean {
+  const bands = Array.isArray(userAnswer)
+    ? userAnswer.map((b) => b.trim().toLowerCase()).filter(Boolean)
+    : userAnswer
+        .split(",")
+        .map((b) => b.trim().toLowerCase())
+        .filter(Boolean);
+
+  if (bands.length !== expectedBandCount) return false;
+
+  // Validate first band cannot be black
+  if (!(bands[0] in DIGIT_MAP) || bands[0] === "black") return false;
+  if (!(bands[1] in DIGIT_MAP)) return false;
+
+  let calc: CalculationResult;
+  if (expectedBandCount === 5) {
+    if (!(bands[2] in DIGIT_MAP)) return false;
+    if (!(bands[3] in MULTIPLIER_MAP)) return false;
+    if (!(bands[4] in TOLERANCE_MAP)) return false;
+    calc = calculate5Band(
+      bands[0] as Digit,
+      bands[1] as Digit,
+      bands[2] as Digit,
+      bands[3] as Multiplier,
+      bands[4] as Tolerance
+    );
+  } else {
+    if (!(bands[2] in MULTIPLIER_MAP)) return false;
+    if (!(bands[3] in TOLERANCE_MAP)) return false;
+    calc = calculate4Band(
+      bands[0] as Digit,
+      bands[1] as Digit,
+      bands[2] as Multiplier,
+      bands[3] as Tolerance
+    );
+  }
+
+  if (calc.tolerance !== expectedTolerance) return false;
+  const diff = Math.abs(calc.resistance - expectedResistance);
+  const limit = 0.001 * expectedResistance;
+  return diff <= limit + Number.EPSILON * Math.max(1, expectedResistance);
+}
+
+export function formatBandNamesTh(bands: string[] | string): string {
+  const arr = Array.isArray(bands)
+    ? bands
+    : bands
+        .split(",")
+        .map((b) => b.trim().toLowerCase())
+        .filter(Boolean);
+  return arr.map((c) => COLOR_MAP[c]?.nameTh || c).join(" - ");
+}
+
 export function formatMultiplierValue(value: number): string {
   if (value === 0.1) return "0.1";
   if (value === 0.01) return "0.01";
