@@ -1287,74 +1287,118 @@ export default function ClassroomDetail({
                     </div>
                   </div>
 
-                  {/* Conditional Exam Sub-Options */}
+                  {/* Conditional Exam Mode Details & Sub-Options */}
                   {isExamMode && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-2xl bg-rose-500/[0.04] border border-rose-500/20">
-                      <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200 dark:border-zinc-800">
-                        <div className="space-y-0.5 min-w-0">
-                          <Label
-                            htmlFor="allowMobile"
-                            className="text-xs font-bold text-zinc-800 dark:text-zinc-200 cursor-pointer block"
-                          >
-                            อนุญาตให้ทำสอบบนมือถือ
-                          </Label>
-                          <span className="text-[10px] text-zinc-500 block leading-snug">
-                            เปิดให้เข้าสอบผ่านมือถือได้
-                          </span>
+                    <div className="space-y-3 p-4 rounded-2xl bg-rose-500/[0.05] border border-rose-500/25">
+                      {/* Detailed Teacher Guide for Exam Mode */}
+                      <div className="rounded-xl bg-white/80 dark:bg-zinc-950/75 border border-rose-500/20 p-3.5 space-y-2">
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-rose-600 dark:text-rose-400">
+                          <ShieldAlert className="size-3.5 shrink-0" />
+                          <span>ระบบป้องกันการทุจริตที่จะทำงานเมื่อเปิดโหมดสอบ</span>
                         </div>
-                        <label
-                          htmlFor="allowMobile"
-                          className="relative inline-flex items-center gap-2 cursor-pointer shrink-0"
-                        >
-                          <input
-                            type="checkbox"
-                            id="allowMobile"
-                            name="allowMobile"
-                            value="true"
-                            defaultChecked
-                            className="sr-only peer"
-                          />
-                          <span className="text-[11px] font-bold text-zinc-400 peer-checked:hidden">
-                            ปิด
-                          </span>
-                          <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hidden peer-checked:inline">
-                            เปิด
-                          </span>
-                          <div className="relative w-11 h-6 bg-zinc-300 dark:bg-zinc-700 border border-zinc-400/70 dark:border-zinc-500/80 rounded-full transition-all peer-checked:bg-emerald-500 dark:peer-checked:bg-emerald-500 peer-checked:border-emerald-400 dark:peer-checked:border-emerald-400 peer-checked:shadow-[0_0_12px_rgba(16,185,129,0.45)] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:size-[18px] after:shadow-sm after:transition-transform peer-checked:after:translate-x-5" />
-                        </label>
+                        <ul className="space-y-1.5 text-[11px] text-zinc-600 dark:text-zinc-300 leading-relaxed list-disc pl-4">
+                          <li>
+                            <strong className="text-zinc-900 dark:text-zinc-100">
+                              บังคับเต็มหน้าจอและบล็อกการคัดลอก:
+                            </strong>{" "}
+                            ผู้เรียนต้องเข้าสู่โหมด Fullscreen ก่อนเริ่มสอบ พร้อมปิดการคลิกขวาและคำสั่งคัดลอก (Copy)
+                          </li>
+                          <li>
+                            <strong className="text-zinc-900 dark:text-zinc-100">
+                              ตรวจจับการสลับแท็บ / ออกจากหน้าจอ:
+                            </strong>{" "}
+                            ทุกครั้งที่สลับแท็บ เปลี่ยนหน้าต่าง หรือออกจากเต็มจอ ระบบจะบันทึกการละเมิดและนับถอยหลัง 15 วินาทีให้กลับเข้าสอบ หากละเมิดครบ{" "}
+                            <span className="font-mono font-bold text-rose-600 dark:text-rose-400">
+                              3 ครั้ง
+                            </span>{" "}
+                            ระบบจะส่งข้อสอบอัตโนมัติทันที
+                          </li>
+                          <li>
+                            <strong className="text-zinc-900 dark:text-zinc-100">
+                              สุ่มโจทย์เฉพาะรายบุคคล:
+                            </strong>{" "}
+                            ผู้เรียนแต่ละคนจะได้ชุดคำถามและลำดับข้อไม่ซ้ำกัน ป้องกันการลอกคำตอบ
+                          </li>
+                          <li>
+                            <strong className="text-zinc-900 dark:text-zinc-100">
+                              คุมสอบสดผ่าน Live Monitor:
+                            </strong>{" "}
+                            หลังสร้างข้อสอบ ผู้สอนสามารถกดปุ่ม{" "}
+                            <span className="font-semibold text-rose-600 dark:text-rose-400">
+                              Live Monitor
+                            </span>{" "}
+                            เพื่อดูสถานะผู้เข้าสอบ จำนวนครั้งที่ละเมิดกฎ และส่งข้อความเตือนไปยังหน้าจอนักเรียนแบบ Real-time
+                          </li>
+                        </ul>
                       </div>
 
-                      <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200 dark:border-zinc-800">
-                        <div className="space-y-0.5 min-w-0">
-                          <Label
-                            htmlFor="showSolutions"
-                            className="text-xs font-bold text-zinc-800 dark:text-zinc-200 cursor-pointer block"
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200 dark:border-zinc-800">
+                          <div className="space-y-0.5 min-w-0">
+                            <Label
+                              htmlFor="allowMobile"
+                              className="text-xs font-bold text-zinc-800 dark:text-zinc-200 cursor-pointer block"
+                            >
+                              อนุญาตให้ทำสอบบนมือถือ
+                            </Label>
+                            <span className="text-[10px] text-zinc-500 block leading-snug">
+                              เปิดให้เข้าสอบผ่านเบราว์เซอร์มือถือได้ (ปิดเพื่อบังคับสอบบนคอมพิวเตอร์เท่านั้น)
+                            </span>
+                          </div>
+                          <label
+                            htmlFor="allowMobile"
+                            className="relative inline-flex items-center gap-2 cursor-pointer shrink-0"
                           >
-                            แสดงเฉลยหลังส่งข้อสอบ
-                          </Label>
-                          <span className="text-[10px] text-zinc-500 block leading-snug">
-                            ให้ผู้เรียนดูวิธีคำนวณหลังส่ง
-                          </span>
+                            <input
+                              type="checkbox"
+                              id="allowMobile"
+                              name="allowMobile"
+                              value="true"
+                              defaultChecked
+                              className="sr-only peer"
+                            />
+                            <span className="text-[11px] font-bold text-zinc-400 peer-checked:hidden">
+                              ปิด
+                            </span>
+                            <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hidden peer-checked:inline">
+                              เปิด
+                            </span>
+                            <div className="relative w-11 h-6 bg-zinc-300 dark:bg-zinc-700 border border-zinc-400/70 dark:border-zinc-500/80 rounded-full transition-all peer-checked:bg-emerald-500 dark:peer-checked:bg-emerald-500 peer-checked:border-emerald-400 dark:peer-checked:border-emerald-400 peer-checked:shadow-[0_0_12px_rgba(16,185,129,0.45)] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:size-[18px] after:shadow-sm after:transition-transform peer-checked:after:translate-x-5" />
+                          </label>
                         </div>
-                        <label
-                          htmlFor="showSolutions"
-                          className="relative inline-flex items-center gap-2 cursor-pointer shrink-0"
-                        >
-                          <input
-                            type="checkbox"
-                            id="showSolutions"
-                            name="showSolutions"
-                            value="true"
-                            className="sr-only peer"
-                          />
-                          <span className="text-[11px] font-bold text-zinc-400 peer-checked:hidden">
-                            ปิด
-                          </span>
-                          <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hidden peer-checked:inline">
-                            เปิด
-                          </span>
-                          <div className="relative w-11 h-6 bg-zinc-300 dark:bg-zinc-700 border border-zinc-400/70 dark:border-zinc-500/80 rounded-full transition-all peer-checked:bg-emerald-500 dark:peer-checked:bg-emerald-500 peer-checked:border-emerald-400 dark:peer-checked:border-emerald-400 peer-checked:shadow-[0_0_12px_rgba(16,185,129,0.45)] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:size-[18px] after:shadow-sm after:transition-transform peer-checked:after:translate-x-5" />
-                        </label>
+
+                        <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/80 dark:bg-zinc-950/70 border border-zinc-200 dark:border-zinc-800">
+                          <div className="space-y-0.5 min-w-0">
+                            <Label
+                              htmlFor="showSolutions"
+                              className="text-xs font-bold text-zinc-800 dark:text-zinc-200 cursor-pointer block"
+                            >
+                              แสดงเฉลยหลังส่งข้อสอบ
+                            </Label>
+                            <span className="text-[10px] text-zinc-500 block leading-snug">
+                              เปิดให้ผู้เรียนดูเฉลยและวิธีคำนวณทันทีหลังส่ง (ปิดหากไม่ต้องการให้เห็นเฉลย)
+                            </span>
+                          </div>
+                          <label
+                            htmlFor="showSolutions"
+                            className="relative inline-flex items-center gap-2 cursor-pointer shrink-0"
+                          >
+                            <input
+                              type="checkbox"
+                              id="showSolutions"
+                              name="showSolutions"
+                              value="true"
+                              className="sr-only peer"
+                            />
+                            <span className="text-[11px] font-bold text-zinc-400 peer-checked:hidden">
+                              ปิด
+                            </span>
+                            <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hidden peer-checked:inline">
+                              เปิด
+                            </span>
+                            <div className="relative w-11 h-6 bg-zinc-300 dark:bg-zinc-700 border border-zinc-400/70 dark:border-zinc-500/80 rounded-full transition-all peer-checked:bg-emerald-500 dark:peer-checked:bg-emerald-500 peer-checked:border-emerald-400 dark:peer-checked:border-emerald-400 peer-checked:shadow-[0_0_12px_rgba(16,185,129,0.45)] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:size-[18px] after:shadow-sm after:transition-transform peer-checked:after:translate-x-5" />
+                          </label>
+                        </div>
                       </div>
                     </div>
                   )}
