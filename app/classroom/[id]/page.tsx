@@ -39,7 +39,7 @@ export default async function ClassroomDetailPage({
   const [classroomRes, enrollmentCheckRes] = await Promise.all([
     supabaseAdmin
       .from("classrooms")
-      .select("*, teacher:users!classrooms_teacher_id_fkey(name, image)")
+      .select("*, teacher:users!classrooms_teacher_id_fkey(name, image, equipped_badge_id)")
       .eq("id", id)
       .maybeSingle(),
     user.role === "LEARNER"
@@ -70,7 +70,7 @@ export default async function ClassroomDetailPage({
     supabaseAdmin
       .from("enrollments")
       .select(
-        "*, user:users!enrollments_user_id_fkey(id, name, email, image, badges:user_badges(badge_id))"
+        "*, user:users!enrollments_user_id_fkey(id, name, email, image, equipped_badge_id, badges:user_badges(badge_id))"
       )
       .eq("classroom_id", id),
     supabaseAdmin
@@ -95,6 +95,7 @@ export default async function ClassroomDetailPage({
             ? ((e.user?.email ?? "") as string)
             : "",
         image: (e.user?.image ?? null) as string | null,
+        equippedBadgeId: (e.user?.equipped_badge_id ?? null) as string | null,
         badges: (e.user?.badges || []).map((b: any) => ({
           badgeId: b.badge_id as string,
         })),
@@ -128,6 +129,7 @@ export default async function ClassroomDetailPage({
         id: user.id,
         name: user.name,
         email: user.email,
+        equippedBadgeId: user.equippedBadgeId,
         role: user.role,
       }}
       classroom={{
@@ -138,6 +140,7 @@ export default async function ClassroomDetailPage({
         teacher: {
           name: classroomRow.teacher?.name || "ไม่ทราบชื่อ",
           image: classroomRow.teacher?.image ?? null,
+          equippedBadgeId: classroomRow.teacher?.equipped_badge_id ?? null,
         },
       }}
       assignments={assignments}

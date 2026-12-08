@@ -2,6 +2,7 @@
 
 import React, { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Heart,
   QrCode,
@@ -16,6 +17,8 @@ import {
   ImageIcon,
   X,
   LogIn,
+  Pin,
+  PinOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,11 +36,13 @@ import {
   verifyDonationSlipAction,
   type VerifyDonationResult,
 } from "@/app/actions/donate";
+import { equipBadgeAction } from "@/app/actions/badges";
 
 interface DonateClientProps {
   isLoggedIn: boolean;
   userName?: string;
   ownedBadgeIds: string[];
+  initialEquippedBadgeId?: string | null;
   promptPayId: string;
   accountName: string;
   bankName: string;
@@ -56,12 +61,14 @@ export default function DonateClient({
   isLoggedIn,
   userName,
   ownedBadgeIds: initialOwnedBadgeIds,
+  initialEquippedBadgeId = null,
   promptPayId,
   accountName,
   bankName,
   staticQrImageUrl,
   slipOkConfigured,
 }: DonateClientProps) {
+  const router = useRouter();
   const [selectedPreset, setSelectedPreset] = useState<number | "custom">(59);
   const [customAmount, setCustomAmount] = useState("");
   const [copiedId, setCopiedId] = useState(false);
@@ -72,8 +79,25 @@ export default function DonateClient({
   const [isDragging, setIsDragging] = useState(false);
 
   const [ownedBadges, setOwnedBadges] = useState<string[]>(initialOwnedBadgeIds);
+  const [equippedBadgeId, setEquippedBadgeId] = useState<string | null>(
+    initialEquippedBadgeId
+  );
+  const [pinningId, setPinningId] = useState<string | null>(null);
   const [result, setResult] = useState<VerifyDonationResult | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const handleTogglePin = (badgeId: string) => {
+    const nextId = equippedBadgeId === badgeId ? null : badgeId;
+    setPinningId(badgeId);
+    startTransition(async () => {
+      const res = await equipBadgeAction(nextId);
+      setPinningId(null);
+      if (res.success) {
+        setEquippedBadgeId(nextId);
+        router.refresh();
+      }
+    });
+  };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -641,9 +665,36 @@ export default function DonateClient({
                             {condition}
                           </p>
                           {owned && (
-                            <div className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 pt-0.5">
-                              <CheckCircle2 className="size-3" />
-                              <span>ปลดล็อกแล้ว</span>
+                            <div className="flex items-center justify-between gap-2 pt-1">
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                                <CheckCircle2 className="size-3" />
+                                <span>ปลดล็อกแล้ว</span>
+                              </span>
+                              <button
+                                type="button"
+                                disabled={pinningId === id}
+                                onClick={() => handleTogglePin(id)}
+                                className={cn(
+                                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition-colors cursor-pointer disabled:opacity-50",
+                                  equippedBadgeId === id
+                                    ? "bg-indigo-600 text-white border-indigo-500"
+                                    : "bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 border-zinc-300 dark:border-zinc-700 hover:border-indigo-500/60"
+                                )}
+                              >
+                                {pinningId === id ? (
+                                  <Loader2 className="size-3 animate-spin" />
+                                ) : equippedBadgeId === id ? (
+                                  <>
+                                    <PinOff className="size-3" />
+                                    <span>กำลังปักหมุด</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Pin className="size-3" />
+                                    <span>ปักหมุดโชว์</span>
+                                  </>
+                                )}
+                              </button>
                             </div>
                           )}
                         </div>

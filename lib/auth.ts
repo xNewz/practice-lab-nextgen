@@ -7,6 +7,7 @@ export interface SessionPayload {
   email: string;
   name: string;
   image?: string;
+  equippedBadgeId?: string | null;
   role: UserRole;
   createdAt?: Date;
 }
@@ -27,7 +28,7 @@ export const getSession = cache(async (): Promise<SessionPayload | null> => {
     const supabaseAdmin = createSupabaseAdminClient();
     const { data: profile, error: profileError } = await supabaseAdmin
       .from("users")
-      .select("id, email, name, image, role, created_at")
+      .select("id, email, name, image, role, created_at, equipped_badge_id")
       .eq("id", userId)
       .maybeSingle();
 
@@ -55,6 +56,7 @@ export const getSession = cache(async (): Promise<SessionPayload | null> => {
       email: profile.email,
       name: profile.name,
       image: profile.image || undefined,
+      equippedBadgeId: profile.equipped_badge_id ?? null,
       role: profile.role as UserRole,
       createdAt: new Date(profile.created_at),
     };
@@ -75,6 +77,7 @@ export const getCurrentUser = cache(async () => {
     email: session.email,
     name: session.name,
     image: session.image ?? null,
+    equippedBadgeId: session.equippedBadgeId ?? null,
     role: session.role,
     createdAt: session.createdAt ?? new Date(),
   };

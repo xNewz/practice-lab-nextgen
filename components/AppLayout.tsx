@@ -61,6 +61,7 @@ import {
 } from "@/components/ui/sidebar";
 import GoogleLoginButton from "@/components/GoogleLoginButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { BadgeIcon } from "@/components/BadgeIcon";
 import { useTheme } from "next-themes";
 import { Moon, Sun, Laptop, Download, Cookie, Trash2, ShieldCheck } from "lucide-react";
 
@@ -69,6 +70,7 @@ interface UserSession {
   email: string;
   name: string;
   image?: string;
+  equippedBadgeId?: string | null;
   role: "LEARNER" | "TEACHER" | "ADMIN";
 }
 
@@ -285,7 +287,12 @@ function DashboardSidebar({
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="font-bold text-xs truncate">{user.name}</div>
+                      <div className="font-bold text-xs flex items-center gap-1 min-w-0">
+                        <span className="truncate">{user.name}</span>
+                        {user.equippedBadgeId && (
+                          <BadgeIcon badgeId={user.equippedBadgeId} size="xs" />
+                        )}
+                      </div>
                       <div className="text-[10px] text-muted-foreground truncate">
                         {user.email}
                       </div>
@@ -394,7 +401,12 @@ function DashboardSidebar({
                   )}
                 </div>
                 <div className="grid flex-1 text-left text-xs leading-tight">
-                  <span className="truncate font-bold">{user.name}</span>
+                  <span className="flex items-center gap-1 min-w-0">
+                    <span className="truncate font-bold">{user.name}</span>
+                    {user.equippedBadgeId && (
+                      <BadgeIcon badgeId={user.equippedBadgeId} size="xs" />
+                    )}
+                  </span>
                   <span className="truncate text-[10px] text-muted-foreground">
                     {roleLabel}
                   </span>

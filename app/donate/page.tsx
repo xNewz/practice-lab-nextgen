@@ -30,6 +30,7 @@ export default async function DonatePage() {
       isLoggedIn={Boolean(session)}
       userName={session?.name}
       ownedBadgeIds={ownedBadgeIds}
+      initialEquippedBadgeId={session?.equippedBadgeId ?? null}
       promptPayId={(process.env.DONATE_PROMPTPAY_ID || "").trim()}
       accountName={(process.env.DONATE_ACCOUNT_NAME || "ผู้พัฒนา Practice-Lab").trim()}
       bankName={(process.env.DONATE_BANK_NAME || "PromptPay (พร้อมเพย์)").trim()}

@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge as UiBadge } from "@/components/ui/badge";
 import {
@@ -9,6 +10,9 @@ import {
   Sparkles,
   Users,
   X,
+  Pin,
+  PinOff,
+  Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -18,10 +22,12 @@ import {
   BadgeCategory,
 } from "@/lib/gamification";
 import { BadgeIcon } from "@/components/BadgeIcon";
+import { equipBadgeAction } from "@/app/actions/badges";
 
 interface LeaderboardTabProps {
   enrollments: any[];
   currentUserId?: string;
+  currentEquippedBadgeId?: string | null;
 }
 
 type BadgeFilter = "all" | "unlocked" | BadgeCategory;
@@ -29,9 +35,34 @@ type BadgeFilter = "all" | "unlocked" | BadgeCategory;
 export function LeaderboardTab({
   enrollments,
   currentUserId,
+  currentEquippedBadgeId = null,
 }: LeaderboardTabProps) {
+  const router = useRouter();
   const [showBadgesModal, setShowBadgesModal] = useState(false);
   const [badgeFilter, setBadgeFilter] = useState<BadgeFilter>("all");
+  const [equippedId, setEquippedId] = useState<string | null>(
+    currentEquippedBadgeId
+  );
+  const [pendingBadgeId, setPendingBadgeId] = useState<string | null>(null);
+  const [equipError, setEquipError] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+
+  const handleToggleEquip = (badgeId: string) => {
+    const nextBadgeId = equippedId === badgeId ? null : badgeId;
+    setPendingBadgeId(badgeId);
+    setEquipError(null);
+
+    startTransition(async () => {
+      const res = await equipBadgeAction(nextBadgeId);
+      setPendingBadgeId(null);
+      if (res.success) {
+        setEquippedId(nextBadgeId);
+        router.refresh();
+      } else {
+        setEquipError(res.error || "ไม่สามารถปักหมุดเหรียญได้");
+      }
+    });
+  };
 
   const sortedEnrollments = useMemo(
     () => [...enrollments].sort((a, b) => (b.exp || 0) - (a.exp || 0)),
@@ -178,10 +209,33 @@ export function LeaderboardTab({
                         </AvatarFallback>
                       </Avatar>
                       <div className="min-w-0 flex-1">
-                        <div className="font-bold text-sm text-zinc-900 dark:text-zinc-100 truncate">
-                          {enrollment.user.name}
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="font-bold text-sm text-zinc-900 dark:text-zinc-100 truncate">
+                            {enrollment.user.name}
+                          </span>
+                          {(isCurrentUser ? equippedId : enrollment.user.equippedBadgeId) && (
+                            <span
+                              title={`เหรียญที่ปักหมุด: ${
+                                BADGES[
+                                  (isCurrentUser
+                                    ? equippedId
+                                    : enrollment.user.equippedBadgeId) as string
+                                ]?.nameTh || ""
+                              }`}
+                              className="shrink-0"
+                            >
+                              <BadgeIcon
+                                badgeId={
+                                  (isCurrentUser
+                                    ? equippedId
+                                    : enrollment.user.equippedBadgeId) as string
+                                }
+                                size="sm"
+                              />
+                            </span>
+                          )}
                           {isCurrentUser && (
-                            <span className="ml-1.5 text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
+                            <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
                               (คุณ)
                             </span>
                           )}
@@ -276,6 +330,27 @@ export function LeaderboardTab({
                           <span className="font-semibold text-sm text-zinc-900 dark:text-zinc-100 truncate">
                             {enrollment.user.name}
                           </span>
+                          {(isCurrentUser ? equippedId : enrollment.user.equippedBadgeId) && (
+                            <span
+                              title={`เหรียญที่ปักหมุด: ${
+                                BADGES[
+                                  (isCurrentUser
+                                    ? equippedId
+                                    : enrollment.user.equippedBadgeId) as string
+                                ]?.nameTh || ""
+                              }`}
+                              className="shrink-0"
+                            >
+                              <BadgeIcon
+                                badgeId={
+                                  (isCurrentUser
+                                    ? equippedId
+                                    : enrollment.user.equippedBadgeId) as string
+                                }
+                                size="sm"
+                              />
+                            </span>
+                          )}
                           {isCurrentUser && (
                             <span className="text-[10px] bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 px-1.5 py-0.5 rounded-md font-bold border border-indigo-500/25">
                               คุณ
@@ -531,20 +606,43 @@ export function LeaderboardTab({
                           </p>
                         </div>
 
-                        <div className="pt-2 border-t border-zinc-200/70 dark:border-zinc-800/70 flex items-center justify-between text-[10px] text-zinc-500">
+                        <div className="pt-2 border-t border-zinc-200/70 dark:border-zinc-800/70 flex items-center justify-between gap-2 text-[10px] text-zinc-500">
                           <span>
                             หมวด: {BADGE_CATEGORY_LABELS[config.category]}
                           </span>
-                          <span
-                            className={
-                              hasBadge
-                                ? "font-semibold text-emerald-600 dark:text-emerald-400"
-                                : "text-zinc-400"
-                            }
-                          >
-                            {hasBadge ? "ปลดล็อกแล้ว" : "ยังไม่ปลดล็อก"}
-                          </span>
+                          {hasBadge ? (
+                            <button
+                              type="button"
+                              disabled={pendingBadgeId === badgeId}
+                              onClick={() => handleToggleEquip(badgeId)}
+                              className={cn(
+                                "inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-bold text-[10px] border transition-colors cursor-pointer disabled:opacity-50",
+                                equippedId === badgeId
+                                  ? "bg-indigo-600 text-white border-indigo-500 hover:bg-indigo-500"
+                                  : "bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 border-zinc-300 dark:border-zinc-700 hover:border-indigo-500/60 hover:text-indigo-600 dark:hover:text-indigo-400"
+                              )}
+                            >
+                              {pendingBadgeId === badgeId ? (
+                                <Loader2 className="size-3 animate-spin" />
+                              ) : equippedId === badgeId ? (
+                                <>
+                                  <PinOff className="size-3" />
+                                  <span>กำลังปักหมุด</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Pin className="size-3" />
+                                  <span>ปักหมุดโชว์</span>
+                                </>
+                              )}
+                            </button>
+                          ) : (
+                            <span className="text-zinc-400">ยังไม่ปลดล็อก</span>
+                          )}
                         </div>
+                        {equipError && pendingBadgeId === null && hasBadge && (
+                          <div className="text-[10px] text-red-500">{equipError}</div>
+                        )}
                       </div>
                     );
                   })}

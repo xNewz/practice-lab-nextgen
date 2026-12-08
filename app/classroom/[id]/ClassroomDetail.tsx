@@ -52,6 +52,7 @@ import {
 } from "lucide-react";
 import { StudentStatsModal } from "@/components/StudentStatsModal";
 import { LeaderboardTab } from "./LeaderboardTab";
+import { BadgeIcon } from "@/components/BadgeIcon";
 import {
   ClassroomCoverArtwork,
   getClassroomCoverPalette,
@@ -76,6 +77,7 @@ interface ClassroomDetailProps {
     email: string;
     name: string;
     image?: string | null;
+    equippedBadgeId?: string | null;
     role: "LEARNER" | "TEACHER" | "ADMIN";
   };
   classroom: {
@@ -83,7 +85,11 @@ interface ClassroomDetailProps {
     code: string;
     name: string;
     description: string | null;
-    teacher: { name: string; image?: string | null };
+    teacher: {
+      name: string;
+      image?: string | null;
+      equippedBadgeId?: string | null;
+    };
   };
   assignments: any[];
   enrollments: any[];
@@ -1361,8 +1367,11 @@ export default function ClassroomDetail({
                   )}
                 </div>
                 <div>
-                  <div className="font-bold text-sm text-zinc-900 dark:text-zinc-100">
-                    {classroom.teacher.name}
+                  <div className="font-bold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+                    <span>{classroom.teacher.name}</span>
+                    {classroom.teacher.equippedBadgeId && (
+                      <BadgeIcon badgeId={classroom.teacher.equippedBadgeId} size="sm" />
+                    )}
                   </div>
                   <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
                     อาจารย์ประจำชั้นเรียน
@@ -1406,8 +1415,11 @@ export default function ClassroomDetail({
                           )}
                         </div>
                         <div className="min-w-0">
-                          <div className="font-semibold text-sm text-zinc-900 dark:text-zinc-100 truncate">
-                            {enr.user.name}
+                          <div className="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5 min-w-0">
+                            <span className="truncate">{enr.user.name}</span>
+                            {enr.user.equippedBadgeId && (
+                              <BadgeIcon badgeId={enr.user.equippedBadgeId} size="sm" />
+                            )}
                           </div>
                           {isStaff && enr.user.email && (
                             <div className="text-[11px] text-zinc-500 truncate">
@@ -1776,7 +1788,11 @@ export default function ClassroomDetail({
             value="leaderboard"
             className="w-full mt-0 focus-visible:outline-none focus-visible:ring-0"
           >
-            <LeaderboardTab enrollments={enrollments} currentUserId={user.id} />
+            <LeaderboardTab
+              enrollments={enrollments}
+              currentUserId={user.id}
+              currentEquippedBadgeId={user.equippedBadgeId}
+            />
           </TabsContent>
         </div>
       </Tabs>
