@@ -319,7 +319,7 @@ export default function ClassroomDashboard({ user, classrooms }: ClassroomDashbo
                   คุณเป็นอาจารย์ผู้สอนหรือไม่?
                 </p>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                  ส่งคำขออัปเกรดบัญชีเป็น「ผู้สอน」เพื่อสร้างห้องเรียน มอบหมายงาน และคุมสอบแบบ Real-time ได้ฟรี
+                  ส่งคำขออัปเกรดบัญชีเป็น ผู้สอน เพื่อสร้างห้องเรียน มอบหมายงาน และคุมสอบแบบ Real-time ได้ฟรี
                 </p>
               </div>
             </div>
