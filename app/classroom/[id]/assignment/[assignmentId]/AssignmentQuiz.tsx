@@ -339,7 +339,7 @@ export default function AssignmentQuiz({ classroomId, userId, assignment }: Assi
                       {assignment.assignmentType === "MULTIMETER" && currentQuestion.multimeterData ? (
                         <MultimeterPreview range={currentQuestion.multimeterData.range} pointerValue={currentQuestion.multimeterData.pointerValue} onLoad={handleImageLoad} />
                       ) : (
-                        <ResistorPreview colors={currentQuestion.colors || []} onLoad={handleImageLoad} />
+                        <ResistorPreview colors={currentQuestion.colors || []} onLoad={handleImageLoad} showBandLabels />
                       )}
                     </div>
                     {!isImageLoaded && (

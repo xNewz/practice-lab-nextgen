@@ -744,6 +744,7 @@ export default function ExamQuiz({ assignment, userId }: ExamQuizProps) {
                       <ResistorPreview 
                         colors={currentQuestion.colors || []}
                         onLoad={() => setIsImageLoaded(true)}
+                        showBandLabels
                       />
                     )}
                   </div>

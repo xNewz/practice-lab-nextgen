@@ -2,12 +2,27 @@
 import React, { useEffect, useId, useRef } from "react";
 import { COLOR_MAP } from "@/lib/resistor";
 
+const VIVID_BAND_HEX: Record<string, string> = {
+  black: "#09090b",
+  brown: "#7c2d12",
+  red: "#dc2626",
+  orange: "#f97316",
+  yellow: "#facc15",
+  green: "#16a34a",
+  blue: "#2563eb",
+  purple: "#7e22ce",
+  gray: "#71717a",
+  white: "#fafafa",
+};
+
 export default function ResistorPreview({
   colors,
   onLoad,
+  showBandLabels = false,
 }: {
   colors: string[];
   onLoad?: () => void;
+  showBandLabels?: boolean;
 }) {
   const uid = useId().replace(/:/g, "");
   const is5Band = colors.length === 5;
@@ -57,11 +72,11 @@ export default function ResistorPreview({
   const getBandFill = (color: string) => {
     if (color === "gold") return `url(#${goldGradId})`;
     if (color === "silver") return `url(#${silverGradId})`;
-    return COLOR_MAP[color]?.hex || "#18181b";
+    return VIVID_BAND_HEX[color] || COLOR_MAP[color]?.hex || "#18181b";
   };
 
   return (
-    <div className="relative mx-auto w-full max-w-[800px] select-none">
+    <div className="relative mx-auto w-full max-w-[800px] select-none space-y-2.5">
       <div
         className="relative w-full overflow-hidden rounded-2xl bg-gradient-to-b from-zinc-100/90 to-zinc-200/60 dark:from-zinc-900/80 dark:to-zinc-950/90 backdrop-blur-sm border border-zinc-200/90 dark:border-zinc-800 shadow-xl transition-all duration-300 flex items-center justify-center"
         style={{ aspectRatio: "800/180" }}
@@ -96,13 +111,13 @@ export default function ResistorPreview({
               </linearGradient>
             )}
 
-            {/* Cylindrical Specular + Ambient Shadow Overlay (matches Playground 3D resistor) */}
+            {/* Cylindrical Specular + Ambient Shadow Overlay (balanced so yellow/orange stay vivid) */}
             <linearGradient id={highlightGradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="rgba(0,0,0,0.20)" />
-              <stop offset="18%" stopColor="rgba(255,255,255,0.14)" />
-              <stop offset="30%" stopColor="rgba(255,255,255,0.40)" />
-              <stop offset="44%" stopColor="rgba(255,255,255,0.06)" />
-              <stop offset="64%" stopColor="rgba(0,0,0,0)" />
+              <stop offset="0%" stopColor="rgba(0,0,0,0.22)" />
+              <stop offset="18%" stopColor="rgba(255,255,255,0.08)" />
+              <stop offset="30%" stopColor="rgba(255,255,255,0.24)" />
+              <stop offset="44%" stopColor="rgba(255,255,255,0.04)" />
+              <stop offset="66%" stopColor="rgba(0,0,0,0)" />
               <stop offset="100%" stopColor="rgba(0,0,0,0.38)" />
             </linearGradient>
 
@@ -208,14 +223,52 @@ export default function ResistorPreview({
                 x="180"
                 y="54"
                 width="440"
-                height="11"
-                rx="5.5"
-                fill="rgba(255,255,255,0.16)"
+                height="9"
+                rx="4.5"
+                fill="rgba(255,255,255,0.10)"
               />
             </g>
           </g>
         </svg>
       </div>
+
+      {showBandLabels && colors.length > 0 && (
+        <div
+          className={`grid gap-1.5 sm:gap-2 w-full ${
+            is5Band ? "grid-cols-5" : "grid-cols-4"
+          }`}
+          aria-label="ลำดับสีแถบตัวต้านทานจากซ้ายไปขวา"
+        >
+          {colors.map((color, idx) => {
+            const info = COLOR_MAP[color];
+            const swatchColor =
+              color === "gold"
+                ? "#d4af37"
+                : color === "silver"
+                  ? "#cbd5e1"
+                  : VIVID_BAND_HEX[color] || info?.hex || "#18181b";
+            return (
+              <div
+                key={idx}
+                className="flex flex-col items-center justify-center gap-0.5 rounded-xl border border-zinc-200/90 dark:border-zinc-800 bg-white/85 dark:bg-zinc-900/85 px-1.5 py-1.5 shadow-xs min-w-0"
+              >
+                <span className="text-[10px] leading-none text-zinc-500 dark:text-zinc-400 font-medium">
+                  แถบ {idx + 1}
+                </span>
+                <div className="inline-flex items-center justify-center gap-1 min-w-0 max-w-full">
+                  <span
+                    className="size-2.5 sm:size-3 rounded-full border border-black/20 dark:border-white/25 shrink-0"
+                    style={{ backgroundColor: swatchColor }}
+                  />
+                  <span className="text-[11px] sm:text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate">
+                    {info?.nameTh || color}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

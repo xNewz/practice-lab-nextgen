@@ -854,6 +854,7 @@ export default function QuizPage() {
                               <ResistorPreview
                                 colors={currentQuestion.colors || []}
                                 onLoad={handleImageLoad}
+                                showBandLabels
                               />
                             )}
                           </div>
