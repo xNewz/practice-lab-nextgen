@@ -284,6 +284,11 @@ export default function AppLayout({
           label: "ต่อวงจร (Playground)",
           icon: Cpu,
         },
+        {
+          href: "/tools",
+          label: "เครื่องมือคำนวณ (Tools)",
+          icon: Calculator,
+        },
         ...(user ? [{
           href: "/quiz",
           label: "เกมตอบคำถาม (Quiz)",
@@ -373,6 +378,13 @@ export default function AppLayout({
                 >
                   <Cpu className="size-3.5" />
                   <span>Playground</span>
+                </Link>
+                <Link
+                  href="/tools"
+                  className="hidden md:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors"
+                >
+                  <Calculator className="size-3.5 text-indigo-500" />
+                  <span>เครื่องมือคำนวณ</span>
                 </Link>
                 <ThemeToggle />
                 <span className="h-4 w-px bg-zinc-200 dark:bg-zinc-800 mx-0.5" />
