@@ -541,7 +541,14 @@ export default function CircuitPlayground() {
     kind: string;
     targetId?: string;
     snapHoles: string[];
+    dx?: number;
+    dy?: number;
   } | null>(null);
+  const [viewPan, setViewPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [viewZoom, setViewZoom] = useState<number>(1);
+  const [batteryPositions, setBatteryPositions] = useState<
+    Record<string, { x: number; y: number }>
+  >({});
 
   type DragSession =
     | {
@@ -556,6 +563,44 @@ export default function CircuitPlayground() {
         origAy: number;
         origBx: number;
         origBy: number;
+        pendingA: string;
+        pendingB: string;
+        hasMoved: boolean;
+      }
+    | {
+        kind: "wire-body";
+        wireId: string;
+        startClientX: number;
+        startClientY: number;
+        startSvgX: number;
+        startSvgY: number;
+        origAx: number;
+        origAy: number;
+        origBx: number;
+        origBy: number;
+        pendingFrom: string;
+        pendingTo: string;
+        hasMoved: boolean;
+      }
+    | {
+        kind: "battery";
+        compId: string;
+        startClientX: number;
+        startClientY: number;
+        startSvgX: number;
+        startSvgY: number;
+        origBx: number;
+        origBy: number;
+        hasMoved: boolean;
+      }
+    | {
+        kind: "canvas-pan";
+        startClientX: number;
+        startClientY: number;
+        origPanX: number;
+        origPanY: number;
+        scaleX: number;
+        scaleY: number;
         hasMoved: boolean;
       }
     | {
@@ -605,31 +650,81 @@ export default function CircuitPlayground() {
     const handlePointerMove = (e: PointerEvent) => {
       const s = dragRef.current;
       if (!s) return;
-      const distMoved = Math.hypot(e.clientX - s.startClientX, e.clientY - s.startClientY);
-      if (!s.hasMoved && distMoved < 5) return;
+      const distMoved = Math.hypot(
+        e.clientX - s.startClientX,
+        e.clientY - s.startClientY
+      );
+      if (!s.hasMoved && distMoved < 4) return;
       s.hasMoved = true;
+
+      if (s.kind === "canvas-pan") {
+        const dx = (e.clientX - s.startClientX) * s.scaleX;
+        const dy = (e.clientY - s.startClientY) * s.scaleY;
+        setViewPan({
+          x: Math.max(-420, Math.min(420, s.origPanX - dx)),
+          y: Math.max(-260, Math.min(260, s.origPanY - dy)),
+        });
+        return;
+      }
 
       const svgPt = clientToSvg(e.clientX, e.clientY);
       if (!svgPt) return;
 
-      if (s.kind === "comp-body") {
+      if (s.kind === "battery") {
+        const dx = svgPt.x - s.startSvgX;
+        const dy = svgPt.y - s.startSvgY;
+        const nextX = Math.max(-220, Math.min(1020, s.origBx + dx));
+        const nextY = Math.max(-120, Math.min(340, s.origBy + dy));
+        setBatteryPositions((prev) => ({
+          ...prev,
+          [s.compId]: { x: nextX, y: nextY },
+        }));
+        setActiveDrag({ kind: "battery", targetId: s.compId, snapHoles: [] });
+        setStatusNotice("กำลังย้ายตำแหน่งแบตเตอรี่ 9V อย่างอิสระ");
+      } else if (s.kind === "comp-body") {
         const dx = svgPt.x - s.startSvgX;
         const dy = svgPt.y - s.startSvgY;
         const nextA = findNearestHole(s.origAx + dx, s.origAy + dy);
         const pA = getHoleCoords(nextA);
-        if (!pA) return;
-        const deltaX = pA.x - s.origAx;
-        const deltaY = pA.y - s.origAy;
-        const nextB = findNearestHole(s.origBx + deltaX, s.origBy + deltaY);
-        if (nextA === nextB) return;
-
-        setComponents((prev) =>
-          prev.map((c) =>
-            c.id === s.compId ? { ...c, pinA: nextA, pinB: nextB } : c
-          )
-        );
-        setActiveDrag({ kind: s.kind, targetId: s.compId, snapHoles: [nextA, nextB] });
-        setStatusNotice(`ย้ายตำแหน่งไปที่ ${nextA} ↔ ${nextB}`);
+        if (pA) {
+          const deltaX = pA.x - s.origAx;
+          const deltaY = pA.y - s.origAy;
+          const nextB = findNearestHole(s.origBx + deltaX, s.origBy + deltaY);
+          if (nextA !== nextB) {
+            s.pendingA = nextA;
+            s.pendingB = nextB;
+          }
+        }
+        setActiveDrag({
+          kind: s.kind,
+          targetId: s.compId,
+          snapHoles: [s.pendingA, s.pendingB],
+          dx,
+          dy,
+        });
+        setStatusNotice(`ปล่อยเพื่อวางที่ ${s.pendingA} ↔ ${s.pendingB}`);
+      } else if (s.kind === "wire-body") {
+        const dx = svgPt.x - s.startSvgX;
+        const dy = svgPt.y - s.startSvgY;
+        const nextFrom = findNearestHole(s.origAx + dx, s.origAy + dy);
+        const pA = getHoleCoords(nextFrom);
+        if (pA) {
+          const deltaX = pA.x - s.origAx;
+          const deltaY = pA.y - s.origAy;
+          const nextTo = findNearestHole(s.origBx + deltaX, s.origBy + deltaY);
+          if (nextFrom !== nextTo) {
+            s.pendingFrom = nextFrom;
+            s.pendingTo = nextTo;
+          }
+        }
+        setActiveDrag({
+          kind: s.kind,
+          targetId: s.wireId,
+          snapHoles: [s.pendingFrom, s.pendingTo],
+          dx,
+          dy,
+        });
+        setStatusNotice(`ปล่อยเพื่อวางสายไฟที่ ${s.pendingFrom} ↔ ${s.pendingTo}`);
       } else if (s.kind === "comp-pin") {
         const nextHole = findNearestHole(svgPt.x, svgPt.y);
         if (nextHole === s.otherPinHole) return;
@@ -638,7 +733,11 @@ export default function CircuitPlayground() {
             c.id === s.compId ? { ...c, [s.pinKey]: nextHole } : c
           )
         );
-        setActiveDrag({ kind: s.kind, targetId: s.compId, snapHoles: [nextHole] });
+        setActiveDrag({
+          kind: s.kind,
+          targetId: s.compId,
+          snapHoles: [nextHole],
+        });
         setStatusNotice(`ย้ายขาอุปกรณ์ไปที่ ${nextHole}`);
       } else if (s.kind === "wire-end") {
         const nextHole = findNearestHole(svgPt.x, svgPt.y);
@@ -648,7 +747,11 @@ export default function CircuitPlayground() {
             w.id === s.wireId ? { ...w, [s.endKey]: nextHole } : w
           )
         );
-        setActiveDrag({ kind: s.kind, targetId: s.wireId, snapHoles: [nextHole] });
+        setActiveDrag({
+          kind: s.kind,
+          targetId: s.wireId,
+          snapHoles: [nextHole],
+        });
         setStatusNotice(`ย้ายปลายสายไฟไปที่ ${nextHole}`);
       } else if (s.kind === "probe") {
         const nextHole = findNearestHole(svgPt.x, svgPt.y);
@@ -669,7 +772,29 @@ export default function CircuitPlayground() {
       setActiveDrag(null);
       if (!s) return;
 
-      if (!s.hasMoved && s.kind === "comp-body" && s.compType === "switch") {
+      if (s.hasMoved && s.kind === "comp-body") {
+        if (s.pendingA && s.pendingB && s.pendingA !== s.pendingB) {
+          setComponents((prev) =>
+            prev.map((c) =>
+              c.id === s.compId
+                ? { ...c, pinA: s.pendingA, pinB: s.pendingB }
+                : c
+            )
+          );
+          setStatusNotice(`วางอุปกรณ์ที่ ${s.pendingA} ↔ ${s.pendingB} แล้ว`);
+        }
+      } else if (s.hasMoved && s.kind === "wire-body") {
+        if (s.pendingFrom && s.pendingTo && s.pendingFrom !== s.pendingTo) {
+          setWires((prev) =>
+            prev.map((w) =>
+              w.id === s.wireId
+                ? { ...w, from: s.pendingFrom, to: s.pendingTo }
+                : w
+            )
+          );
+          setStatusNotice(`วางสายไฟที่ ${s.pendingFrom} ↔ ${s.pendingTo} แล้ว`);
+        }
+      } else if (!s.hasMoved && s.kind === "comp-body" && s.compType === "switch") {
         setComponents((prev) =>
           prev.map((item) =>
             item.id === s.compId ? { ...item, isClosed: !item.isClosed } : item
@@ -712,9 +837,98 @@ export default function CircuitPlayground() {
       origAy: p1.y,
       origBx: p2.x,
       origBy: p2.y,
+      pendingA: comp.pinA,
+      pendingB: comp.pinB,
       hasMoved: false,
     };
-    setActiveDrag({ kind: "comp-body", targetId: comp.id, snapHoles: [comp.pinA, comp.pinB] });
+    setActiveDrag({
+      kind: "comp-body",
+      targetId: comp.id,
+      snapHoles: [comp.pinA, comp.pinB],
+      dx: 0,
+      dy: 0,
+    });
+  };
+
+  const startBatteryDrag = (
+    e: React.PointerEvent,
+    comp: PlacedComponent,
+    bx: number,
+    by: number
+  ) => {
+    e.stopPropagation();
+    setSelectedId(comp.id);
+    setTool("select");
+    const svgPt = clientToSvg(e.clientX, e.clientY);
+    if (!svgPt) return;
+
+    dragRef.current = {
+      kind: "battery",
+      compId: comp.id,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startSvgX: svgPt.x,
+      startSvgY: svgPt.y,
+      origBx: bx,
+      origBy: by,
+      hasMoved: false,
+    };
+    setActiveDrag({ kind: "battery", targetId: comp.id, snapHoles: [] });
+  };
+
+  const startWireBodyDrag = (e: React.PointerEvent, wire: JumperWire) => {
+    e.stopPropagation();
+    setSelectedId(wire.id);
+    setTool("select");
+    const p1 = getHoleCoords(wire.from);
+    const p2 = getHoleCoords(wire.to);
+    const svgPt = clientToSvg(e.clientX, e.clientY);
+    if (!p1 || !p2 || !svgPt) return;
+
+    dragRef.current = {
+      kind: "wire-body",
+      wireId: wire.id,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startSvgX: svgPt.x,
+      startSvgY: svgPt.y,
+      origAx: p1.x,
+      origAy: p1.y,
+      origBx: p2.x,
+      origBy: p2.y,
+      pendingFrom: wire.from,
+      pendingTo: wire.to,
+      hasMoved: false,
+    };
+    setActiveDrag({
+      kind: "wire-body",
+      targetId: wire.id,
+      snapHoles: [wire.from, wire.to],
+      dx: 0,
+      dy: 0,
+    });
+  };
+
+  const startCanvasPan = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    const svg = svgRef.current;
+    if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const vbW = 1070 / viewZoom;
+    const vbH = 440 / viewZoom;
+
+    dragRef.current = {
+      kind: "canvas-pan",
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      origPanX: viewPan.x,
+      origPanY: viewPan.y,
+      scaleX: vbW / rect.width,
+      scaleY: vbH / rect.height,
+      hasMoved: false,
+    };
+    setActiveDrag({ kind: "canvas-pan", snapHoles: [] });
   };
 
   const startCompPinDrag = (
@@ -1230,16 +1444,58 @@ export default function CircuitPlayground() {
               </div>
             </div>
 
-            {/* Scrollable Interactive Straight Workbench */}
-            <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-[radial-gradient(ellipse_at_top,#e5e7eb_0%,#d4d4d8_100%)] dark:bg-[radial-gradient(ellipse_at_top,#1e293b_0%,#09090b_100%)] p-2 sm:p-5 shadow-inner overflow-x-auto">
-              <div className="min-w-[880px]">
-                <svg
-                  ref={svgRef}
-                  viewBox="0 0 1070 440"
-                  className="w-full h-auto select-none overflow-visible"
-                  style={{ touchAction: activeDrag ? "none" : "pan-x pan-y" }}
-                  xmlns="http://www.w3.org/2000/svg"
+            {/* Free-Pan & Zoom Interactive Workbench */}
+            <div className="relative rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-[radial-gradient(ellipse_at_top,#e5e7eb_0%,#d4d4d8_100%)] dark:bg-[radial-gradient(ellipse_at_top,#1e293b_0%,#09090b_100%)] p-2 sm:p-4 shadow-inner overflow-hidden">
+              {/* Floating Pan & Zoom Controls */}
+              <div className="absolute top-3 right-3 z-20 flex items-center gap-1 rounded-xl border border-zinc-300/80 dark:border-zinc-700/80 bg-white/85 dark:bg-zinc-900/85 backdrop-blur-md px-1.5 py-1 shadow-md text-[11px] font-mono">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setViewZoom((z) => Math.max(0.65, +(z - 0.15).toFixed(2)))
+                  }
+                  className="px-2 py-0.5 rounded-lg hover:bg-zinc-200/80 dark:hover:bg-zinc-800 font-bold cursor-pointer"
+                  title="ซูมออก"
                 >
+                  −
+                </button>
+                <span className="px-1.5 text-zinc-600 dark:text-zinc-300 min-w-[42px] text-center">
+                  {Math.round(viewZoom * 100)}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setViewZoom((z) => Math.min(2.0, +(z + 0.15).toFixed(2)))
+                  }
+                  className="px-2 py-0.5 rounded-lg hover:bg-zinc-200/80 dark:hover:bg-zinc-800 font-bold cursor-pointer"
+                  title="ซูมเข้า"
+                >
+                  +
+                </button>
+                {(viewZoom !== 1 || viewPan.x !== 0 || viewPan.y !== 0) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setViewZoom(1);
+                      setViewPan({ x: 0, y: 0 });
+                    }}
+                    className="ml-0.5 px-2 py-0.5 rounded-lg bg-zinc-200/70 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-[10px] font-sans font-semibold cursor-pointer"
+                  >
+                    รีเซ็ต
+                  </button>
+                )}
+              </div>
+
+              <svg
+                ref={svgRef}
+                viewBox={`${viewPan.x + (1070 - 1070 / viewZoom) / 2} ${viewPan.y + (440 - 440 / viewZoom) / 2} ${1070 / viewZoom} ${440 / viewZoom}`}
+                className={`w-full h-[360px] sm:h-[440px] lg:h-[470px] select-none overflow-visible touch-none ${
+                  activeDrag?.kind === "canvas-pan"
+                    ? "cursor-grabbing"
+                    : "cursor-grab"
+                }`}
+                onPointerDown={startCanvasPan}
+                xmlns="http://www.w3.org/2000/svg"
+              >
                   <defs>
                     {/* Workbench & Component Shadows */}
                     <filter id="boardShadow" x="-5%" y="-5%" width="110%" height="125%">
@@ -1583,16 +1839,19 @@ export default function CircuitPlayground() {
                     const wirePath = `M ${p1.x} ${p1.y - 3} Q ${mx} ${my} ${p2.x} ${p2.y - 3}`;
                     const shadowPath = `M ${p1.x} ${p1.y + 3} Q ${mx + 3} ${my + 16} ${p2.x} ${p2.y + 3}`;
                     const isSel = selectedId === w.id;
+                    const isWireDragging =
+                      activeDrag?.kind === "wire-body" &&
+                      activeDrag.targetId === w.id;
+                    const wireTransform = isWireDragging
+                      ? `translate(${activeDrag.dx || 0}, ${activeDrag.dy || 0})`
+                      : undefined;
 
                     return (
                       <g
                         key={w.id}
-                        className="cursor-pointer"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedId(w.id);
-                          setTool("select");
-                        }}
+                        transform={wireTransform}
+                        className="cursor-grab active:cursor-grabbing"
+                        onPointerDown={(e) => startWireBodyDrag(e, w)}
                       >
                         {/* Ground shadow on breadboard */}
                         <path
@@ -1686,48 +1945,59 @@ export default function CircuitPlayground() {
                       (Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180) / Math.PI;
                     const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
                     const isSel = selectedId === comp.id;
+                    const isCompDragging =
+                      activeDrag?.kind === "comp-body" &&
+                      activeDrag.targetId === comp.id;
+                    const compDragTransform = isCompDragging
+                      ? `translate(${activeDrag.dx || 0}, ${activeDrag.dy || 0})`
+                      : undefined;
 
-                    // 1. 3D 9V BATTERY / EXTERNAL DC POWER SUPPLY (Never covers breadboard holes!)
+                    // 1. 3D 9V BATTERY / EXTERNAL DC POWER SUPPLY (Freely Draggable Anywhere!)
                     if (comp.type === "power") {
+                      const customPos = batteryPositions[comp.id];
                       const parsedA = parseHoleId(comp.pinA);
                       const useLeftDock =
-                        parsedA.kind === "rail"
+                        Boolean(customPos) ||
+                        (parsedA.kind === "rail"
                           ? parsedA.col <= 8
-                          : parsedA.col <= 6;
+                          : parsedA.col <= 6);
 
                       if (useLeftDock) {
-                        const bx = 18;
-                        const by = 92;
+                        const bx = customPos?.x ?? 18;
+                        const by = customPos?.y ?? 92;
+                        const wireArchY = Math.min(by - 28, p1.y - 36);
                         return (
                           <g
                             key={comp.id}
                             className="cursor-grab active:cursor-grabbing"
-                            onPointerDown={(e) => startCompBodyDrag(e, comp)}
+                            onPointerDown={(e) =>
+                              startBatteryDrag(e, comp, bx, by)
+                            }
                           >
                             {/* Arched Red (+) & Black (−) Battery Snap Wires */}
                             <path
-                              d={`M ${bx + 36} ${by + 18} C ${bx + 36} 18, ${p1.x - 24} 16, ${p1.x} ${p1.y - 3}`}
+                              d={`M ${bx + 36} ${by + 18} C ${bx + 36} ${wireArchY + 2}, ${p1.x - 24} ${wireArchY}, ${p1.x} ${p1.y - 3}`}
                               fill="none"
                               stroke="rgba(0,0,0,0.22)"
                               strokeWidth="5.5"
                               strokeLinecap="round"
                             />
                             <path
-                              d={`M ${bx + 36} ${by + 16} C ${bx + 36} 16, ${p1.x - 24} 14, ${p1.x} ${p1.y - 3}`}
+                              d={`M ${bx + 36} ${by + 16} C ${bx + 36} ${wireArchY}, ${p1.x - 24} ${wireArchY - 2}, ${p1.x} ${p1.y - 3}`}
                               fill="none"
                               stroke="#ef4444"
                               strokeWidth="4.2"
                               strokeLinecap="round"
                             />
                             <path
-                              d={`M ${bx + 76} ${by + 18} C ${bx + 90} 26, ${p2.x - 26} 26, ${p2.x} ${p2.y - 3}`}
+                              d={`M ${bx + 76} ${by + 18} C ${bx + 90} ${wireArchY + 10}, ${p2.x - 26} ${wireArchY + 10}, ${p2.x} ${p2.y - 3}`}
                               fill="none"
                               stroke="rgba(0,0,0,0.22)"
                               strokeWidth="5.5"
                               strokeLinecap="round"
                             />
                             <path
-                              d={`M ${bx + 76} ${by + 16} C ${bx + 90} 24, ${p2.x - 26} 24, ${p2.x} ${p2.y - 3}`}
+                              d={`M ${bx + 76} ${by + 16} C ${bx + 90} ${wireArchY + 8}, ${p2.x - 26} ${wireArchY + 8}, ${p2.x} ${p2.y - 3}`}
                               fill="none"
                               stroke="#18181b"
                               strokeWidth="4.2"
@@ -1959,6 +2229,7 @@ export default function CircuitPlayground() {
                       return (
                         <g
                           key={comp.id}
+                          transform={compDragTransform}
                           className="cursor-grab active:cursor-grabbing"
                           onPointerDown={(e) => startCompBodyDrag(e, comp)}
                         >
@@ -2076,6 +2347,7 @@ export default function CircuitPlayground() {
                       return (
                         <g
                           key={comp.id}
+                          transform={compDragTransform}
                           className="cursor-grab active:cursor-grabbing"
                           onPointerDown={(e) => startCompBodyDrag(e, comp)}
                         >
@@ -2284,6 +2556,7 @@ export default function CircuitPlayground() {
                       return (
                         <g
                           key={comp.id}
+                          transform={compDragTransform}
                           className="cursor-grab active:cursor-grabbing"
                           onPointerDown={(e) => startCompBodyDrag(e, comp)}
                         >
@@ -2513,7 +2786,6 @@ export default function CircuitPlayground() {
                   })()}
                   </g>
                 </svg>
-              </div>
             </div>
 
             {/* Selected Component / Wire Inspector */}
