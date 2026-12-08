@@ -806,23 +806,36 @@ export default function ExamQuiz({ assignment, userId }: ExamQuizProps) {
                       
                       {assignment.questionMode === "CHOICE" && currentQuestion.choices ? (
                         <div className="grid grid-cols-2 gap-3 pt-2">
-                          {(currentQuestion.choices || currentQuestion.options || []).map((choice) => {
+                          {(currentQuestion.choices || currentQuestion.options || []).map((choice, idx) => {
                             const isSelected = userAnswer === choice;
+                            const choiceLetter = String.fromCharCode(65 + idx);
                             return (
-                              <Button
+                              <button
                                 key={choice}
                                 type="button"
-                                variant="outline"
                                 onClick={() => setUserAnswer(choice)}
-                                className={`min-h-14 text-sm font-mono font-bold rounded-xl border transition-all duration-200 cursor-pointer text-wrap h-auto py-2 ${
-                                  isSelected 
-                                    ? "bg-red-500/20 border-red-500 text-red-700 dark:text-red-200 shadow-[0_0_12px_rgba(239,68,68,0.2)]" 
-                                    : "bg-zinc-50/70 dark:bg-zinc-950/60 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-white dark:hover:bg-zinc-900 hover:text-zinc-900 dark:hover:text-zinc-100"
-                                }`}
                                 disabled={!isImageLoaded}
+                                aria-pressed={isSelected}
+                                className={`relative min-h-14 px-3.5 py-2.5 text-sm font-mono font-bold rounded-xl border-2 transition-all duration-150 cursor-pointer flex items-center justify-between gap-2 text-left disabled:opacity-50 ${
+                                  isSelected
+                                    ? "bg-indigo-600 border-indigo-400 text-white ring-2 ring-indigo-500/40 shadow-lg shadow-indigo-500/25 scale-[1.01]"
+                                    : "bg-zinc-50 dark:bg-zinc-900/80 border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 hover:border-indigo-400/60 hover:bg-indigo-500/5"
+                                }`}
                               >
-                                {choice}
-                              </Button>
+                                <span
+                                  className={`size-6 rounded-lg text-[11px] font-sans font-extrabold flex items-center justify-center shrink-0 ${
+                                    isSelected
+                                      ? "bg-white/20 text-white"
+                                      : "bg-zinc-200/80 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400"
+                                  }`}
+                                >
+                                  {choiceLetter}
+                                </span>
+                                <span className="flex-1 text-center text-wrap">{choice}</span>
+                                <span className="size-4 shrink-0 flex items-center justify-center">
+                                  {isSelected && <CheckCircle2 className="size-4 text-white" />}
+                                </span>
+                              </button>
                             );
                           })}
                         </div>
