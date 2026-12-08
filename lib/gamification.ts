@@ -4,7 +4,8 @@ export type BadgeCategory =
   | "accuracy"
   | "mastery"
   | "exam"
-  | "dedication";
+  | "dedication"
+  | "supporter";
 
 export interface BadgeConfig {
   name: string;
@@ -53,6 +54,7 @@ export const BADGE_CATEGORY_LABELS: Record<BadgeCategory, string> = {
   mastery: "ความเชี่ยวชาญ",
   exam: "โหมดสอบ",
   dedication: "ความขยัน",
+  supporter: "ผู้สนับสนุน",
 };
 
 export const BADGES: Record<string, BadgeConfig> = {
@@ -220,5 +222,27 @@ export const BADGES: Record<string, BadgeConfig> = {
       "bg-amber-100 text-amber-800 dark:bg-amber-500/25 dark:text-amber-200 border-amber-400 dark:border-amber-400/50",
     glowClass: "from-amber-400/30 to-yellow-500/10",
     description: "ได้คะแนนเต็ม 100% สะสมครบ 5 ชุด",
+  },
+  SUPPORTER: {
+    name: "Lab Supporter",
+    nameTh: "ผู้สนับสนุนแลป",
+    icon: "☕",
+    rarity: "rare",
+    category: "supporter",
+    colorClass:
+      "bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-300 border-pink-300 dark:border-pink-500/40",
+    glowClass: "from-pink-500/25 to-rose-500/5",
+    description: "ร่วมโดเนทสนับสนุนค่าเซิร์ฟเวอร์และพัฒนา Practice-Lab",
+  },
+  PATRON_LEGEND: {
+    name: "Lab Patron",
+    nameTh: "ผู้สนับสนุนระดับตำนาน",
+    icon: "💖",
+    rarity: "legendary",
+    category: "supporter",
+    colorClass:
+      "bg-rose-100 text-rose-800 dark:bg-rose-500/25 dark:text-rose-200 border-rose-400 dark:border-rose-400/50",
+    glowClass: "from-rose-500/30 to-amber-500/10",
+    description: "ร่วมสนับสนุนพัฒนา Practice-Lab ยอดตั้งแต่ 199 บาทขึ้นไป",
   },
 };

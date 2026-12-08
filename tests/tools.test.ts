@@ -7,6 +7,11 @@ import {
   calcVoltageDivider,
   findStandardE24Resistor,
 } from "../lib/electronicsTools.ts";
+import {
+  generatePromptPayPayload,
+  crc16CcittFalse,
+  formatPromptPayDisplay,
+} from "../lib/promptpay.ts";
 
 test("Ohm's Law solves all 6 input pairs accurately", () => {
   // Reference: V=12V, I=0.5A, R=24Ω, P=6W
@@ -73,4 +78,20 @@ test("E24 matcher produces accurate 4-band colors", () => {
   assert.ok(m);
   assert.equal(m.ohms, 4700);
   assert.deepEqual(m.bands, ["yellow", "purple", "red", "gold"]);
+});
+
+test("PromptPay EMVCo QR payload generates valid tags and CRC-16 checksum", () => {
+  const payload = generatePromptPayPayload("081-234-5678", 59);
+  assert.ok(payload, "Payload should be generated for 10-digit Thai mobile");
+  assert.ok(payload.startsWith("000201010212"), "Dynamic QR header expected");
+  assert.ok(payload.includes("A00000067701011101130066812345678"), "Mobile TLV expected");
+  assert.ok(payload.includes("5802TH5303764540559.00"), "THB + 59.00 amount expected");
+  const withoutCrc = payload.slice(0, -4);
+  const actualCrc = payload.slice(-4);
+  assert.equal(actualCrc, crc16CcittFalse(withoutCrc));
+
+  const staticPayload = generatePromptPayPayload("0812345678");
+  assert.ok(staticPayload?.startsWith("000201010211"), "Static QR header expected");
+  assert.equal(formatPromptPayDisplay("0812345678"), "081-234-5678");
+  assert.equal(generatePromptPayPayload("invalid"), null);
 });

@@ -26,6 +26,7 @@ import {
   Settings,
   Cpu,
   Bug,
+  Heart,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -681,6 +682,11 @@ export default function AppLayout({
     {
       label: "ช่วยเหลือ (Support)",
       items: [
+        {
+          href: "/donate",
+          label: "สนับสนุนผู้พัฒนา",
+          icon: Heart,
+        },
         {
           href: "/report-bug",
           label: "แจ้งปัญหา / Bug",
