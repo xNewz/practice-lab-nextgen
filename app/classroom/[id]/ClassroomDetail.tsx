@@ -42,7 +42,13 @@ import {
   Activity,
   AlertTriangle,
   X,
-  Trophy
+  Trophy,
+  Info,
+  Pencil,
+  Maximize2,
+  ClipboardList,
+  Link2,
+  Sparkles,
 } from "lucide-react";
 import { StudentStatsModal } from "@/components/StudentStatsModal";
 import { LeaderboardTab } from "./LeaderboardTab";
@@ -90,7 +96,9 @@ export default function ClassroomDetail({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  const [activeTab, setActiveTab] = useState(user.role === "TEACHER" || user.role === "ADMIN" ? "dashboard" : "assignments");
+  const [activeTab, setActiveTab] = useState("stream");
+  const [showBannerInfo, setShowBannerInfo] = useState(false);
+  const [assignmentFilter, setAssignmentFilter] = useState<"ALL" | "QUIZ" | "EXAM">("ALL");
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [isExamMode, setIsExamMode] = useState(false);
   const [assignmentType, setAssignmentType] = useState("RESISTOR");
@@ -365,75 +373,116 @@ export default function ClassroomDetail({
       .sort((a, b) => b.totalWrong - a.totalWrong);
   }, [analyzingAssignment, submissions]);
 
+  const isStaff = user.role === "TEACHER" || user.role === "ADMIN";
+
+  // Upcoming assignments for the "เร็วๆ นี้" left sidebar card
+  const upcomingAssignments = React.useMemo(() => {
+    const now = new Date();
+    return assignments
+      .filter((a) => {
+        if (!a.dueDate) return false;
+        const due = new Date(a.dueDate);
+        if (due <= now) return false;
+        if (user.role === "LEARNER") {
+          const submitted = submissions.some(
+            (s) => s.assignmentId === a.id && s.studentId === user.id
+          );
+          if (submitted) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
+      .slice(0, 3);
+  }, [assignments, submissions, user.id, user.role]);
+
+  const filteredAssignments = React.useMemo(() => {
+    if (assignmentFilter === "EXAM") return assignments.filter((a) => a.isExam);
+    if (assignmentFilter === "QUIZ") return assignments.filter((a) => !a.isExam);
+    return assignments;
+  }, [assignments, assignmentFilter]);
+
+  const completedCountForLearner = React.useMemo(() => {
+    if (isStaff) return 0;
+    return assignments.filter((a) =>
+      submissions.some((s) => s.assignmentId === a.id && s.studentId === user.id)
+    ).length;
+  }, [assignments, submissions, user.id, isStaff]);
+
+  const navTabs = [
+    { id: "stream", label: "ฟอรัม" },
+    { id: "assignments", label: "งานของชั้นเรียน" },
+    { id: "people", label: "บุคคล" },
+    ...(isStaff ? [{ id: "grades", label: "คะแนน" }] : []),
+    { id: "leaderboard", label: "กระดานผู้นำ" },
+  ];
+
   return (
-    <div className="min-h-screen lg:min-h-full bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-zinc-900 via-zinc-950 to-black text-zinc-900 dark:text-zinc-100 py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto space-y-6">
+    <div className="min-h-screen lg:min-h-full bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 pb-14">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full gap-0">
+        {/* Google Classroom-style Top Sub-Header Bar */}
+        <div className="w-full sticky top-12 z-20 border-b border-zinc-200 dark:border-zinc-800/90 bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md">
+          <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3">
+            {/* Underline Tabs */}
+            <TabsList
+              variant="line"
+              className="h-12 p-0 gap-1 sm:gap-2 rounded-none overflow-x-auto no-scrollbar bg-transparent"
+            >
+              {navTabs.map((tab) => (
+                <TabsTrigger
+                  key={tab.id}
+                  value={tab.id}
+                  className="h-12 px-3 sm:px-4 rounded-none text-xs sm:text-sm font-semibold text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 data-active:text-indigo-600 dark:data-active:text-indigo-400 after:bg-indigo-500 after:h-[2.5px] group-data-horizontal/tabs:after:bottom-0 cursor-pointer whitespace-nowrap"
+                >
+                  {tab.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
 
-        {/* Breadcrumbs */}
-        <div className="flex items-center gap-1.5 text-xs text-zinc-500">
-          <Link href="/classroom" className="hover:text-zinc-700 dark:hover:text-zinc-300">ห้องเรียน</Link>
-          <ChevronRight className="size-3" />
-          <span className="text-zinc-700 dark:text-zinc-300 truncate max-w-[200px]">{classroom.name}</span>
-        </div>
-
-        {/* Classroom Header Banner */}
-        <div className="relative bg-white/60 dark:bg-zinc-900/60 p-6 sm:p-8 rounded-2xl border border-zinc-850 backdrop-blur-md">
-          <div className="absolute top-0 right-0 -translate-y-12 translate-x-12 size-40 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none"></div>
-
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-2">
-              <h1 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-zinc-100 tracking-tight font-heading">
-                {classroom.name}
-              </h1>
-              <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 max-w-xl">
-                {classroom.description || "ไม่มีคำอธิบายห้องเรียน"}
-              </p>
-              <div className="flex items-center gap-1.5 text-xs text-zinc-500 pt-1">
-                <span>ผู้สอน: <span className="font-semibold text-zinc-700 dark:text-zinc-300">{classroom.teacher.name}</span></span>
-                <span>•</span>
-                <span>รหัสเข้าชั้นเรียน: <span className="font-mono font-bold text-indigo-400">{classroom.code}</span></span>
-              </div>
-            </div>
-
-            {/* Invite Controls */}
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {/* Right Quick Action Icons (matching Classroom top-right icons) */}
+            <div className="flex items-center gap-1 shrink-0">
               <Button
                 onClick={handleCopyCode}
-                variant="outline"
-                size="sm"
-                className="h-9 px-3 border-zinc-850 bg-white/50 dark:bg-zinc-900/50 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold rounded-lg gap-1.5 cursor-pointer"
+                variant="ghost"
+                size="icon"
+                className="size-9 rounded-full text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                title={copiedCode ? "คัดลอกรหัสแล้ว!" : `คัดลอกรหัสชั้นเรียน (${classroom.code})`}
               >
-                {copiedCode ? <Check className="size-3.5 text-emerald-400" /> : <Copy className="size-3.5" />}
-                <span>คัดลอกรหัส</span>
+                {copiedCode ? (
+                  <Check className="size-4 text-emerald-500" />
+                ) : (
+                  <Copy className="size-4" />
+                )}
               </Button>
 
               <Button
                 onClick={() => setShowQrModal(true)}
-                variant="outline"
-                size="sm"
-                className="h-9 px-3 border-zinc-850 bg-white/50 dark:bg-zinc-900/50 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-semibold rounded-lg gap-1.5 cursor-pointer"
+                variant="ghost"
+                size="icon"
+                className="size-9 rounded-full text-zinc-500 dark:text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                title="แสดง QR Code เข้าชั้นเรียน"
               >
-                <QrCode className="size-3.5 text-indigo-400" />
-                <span>แสดง QR Code</span>
+                <QrCode className="size-4" />
               </Button>
 
-              {(user.role === "TEACHER" || user.role === "ADMIN") && (
+              {isStaff && (
                 <div className="relative">
                   <Button
                     onClick={() => setShowSettingsDropdown(!showSettingsDropdown)}
-                    variant="outline"
-                    size="sm"
-                    className="h-9 w-9 p-0 border-zinc-850 bg-white/50 dark:bg-zinc-900/50 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg flex items-center justify-center cursor-pointer"
+                    variant="ghost"
+                    size="icon"
+                    className="size-9 rounded-full text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+                    title="ตั้งค่าชั้นเรียน"
                   >
-                    <MoreVertical className="size-4 text-zinc-500 dark:text-zinc-400" />
+                    <Settings className="size-4" />
                   </Button>
 
                   {showSettingsDropdown && (
                     <>
-                      {/* Overlay to handle click outside */}
-                      <div className="fixed inset-0 z-10" onClick={() => setShowSettingsDropdown(false)}></div>
-
-                      <div className="absolute right-0 mt-2 w-44 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-1.5 shadow-2xl z-20 animate-[slideDown_0.15s_ease-out]">
+                      <div
+                        className="fixed inset-0 z-10"
+                        onClick={() => setShowSettingsDropdown(false)}
+                      />
+                      <div className="absolute right-0 mt-2 w-48 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-1.5 shadow-2xl z-20 animate-[slideDown_0.15s_ease-out]">
                         <button
                           type="button"
                           onClick={() => {
@@ -441,12 +490,12 @@ export default function ClassroomDetail({
                             setShowEditModal(true);
                             setShowSettingsDropdown(false);
                           }}
-                          className="w-full text-left px-3 py-2 text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-white/85 dark:hover:bg-zinc-900/85 rounded-lg flex items-center gap-2 cursor-pointer transition-colors"
+                          className="w-full text-left px-3 py-2 text-xs font-semibold text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg flex items-center gap-2 cursor-pointer transition-colors"
                         >
-                          <Settings className="size-3.5 text-zinc-500 dark:text-zinc-450" />
-                          <span>แก้ไขห้องเรียน</span>
+                          <Pencil className="size-3.5 text-zinc-500" />
+                          <span>แก้ไขข้อมูลชั้นเรียน</span>
                         </button>
-                        <div className="h-px bg-zinc-850 my-1"></div>
+                        <div className="h-px bg-zinc-200 dark:bg-zinc-800 my-1" />
                         <button
                           type="button"
                           onClick={() => {
@@ -455,10 +504,10 @@ export default function ClassroomDetail({
                             setShowDeleteModal(true);
                             setShowSettingsDropdown(false);
                           }}
-                          className="w-full text-left px-3 py-2 text-xs font-semibold text-red-400 hover:text-red-300 hover:bg-red-500/5 rounded-lg flex items-center gap-2 cursor-pointer transition-colors"
+                          className="w-full text-left px-3 py-2 text-xs font-semibold text-red-500 hover:bg-red-500/10 rounded-lg flex items-center gap-2 cursor-pointer transition-colors"
                         >
                           <Trash2 className="size-3.5" />
-                          <span>ลบห้องเรียน</span>
+                          <span>ลบชั้นเรียน</span>
                         </button>
                       </div>
                     </>
@@ -469,197 +518,539 @@ export default function ClassroomDetail({
           </div>
         </div>
 
-        {/* Tab Controls */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className={`bg-zinc-50 dark:bg-zinc-950 border border-zinc-850 p-1 rounded-xl h-11 w-full ${user.role === "TEACHER" || user.role === "ADMIN" ? "sm:w-[450px]" : "sm:w-[320px]"}`}>
-            {(user.role === "TEACHER" || user.role === "ADMIN") && (
-              <TabsTrigger value="dashboard" className="text-xs h-9 rounded-lg flex-1 cursor-pointer gap-1.5">
-                <PieChart className="size-3.5" />
-                <span>ภาพรวม (Dashboard)</span>
-              </TabsTrigger>
-            )}
-            <TabsTrigger value="assignments" className="text-xs h-9 rounded-lg flex-1 cursor-pointer gap-1.5">
-              <BookOpen className="size-3.5" />
-              <span>แบบฝึกหัด</span>
-            </TabsTrigger>
-            <TabsTrigger value="members" className="text-xs h-9 rounded-lg flex-1 cursor-pointer gap-1.5">
-              <Users className="size-3.5" />
-              <span>{user.role === "TEACHER" || user.role === "ADMIN" ? "สมุดคะแนน" : "รายชื่อเพื่อน"}</span>
-            </TabsTrigger>
-            <TabsTrigger value="leaderboard" className="text-xs h-9 rounded-lg flex-1 cursor-pointer gap-1.5">
-              <Trophy className="size-3.5" />
-              <span>กระดานผู้นำ</span>
-            </TabsTrigger>
-          </TabsList>
+        {/* Main Content Container */}
+        <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-6">
+          {/* ========================================================== */}
+          {/* TAB 1: ฟอรัม (STREAM) — Google Classroom Layout            */}
+          {/* ========================================================== */}
+          <TabsContent value="stream" className="w-full space-y-6 outline-none mt-0">
+            {/* Classroom Hero Banner */}
+            <div className="relative overflow-hidden rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-gradient-to-br from-zinc-900 via-indigo-950 to-zinc-950 text-white shadow-sm">
+              {/* Subtle Electronics Vector Art on the right (matching Classroom banner vibe) */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 420 200"
+                className="pointer-events-none absolute right-0 top-0 h-full w-auto opacity-25 sm:opacity-35 select-none"
+                fill="none"
+              >
+                <circle cx="340" cy="45" r="78" fill="url(#crGlow)" />
+                {/* Circuit traces */}
+                <path
+                  d="M40 155 H130 L155 130 H230 M190 130 V90 L215 65 H310 M265 155 H360"
+                  stroke="#818cf8"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+                <circle cx="130" cy="155" r="4" fill="#a5b4fc" />
+                <circle cx="230" cy="130" r="4" fill="#fbbf24" />
+                <circle cx="310" cy="65" r="4" fill="#34d399" />
+                {/* Stylized Resistor */}
+                <rect x="245" y="102" width="110" height="36" rx="14" fill="#27272a" stroke="#6366f1" strokeWidth="2" />
+                <rect x="266" y="103" width="9" height="34" fill="#f59e0b" />
+                <rect x="284" y="103" width="9" height="34" fill="#8b5cf6" />
+                <rect x="302" y="103" width="9" height="34" fill="#ef4444" />
+                <rect x="328" y="103" width="9" height="34" fill="#eab308" />
+                <line x1="215" y1="120" x2="245" y2="120" stroke="#94a3b8" strokeWidth="3" />
+                <line x1="355" y1="120" x2="390" y2="120" stroke="#94a3b8" strokeWidth="3" />
+                {/* Oscilloscope sine wave */}
+                <path
+                  d="M120 55 Q140 20 160 55 T200 55 T240 55"
+                  stroke="#34d399"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  opacity="0.7"
+                />
+                <defs>
+                  <radialGradient id="crGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(340 45) rotate(90) scale(78)">
+                    <stop stopColor="#6366f1" stopOpacity="0.6" />
+                    <stop offset="1" stopColor="#6366f1" stopOpacity="0" />
+                  </radialGradient>
+                </defs>
+              </svg>
 
-          {/* TAB: DASHBOARD (Teacher Only) */}
-          {(user.role === "TEACHER" || user.role === "ADMIN") && (
-            <TabsContent value="dashboard" className="space-y-4 outline-none">
+              <div className="relative z-10 flex flex-col justify-between min-h-[180px] sm:min-h-[210px] p-6 sm:p-8">
+                {/* Top Breadcrumb Pill */}
+                <div className="flex items-center justify-between gap-2">
+                  <Link
+                    href="/classroom"
+                    className="inline-flex items-center gap-1.5 text-[11px] font-medium text-zinc-300/80 hover:text-white transition-colors"
+                  >
+                    <span>ห้องเรียนทั้งหมด</span>
+                    <ChevronRight className="size-3" />
+                    <span className="text-white/95 truncate max-w-[200px]">{classroom.name}</span>
+                  </Link>
+                </div>
 
-              {/* Top Stats Cards */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <Card className="bg-white/60 dark:bg-zinc-900/60 border-zinc-850 p-4 flex flex-col justify-center rounded-xl shadow-sm">
-                  <div className="text-zinc-500 text-[10px] font-bold uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                    <Users className="size-3" /> จำนวนผู้เรียน
+                {/* Bottom Title + Action Circles */}
+                <div className="flex items-end justify-between gap-4 pt-8">
+                  <div className="space-y-1.5 min-w-0">
+                    <h1 className="text-2xl sm:text-4xl font-black tracking-tight font-heading text-white leading-tight truncate">
+                      {classroom.name}
+                    </h1>
+                    <p className="text-xs sm:text-sm text-zinc-200/85 line-clamp-1 max-w-xl">
+                      {classroom.description || `ผู้สอน: ${classroom.teacher.name}`}
+                    </p>
                   </div>
-                  <div className="text-2xl font-black text-zinc-900 dark:text-zinc-100">
-                    {enrollments.length} <span className="text-sm text-zinc-500 font-medium">คน</span>
+
+                  {/* Bottom-Right Circle Buttons (Pencil & Info like Google Classroom) */}
+                  <div className="flex items-center gap-2 shrink-0">
+                    {isStaff && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setError(null);
+                          setShowEditModal(true);
+                        }}
+                        className="size-9 rounded-full bg-white/15 hover:bg-white/25 text-white backdrop-blur-md border border-white/20 flex items-center justify-center transition-colors cursor-pointer"
+                        title="แก้ไขข้อมูลชั้นเรียน"
+                      >
+                        <Pencil className="size-4" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setShowBannerInfo(!showBannerInfo)}
+                      className={`size-9 rounded-full backdrop-blur-md border flex items-center justify-center transition-colors cursor-pointer ${
+                        showBannerInfo
+                          ? "bg-white text-zinc-900 border-white"
+                          : "bg-white/15 hover:bg-white/25 text-white border-white/20"
+                      }`}
+                      title="รายละเอียดชั้นเรียน"
+                    >
+                      <Info className="size-4" />
+                    </button>
                   </div>
-                </Card>
-                <Card className="bg-white/60 dark:bg-zinc-900/60 border-zinc-850 p-4 flex flex-col justify-center rounded-xl shadow-sm">
-                  <div className="text-zinc-500 text-[10px] font-bold uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                    <BookOpen className="size-3" /> แบบฝึกหัดทั้งหมด
-                  </div>
-                  <div className="text-2xl font-black text-zinc-900 dark:text-zinc-100">
-                    {assignments.length} <span className="text-sm text-zinc-500 font-medium">ชุด</span>
-                  </div>
-                </Card>
-                <Card className="bg-emerald-500/5 border-emerald-500/20 p-4 flex flex-col justify-center rounded-xl shadow-sm">
-                  <div className="text-emerald-500/70 text-[10px] font-bold uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                    <Activity className="size-3" /> อัตราการส่งงาน
-                  </div>
-                  <div className="text-2xl font-black text-emerald-400">
-                    {overallSubmissionRate}%
-                  </div>
-                </Card>
-                <Card className="bg-indigo-500/5 border-indigo-500/20 p-4 flex flex-col justify-center rounded-xl shadow-sm">
-                  <div className="text-indigo-500/70 text-[10px] font-bold uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                    <BarChart className="size-3" /> คะแนนเฉลี่ยรวม
-                  </div>
-                  <div className="text-2xl font-black text-indigo-400">
-                    {overallAvgPercent}%
-                  </div>
-                </Card>
+                </div>
               </div>
 
-              {/* Main Charts & Analysis Grid */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-                {/* Left: Bar Chart */}
-                <Card className="lg:col-span-2 bg-white/40 dark:bg-zinc-900/40 border-zinc-850 rounded-xl overflow-hidden flex flex-col shadow-sm">
-                  <CardHeader className="border-b border-zinc-850 pb-4">
-                    <CardTitle className="text-sm font-bold text-zinc-800 dark:text-zinc-200">กราฟคะแนนเฉลี่ยแยกตามแบบฝึกหัด</CardTitle>
-                    <CardDescription className="text-xs text-zinc-500 dark:text-zinc-400">
-                      แสดงเป็นเปอร์เซ็นต์คะแนนเฉลี่ยของทั้งชั้นเรียน
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="p-5 pt-6 flex-1 min-h-[250px]">
-                    {dashboardData.length === 0 ? (
-                      <div className="h-full flex items-center justify-center text-zinc-500 text-xs">
-                        ยังไม่มีข้อมูลการมอบหมายงาน
+              {/* Expandable Banner Info Drawer */}
+              {showBannerInfo && (
+                <div className="relative z-10 border-t border-white/15 bg-black/35 backdrop-blur-md px-6 sm:px-8 py-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                  <div>
+                    <div className="text-zinc-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                      อาจารย์ผู้สอน
+                    </div>
+                    <div className="font-semibold text-white">{classroom.teacher.name}</div>
+                  </div>
+                  <div>
+                    <div className="text-zinc-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                      รหัสชั้นเรียน
+                    </div>
+                    <div className="font-mono font-bold text-indigo-300">{classroom.code}</div>
+                  </div>
+                  <div>
+                    <div className="text-zinc-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                      สมาชิก & งาน
+                    </div>
+                    <div className="font-semibold text-white">
+                      {enrollments.length} ผู้เรียน • {assignments.length} งาน
+                    </div>
+                  </div>
+                  {classroom.description && (
+                    <div className="sm:col-span-3 pt-2 border-t border-white/10">
+                      <div className="text-zinc-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">
+                        คำอธิบายชั้นเรียน
                       </div>
-                    ) : (
-                      <ResponsiveContainer width="100%" height="100%">
-                        <RechartsBarChart data={dashboardData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#27272a" vertical={false} />
-                          <XAxis dataKey="name" stroke="#52525b" fontSize={10} tickLine={false} axisLine={false} />
-                          <YAxis stroke="#52525b" fontSize={10} tickLine={false} axisLine={false} domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(val) => `${val}%`} />
-                          <RechartsTooltip
-                            cursor={{ fill: '#27272a', opacity: 0.4 }}
-                            content={({ active, payload }) => {
-                              if (active && payload && payload.length) {
-                                const data = payload[0].payload;
-                                return (
-                                  <div className="bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 shadow-xl rounded-lg p-3 text-xs">
-                                    <div className="font-bold text-zinc-800 dark:text-zinc-200 mb-2">{data.fullTitle}</div>
-                                    <div className="flex justify-between gap-4 mb-1">
-                                      <span className="text-zinc-500 dark:text-zinc-400">ส่งแล้ว:</span>
-                                      <span className="text-zinc-800 dark:text-zinc-200">{data.submissions} / {data.totalEnrolled} คน</span>
-                                    </div>
-                                    <div className="flex justify-between gap-4">
-                                      <span className="text-zinc-500 dark:text-zinc-400">คะแนนเฉลี่ย:</span>
-                                      <span className="font-bold text-indigo-400">{data.avgPercent}%</span>
-                                    </div>
-                                  </div>
-                                );
-                              }
-                              return null;
-                            }}
-                          />
-                          <Bar dataKey="avgPercent" fill="#818cf8" radius={[4, 4, 0, 0]} maxBarSize={50} animationDuration={1000} />
-                        </RechartsBarChart>
-                      </ResponsiveContainer>
+                      <p className="text-zinc-200 leading-relaxed">{classroom.description}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Google Classroom 2-Column Stream Body */}
+            <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-6 items-start">
+              {/* LEFT RAIL: รหัสชั้นเรียน + เร็วๆ นี้ */}
+              <div className="space-y-4">
+                {/* Class Code Card */}
+                <Card className="bg-white dark:bg-zinc-900/70 border-zinc-200 dark:border-zinc-800 rounded-xl shadow-xs py-0 gap-0">
+                  <CardContent className="p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                        รหัสชั้นเรียน
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleCopyLink}
+                        className="size-7 rounded-lg flex items-center justify-center text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                        title={copiedLink ? "คัดลอกลิงก์เชิญแล้ว!" : "คัดลอกลิงก์เชิญเข้าห้องเรียน"}
+                      >
+                        {copiedLink ? (
+                          <Check className="size-3.5 text-emerald-500" />
+                        ) : (
+                          <Link2 className="size-3.5" />
+                        )}
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={handleCopyCode}
+                        className="font-mono text-2xl font-black tracking-wider text-indigo-600 dark:text-indigo-400 hover:opacity-80 transition-opacity cursor-pointer text-left"
+                        title="คลิกเพื่อคัดลอกรหัส"
+                      >
+                        {classroom.code}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowQrModal(true)}
+                        className="size-8 rounded-lg flex items-center justify-center text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 transition-colors cursor-pointer shrink-0"
+                        title="ขยายรหัส / แสดง QR Code"
+                      >
+                        <Maximize2 className="size-4" />
+                      </button>
+                    </div>
+
+                    {copiedCode && (
+                      <div className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                        คัดลอกรหัสแล้ว
+                      </div>
                     )}
                   </CardContent>
                 </Card>
 
-                {/* Right: Common Mistakes */}
-                <Card className="bg-white/40 dark:bg-zinc-900/40 border-zinc-850 rounded-xl overflow-hidden shadow-sm flex flex-col py-0 gap-0">
-                  <CardHeader className="border-b border-zinc-850 pt-4 pb-4 bg-red-500/5">
-                    <CardTitle className="text-sm font-bold text-red-400 flex items-center gap-2">
-                      <AlertTriangle className="size-4" /> ข้อผิดพลาดที่พบบ่อย
-                    </CardTitle>
-                    <CardDescription className="text-xs text-red-400/70">
-                      ค่าตัวต้านทานที่ผู้เรียนมักตอบผิดมากที่สุด
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="p-0 flex-1">
-                    {commonMistakes.length === 0 ? (
-                      <div className="h-full flex flex-col items-center justify-center p-8 text-center text-zinc-500">
-                        <CheckCircle2 className="size-8 text-emerald-500/30 mb-2" />
-                        <span className="text-xs">ยังไม่พบข้อมูลข้อผิดพลาด<br />หรือนักเรียนยังไม่ได้ทำแบบสอบถาม</span>
-                      </div>
+                {/* Upcoming Card ("เร็วๆ นี้") */}
+                <Card className="bg-white dark:bg-zinc-900/70 border-zinc-200 dark:border-zinc-800 rounded-xl shadow-xs py-0 gap-0">
+                  <CardContent className="p-4 space-y-3">
+                    <div className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
+                      เร็วๆ นี้
+                    </div>
+
+                    {upcomingAssignments.length === 0 ? (
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                        ไม่มีงานที่ครบกำหนดเร็วๆ นี้
+                      </p>
                     ) : (
-                      <div className="divide-y divide-zinc-850 text-xs">
-                        {commonMistakes.map((mistake, idx) => (
-                          <div key={mistake.formatted} className="p-4 flex items-center justify-between hover:bg-white/50 dark:hover:bg-zinc-900/50">
-                            <div className="space-y-1.5">
-                              <div className="font-bold text-zinc-800 dark:text-zinc-200 font-mono text-sm">
-                                {mistake.formatted}
-                              </div>
-                              <div className="flex gap-1">
-                                {mistake.colors.map((color, cIdx) => {
-                                  const hex = COLOR_MAP[color.toLowerCase()]?.hex || "#3f3f46";
-                                  const thName = COLOR_MAP[color.toLowerCase()]?.nameTh || color;
-                                  return (
-                                    <div
-                                      key={cIdx}
-                                      className="w-3.5 h-3.5 rounded-full border border-zinc-200 dark:border-zinc-900 shadow-sm"
-                                      style={{ backgroundColor: hex }}
-                                      title={thName}
-                                    />
-                                  );
-                                })}
-                              </div>
+                      <div className="space-y-2.5">
+                        {upcomingAssignments.map((asg) => (
+                          <div key={asg.id} className="space-y-0.5">
+                            <div className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">
+                              ครบกำหนด{" "}
+                              {new Date(asg.dueDate).toLocaleDateString("th-TH", {
+                                day: "numeric",
+                                month: "short",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}{" "}
+                              น.
                             </div>
-                            <div className="text-right">
-                              <div className="text-red-400 font-bold">{mistake.count} ครั้ง</div>
-                              <div className="text-[9px] text-zinc-500">ที่ตอบผิด</div>
-                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setActiveTab("assignments")}
+                              className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:text-indigo-600 dark:hover:text-indigo-400 line-clamp-1 text-left cursor-pointer transition-colors"
+                            >
+                              {asg.title}
+                            </button>
                           </div>
                         ))}
                       </div>
                     )}
+
+                    <div className="pt-1 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("assignments")}
+                        className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                      >
+                        ดูทั้งหมด
+                      </button>
+                    </div>
                   </CardContent>
                 </Card>
               </div>
-            </TabsContent>
-          )}
 
-          {/* TAB 1: ASSIGNMENTS */}
-          <TabsContent value="assignments" className="space-y-4 outline-none">
+              {/* RIGHT STREAM COLUMN */}
+              <div className="space-y-4 min-w-0">
+                {/* Action Pill Bar (matching Google Classroom "ประกาศใหม่" bar) */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {user.role === "TEACHER" && (
+                      <Button
+                        onClick={() => {
+                          setError(null);
+                          setShowAssignModal(true);
+                        }}
+                        className="h-9 px-4 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs gap-1.5 cursor-pointer shadow-xs"
+                      >
+                        <Plus className="size-4 stroke-[2.5px]" />
+                        <span>มอบหมายงานใหม่</span>
+                      </Button>
+                    )}
 
-            {/* Header section with Create button for teacher */}
-            <div className="flex justify-between items-center pb-2">
-              <h2 className="text-sm font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
-                แบบฝึกหัดทั้งหมด ({assignments.length})
-              </h2>
+                    {isStaff ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setActiveTab("grades")}
+                        className="h-9 px-3.5 rounded-full text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 gap-1.5 cursor-pointer"
+                      >
+                        <PieChart className="size-3.5" />
+                        <span>ดูสถิติ & คะแนน ({overallAvgPercent}%)</span>
+                      </Button>
+                    ) : (
+                      <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+                        <CheckCircle2 className="size-3.5 text-emerald-500" />
+                        <span>
+                          ส่งงานแล้ว {completedCountForLearner} / {assignments.length} ชุด
+                        </span>
+                      </div>
+                    )}
+                  </div>
 
-              {user.role === "TEACHER" && (
-                <Button
-                  onClick={() => { setError(null); setShowAssignModal(true); }}
-                  className="h-9 px-3.5 bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs rounded-lg gap-1.5 cursor-pointer shadow-md"
-                >
-                  <Plus className="size-4 text-primary-foreground stroke-[3px]" />
-                  <span>มอบหมายงาน</span>
-                </Button>
-              )}
+                  {isStaff && (
+                    <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                      ผู้เรียน {enrollments.length} คน • ส่งงานแล้ว {overallSubmissionRate}%
+                    </div>
+                  )}
+                </div>
+
+                {/* Stream Feed Cards */}
+                {assignments.length === 0 ? (
+                  <Card className="bg-white dark:bg-zinc-900/70 border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-xs">
+                    <CardContent className="p-8 sm:p-10 flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
+                      <div className="size-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center shrink-0">
+                        <Sparkles className="size-8 text-indigo-500" />
+                      </div>
+                      <div className="space-y-2 flex-1">
+                        <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+                          นี่คือส่วนฟอรัมของชั้นเรียน
+                        </h3>
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed max-w-md">
+                          {user.role === "TEACHER"
+                            ? "เมื่อคุณมอบหมายแบบฝึกหัดหรือเปิดโหมดสอบ งานจะแสดงบนฟอรัมนี้อัตโนมัติเพื่อให้นักเรียนเข้าทำได้ทันที"
+                            : "แบบฝึกหัดและแบบทดสอบใหม่ที่อาจารย์มอบหมายจะแสดงที่นี่โดยอัตโนมัติ"}
+                        </p>
+                        {user.role === "TEACHER" && (
+                          <div className="pt-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setError(null);
+                                setShowAssignModal(true);
+                              }}
+                              className="h-9 px-4 rounded-full border-zinc-300 dark:border-zinc-700 text-xs font-semibold gap-1.5 cursor-pointer"
+                            >
+                              <Plus className="size-3.5" />
+                              <span>สร้างแบบฝึกหัดชุดแรก</span>
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="space-y-3">
+                    {assignments.map((assignment) => {
+                      const subCount = getSubmissionsForAssignment(assignment.id);
+                      const mySub =
+                        user.role === "LEARNER"
+                          ? subCount.find((s) => s.studentId === user.id)
+                          : null;
+                      const isPastDue = assignment.dueDate
+                        ? new Date() > new Date(assignment.dueDate)
+                        : false;
+
+                      return (
+                        <Card
+                          key={assignment.id}
+                          className="bg-white dark:bg-zinc-900/70 border-zinc-200 dark:border-zinc-800 hover:border-indigo-500/40 transition-all rounded-xl shadow-xs py-0 gap-0"
+                        >
+                          <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="flex items-start gap-3.5 min-w-0">
+                              <div
+                                className={`size-10 rounded-full flex items-center justify-center shrink-0 ${
+                                  assignment.isExam
+                                    ? "bg-red-500/15 text-red-500 dark:text-red-400"
+                                    : "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400"
+                                }`}
+                              >
+                                {assignment.isExam ? (
+                                  <ShieldAlert className="size-5" />
+                                ) : (
+                                  <ClipboardList className="size-5" />
+                                )}
+                              </div>
+
+                              <div className="min-w-0 space-y-1">
+                                <div className="text-sm font-bold text-zinc-900 dark:text-zinc-100 leading-snug">
+                                  <span className="font-medium text-zinc-500 dark:text-zinc-400">
+                                    {classroom.teacher.name} โพสต์
+                                    {assignment.isExam ? "ข้อสอบ" : "งาน"}ใหม่:{" "}
+                                  </span>
+                                  <span>{assignment.title}</span>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                                  <span>
+                                    {new Date(assignment.createdAt).toLocaleDateString("th-TH", {
+                                      day: "numeric",
+                                      month: "short",
+                                      year: "numeric",
+                                    })}
+                                  </span>
+                                  <span>•</span>
+                                  <span>{assignment.questionCount} ข้อ</span>
+                                  {assignment.dueDate && (
+                                    <>
+                                      <span>•</span>
+                                      <span
+                                        className={
+                                          isPastDue
+                                            ? "text-red-500 dark:text-red-400 font-semibold"
+                                            : "text-zinc-600 dark:text-zinc-300 font-medium"
+                                        }
+                                      >
+                                        ครบกำหนด{" "}
+                                        {new Date(assignment.dueDate).toLocaleDateString(
+                                          "th-TH",
+                                          { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }
+                                        )}{" "}
+                                        น.
+                                      </span>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0 justify-end">
+                              {isStaff ? (
+                                <>
+                                  <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mr-1">
+                                    ส่งแล้ว {subCount.length}/{enrollments.length}
+                                  </span>
+                                  {assignment.isExam && (
+                                    <Link
+                                      href={`/classroom/${classroom.id}/exam/${assignment.id}/monitor`}
+                                    >
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="h-8 px-2.5 border-red-500/30 text-red-500 dark:text-red-400 hover:bg-red-500/10 text-xs font-semibold cursor-pointer gap-1"
+                                      >
+                                        <Activity className="size-3.5" />
+                                        <span>Monitor</span>
+                                      </Button>
+                                    </Link>
+                                  )}
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setActiveTab("assignments")}
+                                    className="h-8 px-3 border-zinc-200 dark:border-zinc-800 text-xs font-semibold cursor-pointer"
+                                  >
+                                    จัดการ
+                                  </Button>
+                                </>
+                              ) : mySub ? (
+                                <Link
+                                  href={`/classroom/${classroom.id}/assignment/${assignment.id}/submission/${mySub.id}`}
+                                >
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 px-3 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 text-xs font-semibold cursor-pointer gap-1.5"
+                                  >
+                                    <CheckCircle2 className="size-3.5" />
+                                    <span>
+                                      {mySub.score}/{assignment.questionCount} • ดูเฉลย
+                                    </span>
+                                  </Button>
+                                </Link>
+                              ) : isPastDue && !assignment.allowLate ? (
+                                <Badge
+                                  variant="secondary"
+                                  className="text-[11px] bg-zinc-100 dark:bg-zinc-800 text-zinc-500"
+                                >
+                                  ปิดรับส่งแล้ว
+                                </Badge>
+                              ) : (
+                                <Link
+                                  href={`/classroom/${classroom.id}/${
+                                    assignment.isExam ? "exam" : "assignment"
+                                  }/${assignment.id}`}
+                                >
+                                  <Button
+                                    size="sm"
+                                    className={`h-8 px-3.5 text-xs font-bold rounded-lg gap-1.5 cursor-pointer ${
+                                      assignment.isExam
+                                        ? "bg-red-600 hover:bg-red-500 text-white"
+                                        : "bg-indigo-600 hover:bg-indigo-500 text-white"
+                                    }`}
+                                  >
+                                    <Play className="size-3 fill-current" />
+                                    <span>{assignment.isExam ? "เข้าห้องสอบ" : "เริ่มทำ"}</span>
+                                  </Button>
+                                </Link>
+                              )}
+                            </div>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          </TabsContent>
+
+          {/* ========================================================== */}
+          {/* TAB 2: งานของชั้นเรียน (CLASSWORK / ASSIGNMENTS)           */}
+          {/* ========================================================== */}
+          <TabsContent value="assignments" className="w-full space-y-5 outline-none mt-0 max-w-4xl mx-auto">
+            {/* Header section with Create button & Filter pills */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-zinc-200 dark:border-zinc-800">
+              <div className="flex items-center gap-2 flex-wrap">
+                {user.role === "TEACHER" && (
+                  <Button
+                    onClick={() => {
+                      setError(null);
+                      setShowAssignModal(true);
+                    }}
+                    className="h-9 px-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-full gap-1.5 cursor-pointer shadow-xs"
+                  >
+                    <Plus className="size-4 stroke-[2.5px]" />
+                    <span>สร้างงาน</span>
+                  </Button>
+                )}
+
+                <div className="inline-flex items-center p-1 rounded-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+                  {[
+                    { id: "ALL", label: `ทั้งหมด (${assignments.length})` },
+                    {
+                      id: "QUIZ",
+                      label: `แบบฝึกหัด (${assignments.filter((a) => !a.isExam).length})`,
+                    },
+                    {
+                      id: "EXAM",
+                      label: `โหมดสอบ (${assignments.filter((a) => a.isExam).length})`,
+                    },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setAssignmentFilter(f.id as "ALL" | "QUIZ" | "EXAM")}
+                      className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                        assignmentFilter === f.id
+                          ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-xs"
+                          : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
 
-            {assignments.length === 0 ? (
-              <Card className="bg-white/20 dark:bg-zinc-900/20 border-dashed border-zinc-200 dark:border-zinc-800 text-center p-12 rounded-xl">
-                <BookOpen className="size-10 text-zinc-700 mx-auto mb-2" />
-                <h3 className="text-sm font-semibold text-zinc-500 dark:text-zinc-400">ยังไม่มีการมอบหมายแบบฝึกหัด</h3>
+            {filteredAssignments.length === 0 ? (
+              <Card className="bg-white dark:bg-zinc-900/50 border-dashed border-zinc-300 dark:border-zinc-800 text-center p-12 rounded-2xl">
+                <BookOpen className="size-10 text-zinc-400 dark:text-zinc-600 mx-auto mb-2" />
+                <h3 className="text-sm font-semibold text-zinc-600 dark:text-zinc-400">
+                  ยังไม่มีการมอบหมายแบบฝึกหัด
+                </h3>
                 <p className="text-xs text-zinc-500 mt-1 max-w-[280px] mx-auto">
                   {user.role === "TEACHER"
                     ? "มอบหมายโจทย์แบบทดสอบชุดแรกให้นักเรียนเพื่อวัดทักษะความต้านทาน"
@@ -668,44 +1059,88 @@ export default function ClassroomDetail({
               </Card>
             ) : (
               <div className="space-y-3.5">
-                {assignments.map((assignment) => {
+                {filteredAssignments.map((assignment) => {
                   const subCount = getSubmissionsForAssignment(assignment.id);
-                  const mySub = user.role === "LEARNER" ? subCount.find((s) => s.studentId === user.id) : null;
-                  const isPastDue = assignment.dueDate ? new Date() > new Date(assignment.dueDate) : false;
+                  const mySub =
+                    user.role === "LEARNER"
+                      ? subCount.find((s) => s.studentId === user.id)
+                      : null;
+                  const isPastDue = assignment.dueDate
+                    ? new Date() > new Date(assignment.dueDate)
+                    : false;
 
                   return (
-                    <Card key={assignment.id} className="bg-white/50 dark:bg-zinc-900/50 border-zinc-850 hover:border-zinc-200/80 dark:hover:border-zinc-800/80 transition-all rounded-xl overflow-hidden shadow-sm">
+                    <Card
+                      key={assignment.id}
+                      className="bg-white dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 hover:border-indigo-500/40 transition-all rounded-xl overflow-hidden shadow-xs py-0 gap-0"
+                    >
                       <div className="p-5 flex flex-col sm:flex-row justify-between sm:items-center gap-4">
                         <div className="space-y-1.5">
                           <div className="flex items-center gap-2 flex-wrap">
                             <h3 className="font-bold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
-                              {assignment.isExam && <span title="โหมดสอบ"><ShieldAlert className="size-4 text-red-400" /></span>}
+                              {assignment.isExam && (
+                                <span title="โหมดสอบ">
+                                  <ShieldAlert className="size-4 text-red-500 dark:text-red-400" />
+                                </span>
+                              )}
                               {assignment.title}
                             </h3>
                             {assignment.isExam && (
-                              <Badge variant="outline" className="border-red-500/20 bg-red-500/10 text-red-400 text-[10px] py-0 px-2.5 h-5 rounded-full font-bold">
+                              <Badge
+                                variant="outline"
+                                className="border-red-500/25 bg-red-500/10 text-red-600 dark:text-red-400 text-[10px] py-0 px-2.5 h-5 rounded-full font-bold"
+                              >
                                 โหมดสอบ
                               </Badge>
                             )}
-                            <Badge variant="outline" className="border-indigo-500/20 bg-indigo-500/5 text-indigo-400 text-[10px] py-0 px-2.5 h-5 rounded-full font-semibold">
-                              {assignment.assignmentType === "MULTIMETER" ? `มัลติมิเตอร์${assignment.multimeterMode && assignment.multimeterMode !== "ALL" ? ` (${assignment.multimeterMode})` : ""}` : assignment.assignmentType === "RESISTOR_REVERSE" ? `เลือกแถบสี (${assignment.bandType} แถบ)` : `${assignment.bandType} แถบสี`}
+                            <Badge
+                              variant="outline"
+                              className="border-indigo-500/25 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-[10px] py-0 px-2.5 h-5 rounded-full font-semibold"
+                            >
+                              {assignment.assignmentType === "MULTIMETER"
+                                ? `มัลติมิเตอร์${
+                                    assignment.multimeterMode &&
+                                    assignment.multimeterMode !== "ALL"
+                                      ? ` (${assignment.multimeterMode})`
+                                      : ""
+                                  }`
+                                : assignment.assignmentType === "RESISTOR_REVERSE"
+                                ? `เลือกแถบสี (${assignment.bandType} แถบ)`
+                                : `${assignment.bandType} แถบสี`}
                             </Badge>
-                            <Badge variant="outline" className="border-zinc-300 dark:border-zinc-700 bg-zinc-100/30 dark:bg-zinc-800/30 text-zinc-700 dark:text-zinc-300 text-[10px] py-0 px-2.5 h-5 rounded-full font-semibold">
+                            <Badge
+                              variant="outline"
+                              className="border-zinc-300 dark:border-zinc-700 bg-zinc-100/60 dark:bg-zinc-800/50 text-zinc-700 dark:text-zinc-300 text-[10px] py-0 px-2.5 h-5 rounded-full font-semibold"
+                            >
                               {assignment.questionMode === "CHOICE" ? "4 ตัวเลือก" : "แบบกรอก"}
                             </Badge>
-                            <Badge variant="secondary" className="bg-zinc-50 dark:bg-zinc-950 text-zinc-500 dark:text-zinc-400 text-[10px] py-0 px-2 h-5 rounded-full">
+                            <Badge
+                              variant="secondary"
+                              className="bg-zinc-100 dark:bg-zinc-950 text-zinc-600 dark:text-zinc-400 text-[10px] py-0 px-2 h-5 rounded-full"
+                            >
                               โจทย์ {assignment.questionCount} ข้อ
                             </Badge>
                             {assignment.dueDate && (
                               <Badge
-                                variant={isPastDue ? (assignment.allowLate ? "outline" : "destructive") : "secondary"}
-                                className={`text-[10px] py-0 px-2.5 h-5 rounded-full font-semibold ${isPastDue
-                                    ? (assignment.allowLate ? "border-yellow-500/30 bg-yellow-500/5 text-yellow-500" : "bg-red-500/10 text-red-400 border border-red-500/20")
-                                    : "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-                                  }`}
+                                variant={
+                                  isPastDue
+                                    ? assignment.allowLate
+                                      ? "outline"
+                                      : "destructive"
+                                    : "secondary"
+                                }
+                                className={`text-[10px] py-0 px-2.5 h-5 rounded-full font-semibold ${
+                                  isPastDue
+                                    ? assignment.allowLate
+                                      ? "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                                      : "bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20"
+                                    : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+                                }`}
                               >
                                 {isPastDue
-                                  ? (assignment.allowLate ? "เลยกำหนดส่ง (ส่งเกินเวลาได้)" : "ปิดรับส่งแล้ว")
+                                  ? assignment.allowLate
+                                    ? "เลยกำหนดส่ง (ส่งเกินเวลาได้)"
+                                    : "ปิดรับส่งแล้ว"
                                   : "กำลังเปิดรับงาน"}
                               </Badge>
                             )}
@@ -718,30 +1153,50 @@ export default function ClassroomDetail({
                           <div className="space-y-1">
                             <div className="text-[10px] text-zinc-500 flex items-center gap-1.5">
                               <Calendar className="size-3" />
-                              <span>สั่งเมื่อ: {new Date(assignment.createdAt).toLocaleDateString("th-TH", {
-                                day: "numeric",
-                                month: "short",
-                                year: "numeric",
-                                hour: "2-digit",
-                                minute: "2-digit"
-                              })} น.</span>
+                              <span>
+                                สั่งเมื่อ:{" "}
+                                {new Date(assignment.createdAt).toLocaleDateString("th-TH", {
+                                  day: "numeric",
+                                  month: "short",
+                                  year: "numeric",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}{" "}
+                                น.
+                              </span>
                             </div>
 
                             {assignment.dueDate && (
                               <div className="text-[10px] flex items-center gap-1.5 font-semibold">
-                                <Clock className={`size-3 ${isPastDue ? "text-red-400" : "text-zinc-500 dark:text-zinc-400"}`} />
-                                <span className={isPastDue ? "text-red-400" : "text-zinc-700 dark:text-zinc-300"}>
-                                  กำหนดส่ง: {new Date(assignment.dueDate).toLocaleDateString("th-TH", {
+                                <Clock
+                                  className={`size-3 ${
+                                    isPastDue
+                                      ? "text-red-500 dark:text-red-400"
+                                      : "text-zinc-500 dark:text-zinc-400"
+                                  }`}
+                                />
+                                <span
+                                  className={
+                                    isPastDue
+                                      ? "text-red-500 dark:text-red-400"
+                                      : "text-zinc-700 dark:text-zinc-300"
+                                  }
+                                >
+                                  กำหนดส่ง:{" "}
+                                  {new Date(assignment.dueDate).toLocaleDateString("th-TH", {
                                     day: "numeric",
                                     month: "short",
                                     year: "numeric",
                                     hour: "2-digit",
-                                    minute: "2-digit"
-                                  })} น.
+                                    minute: "2-digit",
+                                  })}{" "}
+                                  น.
                                 </span>
                                 <span>•</span>
-                                <span className="text-[9px] text-zinc-550">
-                                  {assignment.allowLate ? "ส่งเกินเวลาได้" : "ห้ามส่งเกินเวลา"}
+                                <span className="text-[9px] text-zinc-500">
+                                  {assignment.allowLate
+                                    ? "ส่งเกินเวลาได้"
+                                    : "ห้ามส่งเกินเวลา"}
                                 </span>
                               </div>
                             )}
@@ -749,24 +1204,29 @@ export default function ClassroomDetail({
                         </div>
 
                         {/* Action buttons based on Role */}
-                        <div className="shrink-0 flex flex-wrap items-center gap-3 justify-end sm:justify-start border-t sm:border-t-0 border-zinc-850/80 pt-3 sm:pt-0">
-                          {user.role === "TEACHER" || user.role === "ADMIN" ? (
+                        <div className="shrink-0 flex flex-wrap items-center gap-3 justify-end sm:justify-start border-t sm:border-t-0 border-zinc-200 dark:border-zinc-800 pt-3 sm:pt-0">
+                          {isStaff ? (
                             <div className="flex items-center gap-4">
                               <div className="text-right">
-                                <span className="text-xs font-semibold block text-zinc-500 dark:text-zinc-400">
+                                <span className="text-xs font-semibold block text-zinc-600 dark:text-zinc-300">
                                   ส่งแล้ว {subCount.length} จาก {enrollments.length} คน
                                 </span>
                                 <span className="text-[10px] text-zinc-500">
-                                  เฉลี่ยคะแนน: {subCount.length > 0
-                                    ? (subCount.reduce((acc, s) => acc + s.score, 0) / subCount.length).toFixed(1)
-                                    : "0"}/{assignment.questionCount}
+                                  เฉลี่ยคะแนน:{" "}
+                                  {subCount.length > 0
+                                    ? (
+                                        subCount.reduce((acc, s) => acc + s.score, 0) /
+                                        subCount.length
+                                      ).toFixed(1)
+                                    : "0"}
+                                  /{assignment.questionCount}
                                 </span>
                               </div>
                               <div className="flex gap-1.5 border-l border-zinc-200 dark:border-zinc-800 pl-4 flex-wrap">
                                 <Button
                                   variant="outline"
                                   size="sm"
-                                  className="h-7 px-2 border-indigo-500/30 text-indigo-400 hover:bg-indigo-500/10 hover:text-indigo-300 gap-1.5 text-[10px] font-bold cursor-pointer"
+                                  className="h-7 px-2 border-indigo-500/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 gap-1.5 text-[10px] font-bold cursor-pointer"
                                   onClick={() => {
                                     setAnalyzingAssignment(assignment);
                                     setShowAnalysisModal(true);
@@ -777,8 +1237,14 @@ export default function ClassroomDetail({
                                   วิเคราะห์คำตอบผิด
                                 </Button>
                                 {assignment.isExam && (
-                                  <Link href={`/classroom/${classroom.id}/exam/${assignment.id}/monitor`}>
-                                    <Button variant="outline" size="sm" className="h-7 px-2 border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300 gap-1.5 text-[10px] font-bold cursor-pointer">
+                                  <Link
+                                    href={`/classroom/${classroom.id}/exam/${assignment.id}/monitor`}
+                                  >
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className="h-7 px-2 border-red-500/30 text-red-500 dark:text-red-400 hover:bg-red-500/10 gap-1.5 text-[10px] font-bold cursor-pointer"
+                                    >
                                       <Activity className="size-3" />
                                       Live Monitor
                                     </Button>
@@ -789,10 +1255,12 @@ export default function ClassroomDetail({
                                     <Button
                                       variant="ghost"
                                       size="icon"
-                                      className="size-7 text-zinc-500 dark:text-zinc-400 hover:text-indigo-400 hover:bg-indigo-500/10 cursor-pointer"
+                                      className="size-7 text-zinc-500 dark:text-zinc-400 hover:text-indigo-500 hover:bg-indigo-500/10 cursor-pointer"
                                       onClick={() => {
                                         setEditingAssignment(assignment);
-                                        setEditAssignmentType(assignment.assignmentType || "RESISTOR");
+                                        setEditAssignmentType(
+                                          assignment.assignmentType || "RESISTOR"
+                                        );
                                         setShowEditAssignmentModal(true);
                                       }}
                                       title="แก้ไข"
@@ -802,7 +1270,7 @@ export default function ClassroomDetail({
                                     <Button
                                       variant="ghost"
                                       size="icon"
-                                      className="size-7 text-zinc-500 dark:text-zinc-400 hover:text-red-400 hover:bg-red-500/10 cursor-pointer"
+                                      className="size-7 text-zinc-500 dark:text-zinc-400 hover:text-red-500 hover:bg-red-500/10 cursor-pointer"
                                       onClick={() => {
                                         setDeletingAssignment(assignment);
                                         setShowDeleteAssignmentModal(true);
@@ -820,33 +1288,65 @@ export default function ClassroomDetail({
                               {mySub ? (
                                 <div className="flex items-center gap-3">
                                   <div className="text-right">
-                                    <div className="flex items-center gap-1 justify-end text-emerald-400 text-xs font-bold">
+                                    <div className="flex items-center gap-1 justify-end text-emerald-600 dark:text-emerald-400 text-xs font-bold">
                                       <CheckCircle2 className="size-3.5" />
                                       <span>เสร็จสิ้น</span>
                                     </div>
                                     <span className="text-[11px] text-zinc-500 dark:text-zinc-400 flex flex-col items-end">
-                                      <span>คะแนน: <strong className="text-zinc-800 dark:text-zinc-200">{mySub.score}</strong>/{assignment.questionCount}</span>
-                                      {assignment.dueDate && new Date(mySub.createdAt) > new Date(assignment.dueDate) && (
-                                        <span className="text-[8px] text-red-400 font-bold block mt-0.5">ส่งล่าช้า (ส่งเกินเวลา)</span>
-                                      )}
+                                      <span>
+                                        คะแนน:{" "}
+                                        <strong className="text-zinc-900 dark:text-zinc-100">
+                                          {mySub.score}
+                                        </strong>
+                                        /{assignment.questionCount}
+                                      </span>
+                                      {assignment.dueDate &&
+                                        new Date(mySub.createdAt) >
+                                          new Date(assignment.dueDate) && (
+                                          <span className="text-[8px] text-red-500 font-bold block mt-0.5">
+                                            ส่งล่าช้า (ส่งเกินเวลา)
+                                          </span>
+                                        )}
                                     </span>
                                   </div>
-                                  <Link href={`/classroom/${classroom.id}/assignment/${assignment.id}/submission/${mySub.id}`}>
-                                    <Button variant="outline" size="sm" className="h-8 text-xs border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold cursor-pointer">
+                                  <Link
+                                    href={`/classroom/${classroom.id}/assignment/${assignment.id}/submission/${mySub.id}`}
+                                  >
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className="h-8 text-xs border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold cursor-pointer"
+                                    >
                                       ดูเฉลย
                                     </Button>
                                   </Link>
                                 </div>
                               ) : isPastDue && !assignment.allowLate ? (
-                                <Button disabled className="h-8 bg-zinc-850 text-zinc-650 font-bold text-xs rounded-lg gap-1 px-3 cursor-not-allowed shadow-none border border-transparent">
-                                  <Play className="size-3 fill-zinc-650 text-zinc-650" />
+                                <Button
+                                  disabled
+                                  className="h-8 bg-zinc-200 dark:bg-zinc-800 text-zinc-500 font-bold text-xs rounded-lg gap-1 px-3 cursor-not-allowed shadow-none"
+                                >
+                                  <Play className="size-3" />
                                   <span>ปิดรับส่งแล้ว</span>
                                 </Button>
                               ) : (
-                                <Link href={`/classroom/${classroom.id}/${assignment.isExam ? 'exam' : 'assignment'}/${assignment.id}`}>
-                                  <Button className={`h-8 text-primary-foreground hover:bg-primary/90 font-bold text-xs rounded-lg gap-1 px-3 cursor-pointer shadow-sm ${assignment.isExam ? 'bg-red-600 hover:bg-red-700 text-zinc-900 dark:text-white' : 'bg-primary'}`}>
+                                <Link
+                                  href={`/classroom/${classroom.id}/${
+                                    assignment.isExam ? "exam" : "assignment"
+                                  }/${assignment.id}`}
+                                >
+                                  <Button
+                                    className={`h-8 font-bold text-xs rounded-lg gap-1 px-3 cursor-pointer shadow-xs ${
+                                      assignment.isExam
+                                        ? "bg-red-600 hover:bg-red-500 text-white"
+                                        : "bg-indigo-600 hover:bg-indigo-500 text-white"
+                                    }`}
+                                  >
                                     <Play className="size-3 fill-current" />
-                                    <span>{assignment.isExam ? 'เข้าห้องสอบ' : 'ทำแบบทดสอบ'}{isPastDue ? " (ส่งเกินเวลา)" : ""}</span>
+                                    <span>
+                                      {assignment.isExam ? "เข้าห้องสอบ" : "ทำแบบทดสอบ"}
+                                      {isPastDue ? " (ส่งเกินเวลา)" : ""}
+                                    </span>
                                   </Button>
                                 </Link>
                               )}
@@ -861,14 +1361,166 @@ export default function ClassroomDetail({
             )}
           </TabsContent>
 
-          {/* TAB 2: MEMBERS & GRADEBOOK */}
-          <TabsContent value="members" className="space-y-4 outline-none">
-            {user.role === "TEACHER" ? (
-              // Teacher Gradebook View
-              <Card className="bg-white/40 dark:bg-zinc-900/40 border-zinc-850 rounded-xl overflow-hidden">
-                <CardHeader className="border-b border-zinc-850 pb-4 flex flex-row items-start justify-between">
+          {/* ========================================================== */}
+          {/* TAB 3: บุคคล (PEOPLE) — Google Classroom People Layout     */}
+          {/* ========================================================== */}
+          <TabsContent value="people" className="w-full space-y-8 outline-none mt-0 max-w-3xl mx-auto">
+            {/* Teacher Section */}
+            <section className="space-y-3">
+              <div className="flex items-center justify-between pb-3 border-b-2 border-indigo-500/30">
+                <h2 className="text-xl font-bold text-indigo-600 dark:text-indigo-400 font-heading">
+                  ครูผู้สอน
+                </h2>
+              </div>
+              <div className="flex items-center gap-3.5 px-2 py-2.5 rounded-xl">
+                <div className="size-10 rounded-full bg-indigo-500/15 border border-indigo-500/25 flex items-center justify-center font-black text-indigo-600 dark:text-indigo-400 text-sm overflow-hidden shrink-0">
+                  {classroom.teacher.image ? (
+                    <img
+                      src={classroom.teacher.image}
+                      alt={classroom.teacher.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    classroom.teacher.name.charAt(0)
+                  )}
+                </div>
+                <div>
+                  <div className="font-bold text-sm text-zinc-900 dark:text-zinc-100">
+                    {classroom.teacher.name}
+                  </div>
+                  <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    อาจารย์ประจำชั้นเรียน
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Students Section */}
+            <section className="space-y-2">
+              <div className="flex items-center justify-between pb-3 border-b-2 border-indigo-500/30">
+                <h2 className="text-xl font-bold text-indigo-600 dark:text-indigo-400 font-heading">
+                  {isStaff ? "นักเรียน" : "เพื่อนร่วมชั้น"}
+                </h2>
+                <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+                  {enrollments.length} คน
+                </span>
+              </div>
+
+              {enrollments.length === 0 ? (
+                <div className="text-center py-10 text-zinc-500 text-xs">
+                  ยังไม่มีนักเรียนเข้าร่วมชั้นเรียนนี้
+                </div>
+              ) : (
+                <div className="divide-y divide-zinc-200/80 dark:divide-zinc-800/80">
+                  {enrollments.map((enr) => (
+                    <div
+                      key={enr.id}
+                      className="py-3 px-2 flex items-center justify-between gap-3 hover:bg-zinc-100/60 dark:hover:bg-zinc-900/50 rounded-lg transition-colors"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="size-9 rounded-full bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center font-bold text-zinc-600 dark:text-zinc-300 text-xs overflow-hidden shrink-0">
+                          {enr.user.image ? (
+                            <img
+                              src={enr.user.image}
+                              alt={enr.user.name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            enr.user.name.charAt(0)
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-semibold text-sm text-zinc-900 dark:text-zinc-100 truncate">
+                            {enr.user.name}
+                          </div>
+                          {isStaff && enr.user.email && (
+                            <div className="text-[11px] text-zinc-500 truncate">
+                              {enr.user.email}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {enr.userId === user.id && (
+                          <Badge className="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 text-[10px] py-0 px-2.5 rounded-full">
+                            คุณ
+                          </Badge>
+                        )}
+                        {isStaff && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 px-2.5 text-xs text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 gap-1.5 cursor-pointer"
+                            onClick={() => {
+                              setSelectedStatsStudent({
+                                id: enr.userId,
+                                name: enr.user.name,
+                                badges: enr.user.badges,
+                              });
+                              setShowStatsModal(true);
+                            }}
+                          >
+                            <BarChart className="size-3.5" />
+                            <span className="hidden sm:inline">สถิติ</span>
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </TabsContent>
+
+          {/* ========================================================== */}
+          {/* TAB 4: คะแนน (GRADES & ANALYTICS) — Teacher / Admin Only   */}
+          {/* ========================================================== */}
+          {isStaff && (
+            <TabsContent value="grades" className="w-full space-y-6 outline-none mt-0">
+              {/* Top Stats Cards */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <Card className="bg-white dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 p-4 flex flex-col justify-center rounded-xl shadow-xs">
+                  <div className="text-zinc-500 text-[10px] font-bold uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                    <Users className="size-3" /> จำนวนผู้เรียน
+                  </div>
+                  <div className="text-2xl font-black text-zinc-900 dark:text-zinc-100">
+                    {enrollments.length}{" "}
+                    <span className="text-sm text-zinc-500 font-medium">คน</span>
+                  </div>
+                </Card>
+                <Card className="bg-white dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 p-4 flex flex-col justify-center rounded-xl shadow-xs">
+                  <div className="text-zinc-500 text-[10px] font-bold uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                    <BookOpen className="size-3" /> แบบฝึกหัดทั้งหมด
+                  </div>
+                  <div className="text-2xl font-black text-zinc-900 dark:text-zinc-100">
+                    {assignments.length}{" "}
+                    <span className="text-sm text-zinc-500 font-medium">ชุด</span>
+                  </div>
+                </Card>
+                <Card className="bg-emerald-500/5 border-emerald-500/20 p-4 flex flex-col justify-center rounded-xl shadow-xs">
+                  <div className="text-emerald-600 dark:text-emerald-400/80 text-[10px] font-bold uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                    <Activity className="size-3" /> อัตราการส่งงาน
+                  </div>
+                  <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+                    {overallSubmissionRate}%
+                  </div>
+                </Card>
+                <Card className="bg-indigo-500/5 border-indigo-500/20 p-4 flex flex-col justify-center rounded-xl shadow-xs">
+                  <div className="text-indigo-600 dark:text-indigo-400/80 text-[10px] font-bold uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                    <BarChart className="size-3" /> คะแนนเฉลี่ยรวม
+                  </div>
+                  <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
+                    {overallAvgPercent}%
+                  </div>
+                </Card>
+              </div>
+
+              {/* Gradebook Matrix Table */}
+              <Card className="bg-white dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden shadow-xs">
+                <CardHeader className="border-b border-zinc-200 dark:border-zinc-800 pb-4 flex flex-row items-start justify-between gap-4">
                   <div>
-                    <CardTitle className="text-sm font-bold text-zinc-800 dark:text-zinc-200">
+                    <CardTitle className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
                       สมุดบันทึกผลคะแนน (Gradebook)
                     </CardTitle>
                     <CardDescription className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
@@ -876,10 +1528,17 @@ export default function ClassroomDetail({
                     </CardDescription>
                   </div>
                   <Button
-                    onClick={() => downloadGradebookCsv(classroom.name, enrollments, assignments, submissions)}
+                    onClick={() =>
+                      downloadGradebookCsv(
+                        classroom.name,
+                        enrollments,
+                        assignments,
+                        submissions
+                      )
+                    }
                     variant="outline"
                     size="sm"
-                    className="h-8 border-zinc-300 dark:border-zinc-700 bg-zinc-100/50 dark:bg-zinc-800/50 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs text-zinc-700 dark:text-zinc-300 font-semibold rounded-lg gap-1.5 cursor-pointer"
+                    className="h-8 border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/50 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs text-zinc-700 dark:text-zinc-300 font-semibold rounded-lg gap-1.5 cursor-pointer"
                   >
                     <Download className="size-3.5" />
                     <span className="hidden sm:inline">ส่งออกคะแนนรวม (Excel/CSV)</span>
@@ -893,11 +1552,14 @@ export default function ClassroomDetail({
                   ) : (
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="border-b border-zinc-850 bg-zinc-50/60 dark:bg-zinc-950/60 text-zinc-500 dark:text-zinc-400 font-semibold">
+                        <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/60 text-zinc-500 dark:text-zinc-400 font-semibold">
                           <th className="p-3.5 pl-5">ผู้เรียน</th>
                           {assignments.map((asg) => (
                             <th key={asg.id} className="p-3.5 text-center font-bold">
-                              <span className="block max-w-[120px] truncate mx-auto" title={asg.title}>
+                              <span
+                                className="block max-w-[120px] truncate mx-auto"
+                                title={asg.title}
+                              >
                                 {asg.title}
                               </span>
                               <span className="block text-[9px] text-zinc-500 font-normal">
@@ -907,22 +1569,33 @@ export default function ClassroomDetail({
                           ))}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-zinc-850 text-zinc-700 dark:text-zinc-300">
+                      <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800 text-zinc-700 dark:text-zinc-300">
                         {enrollments.map((enr) => (
-                          <tr key={enr.id} className="hover:bg-white/10 dark:hover:bg-zinc-900/10">
+                          <tr
+                            key={enr.id}
+                            className="hover:bg-zinc-50 dark:hover:bg-zinc-900/40"
+                          >
                             <td className="p-3.5 pl-5">
                               <div className="flex items-center gap-2">
                                 <div>
-                                  <div className="font-semibold text-zinc-800 dark:text-zinc-200">{enr.user.name}</div>
-                                  <div className="text-[10px] text-zinc-500">{enr.user.email}</div>
+                                  <div className="font-semibold text-zinc-900 dark:text-zinc-100">
+                                    {enr.user.name}
+                                  </div>
+                                  <div className="text-[10px] text-zinc-500">
+                                    {enr.user.email}
+                                  </div>
                                 </div>
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="size-6 rounded-full text-indigo-400 hover:text-indigo-300 hover:bg-indigo-500/10 ml-auto cursor-pointer"
+                                  className="size-6 rounded-full text-indigo-500 hover:bg-indigo-500/10 ml-auto cursor-pointer"
                                   title="ดูสถิติการเรียน"
                                   onClick={() => {
-                                    setSelectedStatsStudent({ id: enr.userId, name: enr.user.name, badges: enr.user.badges });
+                                    setSelectedStatsStudent({
+                                      id: enr.userId,
+                                      name: enr.user.name,
+                                      badges: enr.user.badges,
+                                    });
                                     setShowStatsModal(true);
                                   }}
                                 >
@@ -932,20 +1605,30 @@ export default function ClassroomDetail({
                             </td>
                             {assignments.map((asg) => {
                               const sub = getStudentSubmission(asg.id, enr.userId);
-                              const isSubLate = sub && asg.dueDate ? new Date(sub.createdAt) > new Date(asg.dueDate) : false;
+                              const isSubLate =
+                                sub && asg.dueDate
+                                  ? new Date(sub.createdAt) > new Date(asg.dueDate)
+                                  : false;
                               return (
-                                <td key={asg.id} className="p-3.5 text-center font-mono font-bold">
+                                <td
+                                  key={asg.id}
+                                  className="p-3.5 text-center font-mono font-bold"
+                                >
                                   {sub ? (
                                     <div className="flex flex-col items-center gap-0.5">
-                                      <Badge className="bg-emerald-500/10 hover:bg-emerald-500/15 text-emerald-400 border border-emerald-500/20 text-xs">
+                                      <Badge className="bg-emerald-500/10 hover:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs">
                                         {sub.score}
                                       </Badge>
                                       {isSubLate && (
-                                        <span className="text-[8px] text-red-400 font-bold block">ส่งเกินเวลา</span>
+                                        <span className="text-[8px] text-red-500 font-bold block">
+                                          ส่งเกินเวลา
+                                        </span>
                                       )}
                                     </div>
                                   ) : (
-                                    <span className="text-zinc-650 font-normal">-</span>
+                                    <span className="text-zinc-400 dark:text-zinc-600 font-normal">
+                                      -
+                                    </span>
                                   )}
                                 </td>
                               );
@@ -957,61 +1640,173 @@ export default function ClassroomDetail({
                   )}
                 </CardContent>
               </Card>
-            ) : (
-              // Student Classroom Members List View
-              <div className="space-y-4">
-                {/* Teacher section */}
-                <Card className="bg-white/40 dark:bg-zinc-900/40 border-zinc-850 p-4 rounded-xl">
-                  <h3 className="text-xs font-bold text-zinc-500 uppercase tracking-wider mb-3">อาจารย์ผู้สอน</h3>
-                  <div className="flex items-center gap-3">
-                    <div className="size-8 rounded-full bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center font-black text-indigo-400 text-xs overflow-hidden">
-                      {classroom.teacher.image ? <img src={classroom.teacher.image} alt={classroom.teacher.name} className="w-full h-full object-cover" /> : classroom.teacher.name.charAt(0)}
-                    </div>
-                    <div>
-                      <div className="font-bold text-sm text-zinc-800 dark:text-zinc-200">{classroom.teacher.name}</div>
-                      <div className="text-[10px] text-zinc-500">ผู้สอน / ครูแอดมิน</div>
-                    </div>
-                  </div>
+
+              {/* Charts & Common Mistakes Grid */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <Card className="lg:col-span-2 bg-white dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden flex flex-col shadow-xs">
+                  <CardHeader className="border-b border-zinc-200 dark:border-zinc-800 pb-4">
+                    <CardTitle className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                      กราฟคะแนนเฉลี่ยแยกตามแบบฝึกหัด
+                    </CardTitle>
+                    <CardDescription className="text-xs text-zinc-500 dark:text-zinc-400">
+                      แสดงเป็นเปอร์เซ็นต์คะแนนเฉลี่ยของทั้งชั้นเรียน
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="p-5 pt-6 flex-1 min-h-[250px]">
+                    {dashboardData.length === 0 ? (
+                      <div className="h-full flex items-center justify-center text-zinc-500 text-xs">
+                        ยังไม่มีข้อมูลการมอบหมายงาน
+                      </div>
+                    ) : (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <RechartsBarChart
+                          data={dashboardData}
+                          margin={{ top: 10, right: 10, left: -25, bottom: 0 }}
+                        >
+                          <CartesianGrid
+                            strokeDasharray="3 3"
+                            stroke="#52525b"
+                            strokeOpacity={0.25}
+                            vertical={false}
+                          />
+                          <XAxis
+                            dataKey="name"
+                            stroke="#71717a"
+                            fontSize={10}
+                            tickLine={false}
+                            axisLine={false}
+                          />
+                          <YAxis
+                            stroke="#71717a"
+                            fontSize={10}
+                            tickLine={false}
+                            axisLine={false}
+                            domain={[0, 100]}
+                            ticks={[0, 25, 50, 75, 100]}
+                            tickFormatter={(val) => `${val}%`}
+                          />
+                          <RechartsTooltip
+                            cursor={{ fill: "#6366f1", opacity: 0.1 }}
+                            content={({ active, payload }) => {
+                              if (active && payload && payload.length) {
+                                const data = payload[0].payload;
+                                return (
+                                  <div className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 shadow-xl rounded-lg p-3 text-xs">
+                                    <div className="font-bold text-zinc-900 dark:text-zinc-100 mb-2">
+                                      {data.fullTitle}
+                                    </div>
+                                    <div className="flex justify-between gap-4 mb-1">
+                                      <span className="text-zinc-500 dark:text-zinc-400">
+                                        ส่งแล้ว:
+                                      </span>
+                                      <span className="text-zinc-900 dark:text-zinc-100">
+                                        {data.submissions} / {data.totalEnrolled} คน
+                                      </span>
+                                    </div>
+                                    <div className="flex justify-between gap-4">
+                                      <span className="text-zinc-500 dark:text-zinc-400">
+                                        คะแนนเฉลี่ย:
+                                      </span>
+                                      <span className="font-bold text-indigo-600 dark:text-indigo-400">
+                                        {data.avgPercent}%
+                                      </span>
+                                    </div>
+                                  </div>
+                                );
+                              }
+                              return null;
+                            }}
+                          />
+                          <Bar
+                            dataKey="avgPercent"
+                            fill="#6366f1"
+                            radius={[4, 4, 0, 0]}
+                            maxBarSize={50}
+                            animationDuration={800}
+                          />
+                        </RechartsBarChart>
+                      </ResponsiveContainer>
+                    )}
+                  </CardContent>
                 </Card>
 
-                {/* Classmates */}
-                <Card className="bg-white/40 dark:bg-zinc-900/40 border-zinc-850 p-5 rounded-xl space-y-4">
-                  <h3 className="text-xs font-bold text-zinc-500 uppercase tracking-wider">
-                    เพื่อนร่วมชั้นเรียนทั้งหมด ({enrollments.length})
-                  </h3>
-                  {enrollments.length === 0 ? (
-                    <div className="text-center text-zinc-500 text-xs py-2">
-                      ไม่มีเพื่อนร่วมห้องคนอื่นในขณะนี้
-                    </div>
-                  ) : (
-                    <div className="divide-y divide-zinc-850/60 max-h-[300px] overflow-y-auto pr-2">
-                      {enrollments.map((enr) => (
-                        <div key={enr.id} className="py-3 flex items-center justify-between text-xs">
-                          <div className="flex items-center gap-2.5">
-                            <div className="size-7 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center font-bold text-zinc-500 dark:text-zinc-400 text-xs overflow-hidden">
-                              {enr.user.image ? <img src={enr.user.image} alt={enr.user.name} className="w-full h-full object-cover" /> : enr.user.name.charAt(0)}
+                <Card className="bg-white dark:bg-zinc-900/60 border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden shadow-xs flex flex-col py-0 gap-0">
+                  <CardHeader className="border-b border-zinc-200 dark:border-zinc-800 pt-4 pb-4 bg-red-500/5">
+                    <CardTitle className="text-sm font-bold text-red-500 dark:text-red-400 flex items-center gap-2">
+                      <AlertTriangle className="size-4" /> ข้อผิดพลาดที่พบบ่อย
+                    </CardTitle>
+                    <CardDescription className="text-xs text-red-500/70 dark:text-red-400/70">
+                      ค่าตัวต้านทานที่ผู้เรียนมักตอบผิดมากที่สุด
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="p-0 flex-1">
+                    {commonMistakes.length === 0 ? (
+                      <div className="h-full flex flex-col items-center justify-center p-8 text-center text-zinc-500">
+                        <CheckCircle2 className="size-8 text-emerald-500/30 mb-2" />
+                        <span className="text-xs">
+                          ยังไม่พบข้อมูลข้อผิดพลาด
+                          <br />
+                          หรือนักเรียนยังไม่ได้ทำแบบทดสอบ
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-zinc-200 dark:divide-zinc-800 text-xs">
+                        {commonMistakes.map((mistake) => (
+                          <div
+                            key={mistake.formatted}
+                            className="p-4 flex items-center justify-between hover:bg-zinc-50 dark:hover:bg-zinc-900/50"
+                          >
+                            <div className="space-y-1.5">
+                              <div className="font-bold text-zinc-900 dark:text-zinc-100 font-mono text-sm">
+                                {mistake.formatted}
+                              </div>
+                              <div className="flex gap-1">
+                                {mistake.colors.map((color, cIdx) => {
+                                  const hex =
+                                    COLOR_MAP[color.toLowerCase()]?.hex || "#3f3f46";
+                                  const thName =
+                                    COLOR_MAP[color.toLowerCase()]?.nameTh || color;
+                                  return (
+                                    <div
+                                      key={cIdx}
+                                      className="w-3.5 h-3.5 rounded-full border border-zinc-200 dark:border-zinc-900 shadow-xs"
+                                      style={{ backgroundColor: hex }}
+                                      title={thName}
+                                    />
+                                  );
+                                })}
+                              </div>
                             </div>
-                            <span className="font-medium text-zinc-700 dark:text-zinc-300">{enr.user.name}</span>
+                            <div className="text-right">
+                              <div className="text-red-500 dark:text-red-400 font-bold">
+                                {mistake.count} ครั้ง
+                              </div>
+                              <div className="text-[9px] text-zinc-500">ที่ตอบผิด</div>
+                            </div>
                           </div>
-                          {enr.userId === user.id && (
-                            <Badge className="bg-zinc-50 dark:bg-zinc-950 text-zinc-500 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-800 text-[9px] py-0 px-2 rounded-full">
-                              คุณ
-                            </Badge>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
                 </Card>
               </div>
-            )}
-          </TabsContent>
+            </TabsContent>
+          )}
 
-          {/* Leaderboard Tab */}
-          <TabsContent value="leaderboard" className="mt-6 focus-visible:outline-none focus-visible:ring-0">
+          {/* ========================================================== */}
+          {/* TAB 5: กระดานผู้นำ (LEADERBOARD)                           */}
+          {/* ========================================================== */}
+          <TabsContent
+            value="leaderboard"
+            className="mt-0 focus-visible:outline-none focus-visible:ring-0"
+          >
             <LeaderboardTab enrollments={enrollments} currentUserId={user.id} />
           </TabsContent>
-        </Tabs>
+        </div>
+      </Tabs>
+
+      {/* Modals wrapper */}
+      <div className="max-w-5xl mx-auto">
 
         {/* MODAL: ASSIGN NEW QUIZ */}
         {showAssignModal && (
