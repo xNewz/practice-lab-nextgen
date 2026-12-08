@@ -450,40 +450,96 @@ export async function submitQuizAction(
       });
     }
 
-    // Check Gamification Badges
-    const newBadges: string[] = [];
-    if (calculatedScore === assignment.questionCount && assignment.questionCount > 0) {
-      newBadges.push("FIRST_PERFECT");
+    // Check Gamification Badges (15 tiered badges)
+    const newBadges = new Set<string>();
+    const totalQ = assignment.questionCount || 0;
+    const scoreRatio = totalQ > 0 ? calculatedScore / totalQ : 0;
+    const isPerfect = totalQ > 0 && calculatedScore === totalQ;
+
+    // Immediate single-submission badges
+    newBadges.add("FIRST_STEP");
+    if (scoreRatio >= 0.8) {
+      newBadges.add("SHARP_EYE");
     }
-    if (
-      assignment.isExam &&
-      assignment.questionCount > 0 &&
-      calculatedScore / assignment.questionCount >= 0.8
-    ) {
-      newBadges.push("EXAM_PASSER");
+    if (isPerfect) {
+      newBadges.add("FIRST_PERFECT");
     }
-
-    const { data: classAssignments } = await supabaseAdmin
-      .from("assignments")
-      .select("id")
-      .eq("classroom_id", assignment.classroomId);
-
-    const classAssignmentIds = (classAssignments || []).map((a: any) => a.id);
-    if (classAssignmentIds.length > 0) {
-      const { count: subCount } = await supabaseAdmin
-        .from("submissions")
-        .select("id", { count: "exact", head: true })
-        .eq("student_id", session.userId)
-        .in("assignment_id", classAssignmentIds);
-
-      if ((subCount ?? 0) >= 3) {
-        newBadges.push("HARD_WORKER");
+    if (assignment.isExam && scoreRatio >= 0.8) {
+      newBadges.add("EXAM_PASSER");
+      if (violationCount === 0) {
+        newBadges.add("CLEAN_EXAM");
+      }
+    }
+    if (assignment.isExam && isPerfect) {
+      newBadges.add("EXAM_ACE");
+    }
+    if (scoreRatio >= 0.9) {
+      if (assignment.assignmentType === "MULTIMETER") {
+        newBadges.add("MULTIMETER_ACE");
+      } else if (String(assignment.bandType) === "5") {
+        newBadges.add("RESISTOR_5_PRO");
+      } else if (String(assignment.bandType) === "4") {
+        newBadges.add("RESISTOR_4_PRO");
       }
     }
 
-    if (newBadges.length > 0) {
+    // Cumulative progress badges across this classroom
+    const { data: classAssignments } = await supabaseAdmin
+      .from("assignments")
+      .select("id, question_count, due_date")
+      .eq("classroom_id", assignment.classroomId);
+
+    const assignmentMetaMap = new Map<
+      string,
+      { questionCount: number; dueDate: string | null }
+    >();
+    const classAssignmentIds = (classAssignments || []).map((a: any) => {
+      assignmentMetaMap.set(a.id, {
+        questionCount: a.question_count ?? 0,
+        dueDate: a.due_date ?? null,
+      });
+      return a.id;
+    });
+
+    if (classAssignmentIds.length > 0) {
+      const { data: studentSubs } = await supabaseAdmin
+        .from("submissions")
+        .select("assignment_id, score, created_at")
+        .eq("student_id", session.userId)
+        .in("assignment_id", classAssignmentIds);
+
+      const subsList = studentSubs || [];
+      const subCount = subsList.length;
+
+      if (subCount >= 3) newBadges.add("HARD_WORKER");
+      if (subCount >= 5) newBadges.add("DEDICATED_5");
+      if (subCount >= 10) newBadges.add("VETERAN_10");
+
+      let perfectCount = 0;
+      let onTimeCount = 0;
+      for (const s of subsList) {
+        const meta = assignmentMetaMap.get(s.assignment_id);
+        if (!meta) continue;
+        if (meta.questionCount > 0 && s.score === meta.questionCount) {
+          perfectCount++;
+        }
+        if (
+          meta.dueDate &&
+          s.created_at &&
+          new Date(s.created_at) <= new Date(meta.dueDate)
+        ) {
+          onTimeCount++;
+        }
+      }
+
+      if (perfectCount >= 3) newBadges.add("PERFECT_STREAK_3");
+      if (perfectCount >= 5) newBadges.add("PERFECT_MASTER_5");
+      if (onTimeCount >= 3) newBadges.add("PUNCTUAL_PRO");
+    }
+
+    if (newBadges.size > 0) {
       await supabaseAdmin.from("user_badges").upsert(
-        newBadges.map((badgeId) => ({
+        Array.from(newBadges).map((badgeId) => ({
           user_id: session.userId,
           badge_id: badgeId,
         })),
