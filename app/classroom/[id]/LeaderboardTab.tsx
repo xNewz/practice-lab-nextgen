@@ -1,29 +1,13 @@
 import React, { useMemo, useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge as UiBadge } from "@/components/ui/badge";
 import {
-  Trophy,
-  Medal,
   Award,
   Flame,
   CheckCircle2,
   Lock,
   Sparkles,
+  Users,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -33,7 +17,6 @@ import {
   BADGE_RARITY_META,
   BadgeCategory,
 } from "@/lib/gamification";
-import ElectronicsBackdrop from "@/components/ElectronicsBackdrop";
 
 interface LeaderboardTabProps {
   enrollments: any[];
@@ -83,200 +66,293 @@ export function LeaderboardTab({
     });
   }, [allBadgeEntries, badgeFilter, unlockedBadgeIds]);
 
+  const topExp = sortedEnrollments[0]?.exp || 0;
+  const topThree = sortedEnrollments.slice(0, 3);
+  const hasAnyExp = topExp > 0;
+
+  const podiumStyles = [
+    {
+      rankLabel: "#1",
+      card: "border-amber-500/35 bg-amber-500/[0.06] dark:bg-amber-500/[0.07]",
+      rankPill:
+        "bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/35",
+      expText: "text-amber-600 dark:text-amber-400",
+    },
+    {
+      rankLabel: "#2",
+      card: "border-zinc-300 dark:border-zinc-700 bg-zinc-100/70 dark:bg-zinc-900/70",
+      rankPill:
+        "bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 border-zinc-300 dark:border-zinc-700",
+      expText: "text-zinc-800 dark:text-zinc-200",
+    },
+    {
+      rankLabel: "#3",
+      card: "border-orange-500/30 bg-orange-500/[0.05] dark:bg-orange-500/[0.06]",
+      rankPill:
+        "bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/30",
+      expText: "text-orange-600 dark:text-orange-400",
+    },
+  ];
+
   return (
-    <div className="space-y-6 animate-fade-in-up">
-      <Card className="bg-white/85 dark:bg-zinc-900/85 backdrop-blur-md border-zinc-200/90 dark:border-zinc-800 shadow-md rounded-3xl overflow-hidden py-0 gap-0">
-        <CardHeader className="relative overflow-hidden border-b border-zinc-200/80 dark:border-zinc-800 px-5 sm:px-6 py-6 text-center">
-          <ElectronicsBackdrop variant="card" />
-          <div className="relative z-10 flex flex-col items-center">
-            <div className="sm:absolute sm:right-0 sm:top-0 mb-4 sm:mb-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setBadgeFilter("all");
-                  setShowBadgesModal(true);
-                }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30 hover:bg-amber-500/20 transition-colors cursor-pointer"
+    <div className="space-y-5">
+      {/* Main Leaderboard Card — Clean Layout, No Trophy Icon, No Circuit Backdrop */}
+      <div className="rounded-3xl border border-zinc-200/90 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/90 shadow-md overflow-hidden">
+        {/* Clean Left-Aligned Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 sm:px-6 py-5 border-b border-zinc-200/80 dark:border-zinc-800">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base sm:text-lg font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
+                กระดานผู้นำ (Leaderboard)
+              </h2>
+              <UiBadge
+                variant="secondary"
+                className="font-mono text-[11px] rounded-full px-2"
               >
-                <Award className="size-4 text-amber-500" />
-                <span>ทำเนียบเหรียญ ({totalBadges})</span>
-              </button>
+                {sortedEnrollments.length} คน
+              </UiBadge>
             </div>
-
-            <div className="size-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center mb-3 shadow-sm">
-              <Trophy className="size-7 text-amber-500" />
-            </div>
-            <CardTitle className="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-zinc-100">
-              กระดานผู้นำ (Leaderboard)
-            </CardTitle>
-            <CardDescription className="text-zinc-500 dark:text-zinc-400 text-xs sm:text-sm mt-1">
-              อันดับนักเรียนที่มีคะแนนประสบการณ์ (EXP) สูงสุดในห้องเรียน
-            </CardDescription>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              จัดอันดับจากคะแนนประสบการณ์ (EXP) สะสมภายในห้องเรียนนี้
+            </p>
           </div>
-        </CardHeader>
 
-        <CardContent className="p-4 sm:p-6">
-          <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
-            <Table>
-              <TableHeader className="bg-zinc-50/80 dark:bg-zinc-950/60">
-                <TableRow>
-                  <TableHead className="w-[84px] text-center font-bold">
-                    อันดับ
-                  </TableHead>
-                  <TableHead className="font-bold">ผู้เรียน</TableHead>
-                  <TableHead className="text-right font-bold pr-5">
-                    EXP สะสม
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {sortedEnrollments.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={3}
-                      className="text-center py-12 text-zinc-500 text-xs"
-                    >
-                      ยังไม่มีข้อมูลผู้เรียน
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  sortedEnrollments.map((enrollment, index) => {
-                    const rank = index + 1;
-                    const exp = enrollment.exp || 0;
-                    const isCurrentUser = currentUserId === enrollment.userId;
-                    const isTop3 = rank <= 3;
+          <button
+            type="button"
+            onClick={() => {
+              setBadgeFilter("all");
+              setShowBadgesModal(true);
+            }}
+            className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-semibold rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30 hover:bg-amber-500/20 transition-colors cursor-pointer self-start sm:self-auto shrink-0"
+          >
+            <Award className="size-4 text-amber-500" />
+            <span>ทำเนียบเหรียญ ({totalBadges})</span>
+          </button>
+        </div>
 
-                    return (
-                      <TableRow
-                        key={enrollment.id}
+        {/* Body */}
+        <div className="p-4 sm:p-6 space-y-5">
+          {/* Top 3 Highlight Strip (only when there is active EXP) */}
+          {hasAnyExp && topThree.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {topThree.map((enrollment, idx) => {
+                const style = podiumStyles[idx];
+                const exp = enrollment.exp || 0;
+                const badgeCount = enrollment.user?.badges?.length || 0;
+                const isCurrentUser = currentUserId === enrollment.userId;
+
+                return (
+                  <div
+                    key={enrollment.id}
+                    className={cn(
+                      "rounded-2xl border p-4 flex flex-col justify-between gap-3 transition-colors",
+                      style.card
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
                         className={cn(
-                          "transition-colors",
-                          rank === 1 &&
-                            "bg-amber-50/40 hover:bg-amber-100/40 dark:bg-amber-500/5 dark:hover:bg-amber-500/10",
-                          rank === 2 &&
-                            "bg-zinc-50/70 hover:bg-zinc-100/80 dark:bg-zinc-900/30 dark:hover:bg-zinc-900/50",
-                          rank === 3 &&
-                            "bg-orange-50/40 hover:bg-orange-100/40 dark:bg-orange-500/5 dark:hover:bg-orange-500/10"
+                          "inline-flex items-center px-2 py-0.5 rounded-lg border text-xs font-mono font-bold",
+                          style.rankPill
                         )}
                       >
-                        <TableCell className="font-medium text-center py-4">
+                        {style.rankLabel}
+                      </span>
+                      {badgeCount > 0 && (
+                        <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                          {badgeCount} เหรียญ
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Avatar className="size-10 border border-zinc-200 dark:border-zinc-700 shrink-0">
+                        <AvatarImage
+                          src={enrollment.user.image || ""}
+                          alt={enrollment.user.name}
+                          className="object-cover"
+                        />
+                        <AvatarFallback className="bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-bold text-xs uppercase">
+                          {enrollment.user.name.charAt(0)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-bold text-sm text-zinc-900 dark:text-zinc-100 truncate">
+                          {enrollment.user.name}
+                          {isCurrentUser && (
+                            <span className="ml-1.5 text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
+                              (คุณ)
+                            </span>
+                          )}
+                        </div>
+                        <div
+                          className={cn(
+                            "text-sm font-black font-mono tabular-nums",
+                            style.expText
+                          )}
+                        >
+                          {exp.toLocaleString()}{" "}
+                          <span className="text-[10px] font-sans font-semibold text-zinc-500">
+                            EXP
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Ranking List */}
+          {sortedEnrollments.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-800 py-14 px-4 text-center space-y-2">
+              <div className="size-11 rounded-2xl bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700 flex items-center justify-center mx-auto text-zinc-400">
+                <Users className="size-5" />
+              </div>
+              <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
+                ยังไม่มีข้อมูลผู้เรียนในห้องเรียนนี้
+              </p>
+              <p className="text-xs text-zinc-500 max-w-xs mx-auto">
+                เมื่อผู้เรียนเข้าร่วมห้องเรียนและเริ่มส่งแบบฝึกหัด อันดับ EXP จะแสดงที่นี่โดยอัตโนมัติ
+              </p>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-zinc-200/90 dark:border-zinc-800 overflow-hidden divide-y divide-zinc-200/70 dark:divide-zinc-800">
+              {/* List Header */}
+              <div className="grid grid-cols-12 items-center px-4 sm:px-5 py-2.5 bg-zinc-50/90 dark:bg-zinc-950/70 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
+                <div className="col-span-2 sm:col-span-1 text-center">อันดับ</div>
+                <div className="col-span-7 sm:col-span-8">ผู้เรียน &amp; เหรียญรางวัล</div>
+                <div className="col-span-3 text-right">EXP สะสม</div>
+              </div>
+
+              {sortedEnrollments.map((enrollment, index) => {
+                const rank = index + 1;
+                const exp = enrollment.exp || 0;
+                const isCurrentUser = currentUserId === enrollment.userId;
+                const expRatio = topExp > 0 ? Math.round((exp / topExp) * 100) : 0;
+
+                return (
+                  <div
+                    key={enrollment.id}
+                    className={cn(
+                      "grid grid-cols-12 items-center gap-2 px-4 sm:px-5 py-3.5 transition-colors hover:bg-zinc-50/80 dark:hover:bg-zinc-800/30",
+                      isCurrentUser && "bg-indigo-500/[0.04]"
+                    )}
+                  >
+                    {/* Rank Number Pill */}
+                    <div className="col-span-2 sm:col-span-1 flex justify-center">
+                      <span
+                        className={cn(
+                          "inline-flex items-center justify-center min-w-8 h-7 px-2 rounded-lg text-xs font-mono font-bold border",
+                          rank === 1
+                            ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35"
+                            : rank === 2
+                              ? "bg-zinc-200/80 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 border-zinc-300 dark:border-zinc-700"
+                              : rank === 3
+                                ? "bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/30"
+                                : "bg-transparent text-zinc-500 dark:text-zinc-400 border-transparent"
+                        )}
+                      >
+                        #{rank}
+                      </span>
+                    </div>
+
+                    {/* Student Info + Badges */}
+                    <div className="col-span-7 sm:col-span-8 flex items-center gap-3 min-w-0">
+                      <Avatar className="size-9 border border-zinc-200 dark:border-zinc-800 shrink-0">
+                        <AvatarImage
+                          src={enrollment.user.image || ""}
+                          alt={enrollment.user.name}
+                          className="object-cover"
+                        />
+                        <AvatarFallback className="bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 font-bold text-xs uppercase">
+                          {enrollment.user.name.charAt(0)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-semibold text-sm text-zinc-900 dark:text-zinc-100 truncate">
+                            {enrollment.user.name}
+                          </span>
+                          {isCurrentUser && (
+                            <span className="text-[10px] bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 px-1.5 py-0.5 rounded-md font-bold border border-indigo-500/25">
+                              คุณ
+                            </span>
+                          )}
+                          {rank <= 3 && exp > 0 && (
+                            <span className="inline-flex items-center gap-0.5 text-[10px] text-orange-500 dark:text-orange-400 font-semibold">
+                              <Flame className="size-3" /> มาแรง
+                            </span>
+                          )}
+                        </div>
+
+                        {enrollment.user.badges &&
+                          enrollment.user.badges.length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-1.5">
+                              {enrollment.user.badges.map(
+                                (b: { badgeId: string }, i: number) => {
+                                  const badgeConfig = BADGES[b.badgeId];
+                                  if (!badgeConfig) return null;
+
+                                  return (
+                                    <span
+                                      key={i}
+                                      title={`${badgeConfig.name} — ${badgeConfig.nameTh} (${badgeConfig.description})`}
+                                      className={cn(
+                                        "inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-md font-semibold border",
+                                        badgeConfig.colorClass
+                                      )}
+                                    >
+                                      <span>{badgeConfig.icon}</span>
+                                      <span className="hidden sm:inline">
+                                        {badgeConfig.name}
+                                      </span>
+                                    </span>
+                                  );
+                                }
+                              )}
+                            </div>
+                          )}
+                      </div>
+                    </div>
+
+                    {/* EXP + Relative Bar */}
+                    <div className="col-span-3 flex flex-col items-end gap-1">
+                      <div className="flex items-baseline gap-1">
+                        <span
+                          className={cn(
+                            "text-base sm:text-lg font-black font-mono tabular-nums",
+                            rank === 1
+                              ? "text-amber-600 dark:text-amber-400"
+                              : "text-zinc-900 dark:text-zinc-100"
+                          )}
+                        >
+                          {exp.toLocaleString()}
+                        </span>
+                        <span className="text-[10px] font-semibold text-zinc-500">
+                          EXP
+                        </span>
+                      </div>
+                      {topExp > 0 && (
+                        <div className="w-16 sm:w-24 h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
                           <div
                             className={cn(
-                              "flex items-center justify-center size-8 rounded-full mx-auto font-bold text-sm",
-                              rank === 1
-                                ? "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400"
-                                : rank === 2
-                                  ? "bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
-                                  : rank === 3
-                                    ? "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-400"
-                                    : "bg-zinc-100 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400"
+                              "h-full rounded-full",
+                              rank === 1 ? "bg-amber-500" : "bg-indigo-500"
                             )}
-                          >
-                            {rank === 1 ? (
-                              <Trophy className="size-4" />
-                            ) : rank === 2 ? (
-                              <Medal className="size-4" />
-                            ) : rank === 3 ? (
-                              <Award className="size-4" />
-                            ) : (
-                              rank
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="py-4">
-                          <div className="flex items-center gap-3">
-                            <Avatar className="h-10 w-10 border border-zinc-200 dark:border-zinc-800">
-                              <AvatarImage
-                                src={enrollment.user.image || ""}
-                                alt={enrollment.user.name}
-                                className="object-cover"
-                              />
-                              <AvatarFallback className="bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 font-bold uppercase">
-                                {enrollment.user.name.charAt(0)}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div className="flex flex-col">
-                              <span
-                                className={cn(
-                                  "font-semibold text-sm",
-                                  rank === 1
-                                    ? "text-amber-700 dark:text-amber-400"
-                                    : "text-zinc-900 dark:text-zinc-100"
-                                )}
-                              >
-                                {enrollment.user.name}
-                                {isCurrentUser && (
-                                  <span className="ml-2 text-[10px] bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-400 px-1.5 py-0.5 rounded font-bold border border-indigo-200 dark:border-indigo-800">
-                                    คุณ
-                                  </span>
-                                )}
-                              </span>
-                              {isTop3 && exp > 0 && (
-                                <span className="text-xs text-orange-500 dark:text-orange-400 flex items-center gap-1 font-medium mt-0.5">
-                                  <Flame className="size-3" /> มาแรง
-                                </span>
-                              )}
-                              {enrollment.user.badges &&
-                                enrollment.user.badges.length > 0 && (
-                                  <div className="flex flex-wrap gap-1 mt-1.5">
-                                    {enrollment.user.badges.map(
-                                      (b: { badgeId: string }, i: number) => {
-                                        const badgeConfig = BADGES[b.badgeId];
-                                        if (!badgeConfig) return null;
-
-                                        return (
-                                          <div
-                                            key={i}
-                                            title={`${badgeConfig.name} — ${badgeConfig.nameTh} (${badgeConfig.description})`}
-                                            className={cn(
-                                              "flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-md font-bold shadow-xs border",
-                                              badgeConfig.colorClass
-                                            )}
-                                          >
-                                            <span>{badgeConfig.icon}</span>
-                                            <span>{badgeConfig.name}</span>
-                                          </div>
-                                        );
-                                      }
-                                    )}
-                                  </div>
-                                )}
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right py-4 pr-5">
-                          <div className="flex flex-col items-end gap-1">
-                            <span
-                              className={cn(
-                                "text-xl font-black tabular-nums tracking-tight",
-                                rank === 1
-                                  ? "text-amber-600 dark:text-amber-500"
-                                  : "text-indigo-600 dark:text-indigo-400"
-                              )}
-                            >
-                              {exp.toLocaleString()}
-                            </span>
-                            <UiBadge
-                              variant="outline"
-                              className={cn(
-                                "uppercase text-[9px] px-1.5 py-0 h-4 font-bold rounded-sm border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400",
-                                rank === 1 &&
-                                  "border-amber-200 text-amber-600 dark:border-amber-900 dark:text-amber-500 bg-amber-50 dark:bg-amber-950/50"
-                              )}
-                            >
-                              EXP
-                            </UiBadge>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
+                            style={{ width: `${expRatio}%` }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* ==================== HALL OF BADGES MODAL ==================== */}
       {showBadgesModal && (
@@ -288,91 +364,87 @@ export function LeaderboardTab({
             className="w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Hero Header with PCB Backdrop + Unlock Progress */}
-            <div className="relative shrink-0 overflow-hidden border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/90 dark:bg-zinc-900/90 px-5 sm:px-7 py-5">
-              <ElectronicsBackdrop variant="card" />
-
-              <div className="relative z-10 space-y-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3.5">
-                    <div className="size-12 rounded-2xl bg-gradient-to-br from-amber-400/25 to-orange-500/15 border border-amber-500/35 flex items-center justify-center shadow-sm shrink-0">
-                      <Award className="size-6 text-amber-500" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-lg sm:text-xl font-black tracking-tight text-zinc-950 dark:text-zinc-50">
-                          ทำเนียบเหรียญเกียรติยศ
-                        </h3>
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                          <Sparkles className="size-3" />
-                          {totalBadges} เหรียญ
-                        </span>
-                      </div>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                        สะสมเหรียญตรา (Badges) จากการฝึกทำแบบฝึกหัดและสอบในห้องเรียน
-                      </p>
-                    </div>
+            {/* Clean Header + Unlock Progress */}
+            <div className="shrink-0 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/90 dark:bg-zinc-900/90 px-5 sm:px-7 py-5 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3.5">
+                  <div className="size-11 rounded-2xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center shrink-0">
+                    <Award className="size-5 text-amber-500" />
                   </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-lg sm:text-xl font-black tracking-tight text-zinc-950 dark:text-zinc-50">
+                        ทำเนียบเหรียญเกียรติยศ
+                      </h3>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                        <Sparkles className="size-3" />
+                        {totalBadges} เหรียญ
+                      </span>
+                    </div>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                      สะสมเหรียญตรา (Badges) จากการฝึกทำแบบฝึกหัดและสอบในห้องเรียน
+                    </p>
+                  </div>
+                </div>
 
+                <button
+                  type="button"
+                  onClick={() => setShowBadgesModal(false)}
+                  className="size-8 rounded-xl flex items-center justify-center text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
+                  aria-label="ปิดหน้าต่าง"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+
+              {/* Unlock Progress Bar */}
+              <div className="rounded-2xl border border-zinc-200/90 dark:border-zinc-800 bg-white/80 dark:bg-zinc-950/70 px-4 py-3 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-zinc-700 dark:text-zinc-300">
+                    ความคืบหน้าการสะสมเหรียญของคุณ
+                  </span>
+                  <span className="font-mono font-bold text-amber-600 dark:text-amber-400">
+                    {unlockedCount} / {totalBadges} ({unlockPercent}%)
+                  </span>
+                </div>
+                <div className="h-2 w-full rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-emerald-500 transition-all duration-500"
+                    style={{ width: `${unlockPercent}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Category Filter Pills */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                {(
+                  [
+                    { id: "all", label: `ทั้งหมด (${totalBadges})` },
+                    { id: "unlocked", label: `ปลดล็อกแล้ว (${unlockedCount})` },
+                    { id: "starter", label: BADGE_CATEGORY_LABELS.starter },
+                    { id: "accuracy", label: BADGE_CATEGORY_LABELS.accuracy },
+                    { id: "mastery", label: BADGE_CATEGORY_LABELS.mastery },
+                    { id: "exam", label: BADGE_CATEGORY_LABELS.exam },
+                    {
+                      id: "dedication",
+                      label: BADGE_CATEGORY_LABELS.dedication,
+                    },
+                  ] as { id: BadgeFilter; label: string }[]
+                ).map((tab) => (
                   <button
+                    key={tab.id}
                     type="button"
-                    onClick={() => setShowBadgesModal(false)}
-                    className="size-8 rounded-xl flex items-center justify-center text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
-                    aria-label="ปิดหน้าต่าง"
+                    onClick={() => setBadgeFilter(tab.id)}
+                    className={cn(
+                      "px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border",
+                      badgeFilter === tab.id
+                        ? "bg-zinc-950 text-white border-zinc-950 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100 shadow-xs"
+                        : "bg-white/70 dark:bg-zinc-900/70 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100"
+                    )}
                   >
-                    <X className="size-4" />
+                    {tab.label}
                   </button>
-                </div>
-
-                {/* Unlock Progress Bar */}
-                <div className="rounded-2xl border border-zinc-200/90 dark:border-zinc-800 bg-white/80 dark:bg-zinc-950/70 px-4 py-3 space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-zinc-700 dark:text-zinc-300">
-                      ความคืบหน้าการสะสมเหรียญของคุณ
-                    </span>
-                    <span className="font-mono font-bold text-amber-600 dark:text-amber-400">
-                      {unlockedCount} / {totalBadges} ({unlockPercent}%)
-                    </span>
-                  </div>
-                  <div className="h-2 w-full rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-emerald-500 transition-all duration-500"
-                      style={{ width: `${unlockPercent}%` }}
-                    />
-                  </div>
-                </div>
-
-                {/* Category Filter Pills */}
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                  {(
-                    [
-                      { id: "all", label: `ทั้งหมด (${totalBadges})` },
-                      { id: "unlocked", label: `ปลดล็อกแล้ว (${unlockedCount})` },
-                      { id: "starter", label: BADGE_CATEGORY_LABELS.starter },
-                      { id: "accuracy", label: BADGE_CATEGORY_LABELS.accuracy },
-                      { id: "mastery", label: BADGE_CATEGORY_LABELS.mastery },
-                      { id: "exam", label: BADGE_CATEGORY_LABELS.exam },
-                      {
-                        id: "dedication",
-                        label: BADGE_CATEGORY_LABELS.dedication,
-                      },
-                    ] as { id: BadgeFilter; label: string }[]
-                  ).map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setBadgeFilter(tab.id)}
-                      className={cn(
-                        "px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer border",
-                        badgeFilter === tab.id
-                          ? "bg-zinc-950 text-white border-zinc-950 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100 shadow-xs"
-                          : "bg-white/70 dark:bg-zinc-900/70 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100"
-                      )}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
+                ))}
               </div>
             </div>
 
@@ -408,7 +480,6 @@ export function LeaderboardTab({
                             : "bg-zinc-50/70 dark:bg-zinc-900/60 border-zinc-200/90 dark:border-zinc-800/90 hover:border-zinc-300 dark:hover:border-zinc-700"
                         )}
                       >
-                        {/* Top Row: Medallion + Rarity/Status */}
                         <div className="flex items-start justify-between gap-2">
                           <div className="relative">
                             <div
@@ -455,7 +526,6 @@ export function LeaderboardTab({
                           </div>
                         </div>
 
-                        {/* Title & Condition */}
                         <div className="space-y-1">
                           <div className="flex items-baseline gap-1.5 flex-wrap">
                             <h4 className="font-bold text-sm text-zinc-950 dark:text-zinc-50 leading-tight">
@@ -470,7 +540,6 @@ export function LeaderboardTab({
                           </p>
                         </div>
 
-                        {/* Bottom Category Tag */}
                         <div className="pt-2 border-t border-zinc-200/70 dark:border-zinc-800/70 flex items-center justify-between text-[10px] text-zinc-500">
                           <span>
                             หมวด: {BADGE_CATEGORY_LABELS[config.category]}
